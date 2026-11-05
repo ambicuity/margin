@@ -1,0 +1,87 @@
+// Frontend-facing shapes for the Rust backend commands (Task 2), in camelCase.
+// Paths (`id`, `parent`, `rel`) are relative to the library root; "" is the root.
+
+export type NodeKind = 'file' | 'folder';
+
+export interface Node {
+  id: string;
+  kind: NodeKind;
+  name: string;
+  parent: string;
+  modifiedMs: number;
+  createdMs: number;
+  size: number;
+}
+
+export interface TrashEntry {
+  tid: string;
+  name: string;
+  kind: NodeKind;
+  parent: string;
+  deletedMs: number;
+}
+
+export interface Version {
+  ms: number;
+  words: number;
+}
+
+export interface Meta {
+  favorites: string[];
+  tags: Record<string, string[]>;
+  goals: Record<string, number>;
+  tabs: string[];
+  active: string | null;
+  cwd: string | null;
+  sideW: number;
+  listW: number;
+}
+
+export interface Hit {
+  rel: string;
+  line: number;
+  snippet: string;
+}
+
+export interface Backend {
+  getRoot(): Promise<string>;
+  setRoot(path: string): Promise<string>;
+  listTree(): Promise<Node[]>;
+  readFile(rel: string): Promise<string>;
+  writeFile(rel: string, text: string): Promise<void>;
+  createFile(parent: string, name: string): Promise<Node>;
+  createFolder(parent: string, name: string): Promise<Node>;
+  rename(rel: string, newName: string): Promise<Node>;
+  moveNode(rel: string, newParent: string): Promise<Node>;
+  trashNode(rel: string): Promise<TrashEntry>;
+  listTrash(): Promise<TrashEntry[]>;
+  restore(tid: string): Promise<Node>;
+  purge(tid: string): Promise<void>;
+  emptyTrash(): Promise<void>;
+  snapshot(rel: string, text: string): Promise<number>;
+  listVersions(rel: string): Promise<Version[]>;
+  readVersion(rel: string, ms: number): Promise<string>;
+  readMeta(): Promise<Meta>;
+  writeMeta(meta: Meta): Promise<void>;
+  search(query: string, limit: number): Promise<Hit[]>;
+  importImage(srcAbs: string, parent: string): Promise<string>;
+  saveBytes(absPath: string, bytes: Uint8Array): Promise<void>;
+  pickFolder(): Promise<string | null>;
+  pickSavePath(defaultName: string): Promise<string | null>;
+  pickImport(): Promise<string[]>;
+  openExternal(url: string): Promise<void>;
+  assetUrl(rel: string): string;
+}
+
+export const DEFAULT_META: Meta = {
+  favorites: [],
+  tags: {},
+  goals: {},
+  tabs: [],
+  active: null,
+  cwd: null,
+  sideW: 220,
+  listW: 300,
+};
+
+export const MAX_VERSIONS = 40;

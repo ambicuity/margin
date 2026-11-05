@@ -1,0 +1,124 @@
+// Tauri implementation of Backend. Command names are the Rust snake_case
+// names; argument keys are camelCase (Tauri converts them). Response fields
+// are converted from snake_case here, in one place.
+
+import { invoke, convertFileSrc } from '@tauri-apps/api/core';
+import { open, save } from '@tauri-apps/plugin-dialog';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import type { Backend, Hit, Meta, Node, TrashEntry, Version } from './types';
+
+interface RustNode {
+  id: string;
+  kind: 'file' | 'folder';
+  name: string;
+  parent: string;
+  modified_ms: number;
+  created_ms: number;
+  size: number;
+}
+
+interface RustTrashEntry {
+  tid: string;
+  name: string;
+  kind: 'file' | 'folder';
+  parent: string;
+  deleted_ms: number;
+}
+
+export interface RustMeta {
+  favorites: string[];
+  tags: Record<string, string[]>;
+  goals: Record<string, number>;
+  tabs: string[];
+  active: string | null;
+  cwd: string | null;
+  side_w: number;
+  list_w: number;
+}
+
+const IMPORT_EXTENSIONS = ['md', 'markdown', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp'];
+
+const fromRustNode = (n: RustNode): Node => ({
+  id: n.id,
+  kind: n.kind,
+  name: n.name,
+  parent: n.parent,
+  modifiedMs: n.modified_ms,
+  createdMs: n.created_ms,
+  size: n.size,
+});
+
+const fromRustTrash = (t: RustTrashEntry): TrashEntry => ({
+  tid: t.tid,
+  name: t.name,
+  kind: t.kind,
+  parent: t.parent,
+  deletedMs: t.deleted_ms,
+});
+
+export const fromRustMeta = (m: RustMeta): Meta => ({
+  favorites: m.favorites,
+  tags: m.tags,
+  goals: m.goals,
+  tabs: m.tabs,
+  active: m.active,
+  cwd: m.cwd,
+  sideW: m.side_w,
+  listW: m.list_w,
+});
+
+export const toRustMeta = (m: Meta): RustMeta => ({
+  favorites: m.favorites,
+  tags: m.tags,
+  goals: m.goals,
+  tabs: m.tabs,
+  active: m.active,
+  cwd: m.cwd,
+  side_w: m.sideW,
+  list_w: m.listW,
+});
+
+const toList = (picked: string | string[] | null): string[] => {
+  if (picked === null) return [];
+  return Array.isArray(picked) ? picked : [picked];
+};
+
+export function createTauriBackend(): Backend {
+  let root = '';
+
+  const rememberRoot = (path: string): string => {
+    root = path;
+    return path;
+  };
+
+  return {
+    getRoot: () => invoke<string>('get_root').then(rememberRoot),
+    setRoot: (path) => invoke<string>('set_root', { path }).then(rememberRoot),
+    listTree: () => invoke<RustNode[]>('list_tree').then((nodes) => nodes.map(fromRustNode)),
+    readFile: (rel) => invoke<string>('read_file', { rel }),
+    writeFile: (rel, text) => invoke<void>('write_file', { rel, text }),
+    createFile: (parent, name) => invoke<RustNode>('create_file', { parent, name }).then(fromRustNode),
+    createFolder: (parent, name) => invoke<RustNode>('create_folder', { parent, name }).then(fromRustNode),
+    rename: (rel, newName) => invoke<RustNode>('rename', { rel, newName }).then(fromRustNode),
+    moveNode: (rel, newParent) => invoke<RustNode>('move_node', { rel, newParent }).then(fromRustNode),
+    trashNode: (rel) => invoke<RustTrashEntry>('trash_node', { rel }).then(fromRustTrash),
+    listTrash: () => invoke<RustTrashEntry[]>('list_trash').then((list) => list.map(fromRustTrash)),
+    restore: (tid) => invoke<RustNode>('restore', { tid }).then(fromRustNode),
+    purge: (tid) => invoke<void>('purge', { tid }),
+    emptyTrash: () => invoke<void>('empty_trash'),
+    snapshot: (rel, text) => invoke<number>('snapshot', { rel, text }),
+    listVersions: (rel) => invoke<Version[]>('list_versions', { rel }),
+    readVersion: (rel, ms) => invoke<string>('read_version', { rel, ms }),
+    readMeta: () => invoke<RustMeta>('read_meta').then(fromRustMeta),
+    writeMeta: (meta) => invoke<void>('write_meta', { meta: toRustMeta(meta) }),
+    search: (query, limit) => invoke<Hit[]>('search', { query, limit }),
+    importImage: (srcAbs, parent) => invoke<string>('import_image', { srcAbs, parent }),
+    saveBytes: (absPath, bytes) => invoke<void>('save_bytes', { absPath, bytes: Array.from(bytes) }),
+    pickFolder: () => open({ directory: true }).then((p) => (typeof p === 'string' ? p : null)),
+    pickSavePath: (defaultName) => save({ defaultPath: defaultName }),
+    pickImport: () =>
+      open({ multiple: true, filters: [{ name: 'Documents', extensions: IMPORT_EXTENSIONS }] }).then(toList),
+    openExternal: (url) => openUrl(url),
+    assetUrl: (rel) => (root ? convertFileSrc(`${root}/${rel}`) : ''),
+  };
+}
