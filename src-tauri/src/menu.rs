@@ -1,0 +1,287 @@
+//! Native menu bar built from the shared command registry
+//! (`src/features/palette/commandIds.json`). Every custom item id equals a
+//! command id; activating one emits `menu:<id>` to the frontend.
+
+use serde::Deserialize;
+use std::collections::HashSet;
+use tauri::menu::{
+    CheckMenuItem, IsMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu,
+};
+use tauri::{App, AppHandle, Emitter, Wry};
+
+const COMMANDS_JSON: &str = include_str!("../../src/features/palette/commandIds.json");
+
+const APP_MENU_GROUP: &str = "margin";
+const EDIT_GROUP: &str = "edit";
+const HELP_GROUP: &str = "help";
+const WINDOW_MENU_LABEL: &str = "Window";
+const EVENT_PREFIX: &str = "menu:";
+
+/// Items rendered as `CheckMenuItem` so the frontend can reflect their state.
+const CHECK_IDS: &[&str] = &[
+    "toggleSidebar",
+    "toggleLibrary",
+    "togglePreview",
+    "splitPreview",
+    "toggleSyntax",
+    "toggleStyleCheck",
+    "toggleTypewriter",
+    "toggleDark",
+    "toggleSpelling",
+    "toggleSmartQuotes",
+    "focusOff",
+    "focusSentence",
+    "focusParagraph",
+    "toggleFavorite",
+];
+
+/// A separator follows each of these ids inside its group.
+const SEPARATOR_AFTER: &[&str] = &[
+    "about",
+    "settings",
+    "restoreSamples",
+    "openQuickly",
+    "setWordGoal",
+    "moveTo",
+    "revealInFinder",
+    "exportPdf",
+    "heading3",
+    "link",
+    "quote",
+    "toggleLibrary",
+    "splitPreview",
+    "toggleStyleCheck",
+    "commandPalette",
+    "forward",
+    "previousTab",
+];
+
+type Item = MenuItemKind<Wry>;
+
+#[derive(Deserialize)]
+struct Registry {
+    groups: Vec<Group>,
+    commands: Vec<Command>,
+}
+
+#[derive(Deserialize)]
+struct Group {
+    id: String,
+    label: String,
+}
+
+#[derive(Deserialize, Clone)]
+struct Command {
+    id: String,
+    group: String,
+    label: String,
+    #[serde(default)]
+    accelerator: Option<String>,
+}
+
+fn registry() -> Registry {
+    serde_json::from_str(COMMANDS_JSON).expect("commandIds.json is valid")
+}
+
+/// All command ids from the shared registry, in JSON order.
+pub fn menu_ids() -> Vec<String> {
+    registry().commands.into_iter().map(|c| c.id).collect()
+}
+
+/// Builds the full menu bar: one submenu per JSON group plus a native Window menu.
+pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let reg = registry();
+    let menu = Menu::new(app)?;
+    for group in &reg.groups {
+        if group.id == HELP_GROUP {
+            menu.append(&window_menu(app)?)?;
+        }
+        let submenu = build_group(app, group, &reg.commands)?;
+        if group.id == HELP_GROUP {
+            mark_help_menu(&submenu);
+        }
+        menu.append(&submenu)?;
+    }
+    Ok(menu)
+}
+
+/// Sets the menu on the app and forwards custom item activations as `menu:<id>` events.
+pub fn attach(app: &App) -> tauri::Result<()> {
+    app.set_menu(build_menu(app.handle())?)?;
+    let known: HashSet<String> = menu_ids().into_iter().collect();
+    app.on_menu_event(move |handle, event| {
+        let id = event.id().as_ref();
+        if !known.contains(id) {
+            return;
+        }
+        if let Err(err) = handle.emit(&format!("{EVENT_PREFIX}{id}"), id) {
+            log::warn!("failed to emit menu event '{id}': {err}");
+        }
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_menu_checked(app: AppHandle, id: String, checked: bool) -> Result<(), String> {
+    match find_item(&app, &id)? {
+        MenuItemKind::Check(item) => item.set_checked(checked).map_err(|e| e.to_string()),
+        _ => Err(format!("menu item '{id}' is not a check item")),
+    }
+}
+
+#[tauri::command]
+pub fn set_menu_label(app: AppHandle, id: String, label: String) -> Result<(), String> {
+    match find_item(&app, &id)? {
+        MenuItemKind::MenuItem(item) => item.set_text(&label).map_err(|e| e.to_string()),
+        MenuItemKind::Check(item) => item.set_text(&label).map_err(|e| e.to_string()),
+        _ => Err(format!("menu item '{id}' cannot be relabelled")),
+    }
+}
+
+fn find_item(app: &AppHandle, id: &str) -> Result<Item, String> {
+    let menu = app.menu().ok_or("no application menu is set")?;
+    menu.items()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .find_map(|kind| match kind {
+            MenuItemKind::Submenu(sub) => sub.get(id),
+            _ => None,
+        })
+        .ok_or_else(|| format!("unknown menu item '{id}'"))
+}
+
+fn build_group(app: &AppHandle, group: &Group, all: &[Command]) -> tauri::Result<Submenu<Wry>> {
+    let cmds: Vec<&Command> = all.iter().filter(|c| c.group == group.id).collect();
+    let items = match group.id.as_str() {
+        APP_MENU_GROUP => [group_items(app, &cmds)?, app_menu_tail(app)?].concat(),
+        EDIT_GROUP => [edit_menu_head(app)?, group_items(app, &cmds)?].concat(),
+        _ => group_items(app, &cmds)?,
+    };
+    submenu(app, &group.label, &items)
+}
+
+fn group_items(app: &AppHandle, cmds: &[&Command]) -> tauri::Result<Vec<Item>> {
+    let nested = cmds
+        .iter()
+        .map(|cmd| {
+            let item = command_item(app, cmd)?;
+            if SEPARATOR_AFTER.contains(&cmd.id.as_str()) {
+                Ok(vec![item, separator(app)?])
+            } else {
+                Ok(vec![item])
+            }
+        })
+        .collect::<tauri::Result<Vec<Vec<Item>>>>()?;
+    Ok(nested.concat())
+}
+
+fn command_item(app: &AppHandle, cmd: &Command) -> tauri::Result<Item> {
+    let accel = cmd.accelerator.as_deref();
+    let id = cmd.id.as_str();
+    if CHECK_IDS.contains(&id) {
+        Ok(CheckMenuItem::with_id(app, id, &cmd.label, true, false, accel)?.kind())
+    } else {
+        Ok(MenuItem::with_id(app, id, &cmd.label, true, accel)?.kind())
+    }
+}
+
+fn app_menu_tail(app: &AppHandle) -> tauri::Result<Vec<Item>> {
+    Ok(vec![
+        PredefinedMenuItem::services(app, None)?.kind(),
+        PredefinedMenuItem::hide(app, None)?.kind(),
+        PredefinedMenuItem::hide_others(app, None)?.kind(),
+        PredefinedMenuItem::show_all(app, None)?.kind(),
+        separator(app)?,
+        PredefinedMenuItem::quit(app, None)?.kind(),
+    ])
+}
+
+fn edit_menu_head(app: &AppHandle) -> tauri::Result<Vec<Item>> {
+    Ok(vec![
+        PredefinedMenuItem::undo(app, None)?.kind(),
+        PredefinedMenuItem::redo(app, None)?.kind(),
+        separator(app)?,
+        PredefinedMenuItem::cut(app, None)?.kind(),
+        PredefinedMenuItem::copy(app, None)?.kind(),
+        PredefinedMenuItem::paste(app, None)?.kind(),
+        PredefinedMenuItem::select_all(app, None)?.kind(),
+        separator(app)?,
+    ])
+}
+
+fn window_menu(app: &AppHandle) -> tauri::Result<Submenu<Wry>> {
+    let items = vec![
+        PredefinedMenuItem::minimize(app, None)?.kind(),
+        PredefinedMenuItem::maximize(app, None)?.kind(),
+        separator(app)?,
+        PredefinedMenuItem::close_window(app, None)?.kind(),
+    ];
+    let menu = submenu(app, WINDOW_MENU_LABEL, &items)?;
+    #[cfg(target_os = "macos")]
+    menu.set_as_windows_menu_for_nsapp()?;
+    Ok(menu)
+}
+
+fn mark_help_menu(submenu: &Submenu<Wry>) {
+    #[cfg(target_os = "macos")]
+    if let Err(err) = submenu.set_as_help_menu_for_nsapp() {
+        log::warn!("failed to register Help menu: {err}");
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = submenu;
+}
+
+fn separator(app: &AppHandle) -> tauri::Result<Item> {
+    Ok(PredefinedMenuItem::separator(app)?.kind())
+}
+
+fn submenu(app: &AppHandle, label: &str, items: &[Item]) -> tauri::Result<Submenu<Wry>> {
+    let refs: Vec<&dyn IsMenuItem<Wry>> = items.iter().map(|i| i as &dyn IsMenuItem<Wry>).collect();
+    Submenu::with_items(app, label, true, &refs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use regex::Regex;
+
+    const ACCELERATOR_PATTERN: &str = r"^(CmdOrCtrl|Ctrl|Alt|Shift|\+|[A-Za-z0-9,\[\]=\-])+$";
+
+    #[test]
+    fn menu_ids_are_unique_and_contain_known_commands() {
+        let ids = menu_ids();
+        let unique: HashSet<&String> = ids.iter().collect();
+
+        assert!(!ids.is_empty(), "menu_ids() must not be empty");
+        assert_eq!(unique.len(), ids.len(), "menu ids must be unique");
+        assert!(ids.iter().any(|id| id == "newDoc"));
+        assert!(ids.iter().any(|id| id == "welcomeGuide"));
+    }
+
+    #[test]
+    fn accelerators_use_tauri_syntax() {
+        let re = Regex::new(ACCELERATOR_PATTERN).expect("valid pattern");
+
+        for cmd in registry().commands {
+            if let Some(accel) = cmd.accelerator {
+                assert!(
+                    re.is_match(&accel),
+                    "bad accelerator '{accel}' on '{}'",
+                    cmd.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn layout_tables_reference_real_command_ids() {
+        let ids = menu_ids();
+
+        for id in CHECK_IDS.iter().chain(SEPARATOR_AFTER) {
+            assert!(
+                ids.iter().any(|known| known == id),
+                "unknown id '{id}' in layout table"
+            );
+        }
+    }
+}

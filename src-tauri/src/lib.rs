@@ -1,4 +1,5 @@
 mod commands;
+mod menu;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -9,6 +10,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
+            menu::attach(app)?;
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -42,6 +44,8 @@ pub fn run() {
             commands::import_image,
             commands::save_bytes,
             commands::seed,
+            menu::set_menu_checked,
+            menu::set_menu_label,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
