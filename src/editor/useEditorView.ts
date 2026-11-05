@@ -1,0 +1,225 @@
+/** Owns one `EditorView` per mount, with per-document state cache and prop-driven reconfiguration. */
+import { Annotation, Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+import { useEffect, useRef, type RefObject } from 'react';
+import { focusMode, type FocusModeSetting } from './extensions/focusMode';
+import { markdownHighlight } from './extensions/markdownHighlight';
+import { markdownSetup } from './extensions/markdownSetup';
+import { posHighlight, type SyntaxSetting } from './extensions/posHighlight';
+import { settingsChanged } from './extensions/refresh';
+import { styleCheckDeco } from './extensions/styleCheckDeco';
+import { typewriter } from './extensions/typewriter';
+import { wikilinkClick } from './extensions/wikilinkClick';
+import { wikilinkComplete } from './extensions/wikilinkComplete';
+import { marginTheme } from './theme';
+
+export interface EditorViewProps {
+  docId: string;
+  value: string;
+  onChange(text: string): void;
+  onCaret(pos: number): void;
+  focus: FocusModeSetting;
+  syntax: SyntaxSetting;
+  styleCheck: boolean;
+  typewriter: boolean;
+  smartQuotes: boolean;
+  spell: boolean;
+  font: string;
+  fontSize: number;
+  lineChars: number;
+  files: { id: string; name: string }[];
+  onOpenWikilink?(name: string): void;
+  onDropFiles?(files: FileList): void;
+  onPasteFiles?(files: FileList): void;
+  onContextMenu?(e: MouseEvent): void;
+}
+
+export interface MarginEditorHandle {
+  readonly view: EditorView | null;
+  focus(): void;
+  getSelection(): string;
+  placeCaret(from: number, to?: number): void;
+}
+
+interface CachedDoc {
+  state: EditorState;
+  scrollTop: number;
+}
+
+/** Marks transactions that mirror an external `value` so they are not echoed through `onChange`. */
+const externalSync = Annotation.define<boolean>();
+
+function spellAttributes(spell: boolean): Extension {
+  return EditorView.contentAttributes.of({
+    spellcheck: spell ? 'true' : 'false',
+    autocorrect: spell ? 'on' : 'off',
+    autocapitalize: 'off',
+  });
+}
+
+function fileEvents(props: RefObject<EditorViewProps>): Extension {
+  return EditorView.domEventHandlers({
+    drop(event) {
+      const files = event.dataTransfer?.files;
+      if (!files?.length || !props.current?.onDropFiles) return false;
+      event.preventDefault();
+      props.current.onDropFiles(files);
+      return true;
+    },
+    paste(event) {
+      const files = event.clipboardData?.files;
+      if (!files?.length || !props.current?.onPasteFiles) return false;
+      event.preventDefault();
+      props.current.onPasteFiles(files);
+      return true;
+    },
+    contextmenu(event) {
+      props.current?.onContextMenu?.(event);
+      return false;
+    },
+  });
+}
+
+interface Refs {
+  props: RefObject<EditorViewProps>;
+  docId: RefObject<string>;
+  emitted: { current: string };
+  theme: Compartment;
+  spell: Compartment;
+}
+
+function buildExtensions(refs: Refs): Extension[] {
+  const p = () => refs.props.current as EditorViewProps;
+  return [
+    refs.theme.of(marginTheme({ font: p().font, fontSize: p().fontSize, lineChars: p().lineChars })),
+    refs.spell.of(spellAttributes(p().spell)),
+    markdownSetup({ smartQuotes: () => p().smartQuotes }),
+    markdownHighlight(),
+    focusMode(() => p().focus),
+    typewriter(() => p().typewriter),
+    posHighlight(() => p().syntax),
+    styleCheckDeco(() => p().styleCheck),
+    wikilinkComplete(
+      () => p().files,
+      () => refs.docId.current,
+    ),
+    wikilinkClick((name) => p().onOpenWikilink?.(name)),
+    fileEvents(refs.props),
+    EditorView.updateListener.of((update) => {
+      const isExternal = update.transactions.some((tr) => tr.annotation(externalSync));
+      if (update.docChanged && !isExternal) {
+        const text = update.state.doc.toString();
+        refs.emitted.current = text;
+        p().onChange(text);
+      }
+      if (update.selectionSet || update.docChanged) p().onCaret(update.state.selection.main.head);
+    }),
+  ];
+}
+
+function createDocState(doc: string, refs: Refs): EditorState {
+  return EditorState.create({ doc, extensions: buildExtensions(refs) });
+}
+
+function reconfigureSettings(view: EditorView, refs: Refs): void {
+  const p = refs.props.current as EditorViewProps;
+  view.dispatch({
+    effects: [
+      refs.theme.reconfigure(marginTheme({ font: p.font, fontSize: p.fontSize, lineChars: p.lineChars })),
+      refs.spell.reconfigure(spellAttributes(p.spell)),
+      settingsChanged.of(null),
+    ],
+  });
+}
+
+function switchDocument(view: EditorView, cache: Map<string, CachedDoc>, refs: Refs, nextId: string): void {
+  const previousId = refs.docId.current;
+  if (previousId !== null) cache.set(previousId, { state: view.state, scrollTop: view.scrollDOM.scrollTop });
+  const value = (refs.props.current as EditorViewProps).value;
+  const cached = cache.get(nextId);
+  const canRestore = cached !== undefined && cached.state.doc.toString() === value;
+  (refs.docId as { current: string }).current = nextId;
+  view.setState(canRestore ? cached.state : createDocState(value, refs));
+  refs.emitted.current = value;
+  reconfigureSettings(view, refs);
+  if (canRestore) view.scrollDOM.scrollTop = cached.scrollTop;
+}
+
+function syncValue(view: EditorView, refs: Refs, value: string): void {
+  if (value === refs.emitted.current) return;
+  refs.emitted.current = value;
+  if (view.state.doc.toString() === value) return;
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: value },
+    annotations: externalSync.of(true),
+  });
+}
+
+function makeHandle(viewRef: RefObject<EditorView | null>): MarginEditorHandle {
+  return {
+    get view() {
+      return viewRef.current;
+    },
+    focus: () => viewRef.current?.focus(),
+    getSelection: () => {
+      const view = viewRef.current;
+      if (!view) return '';
+      const { from, to } = view.state.selection.main;
+      return view.state.sliceDoc(from, to);
+    },
+    placeCaret: (from, to = from) => {
+      const view = viewRef.current;
+      if (!view) return;
+      const max = view.state.doc.length;
+      const a = Math.max(0, Math.min(from, max));
+      const b = Math.max(a, Math.min(to, max));
+      view.dispatch({ selection: EditorSelection.range(a, b), scrollIntoView: true });
+      view.focus();
+    },
+  };
+}
+
+/** Mounts a CodeMirror view in `parent` and keeps it in step with `props`. */
+export function useEditorView(parent: RefObject<HTMLDivElement | null>, props: EditorViewProps): MarginEditorHandle {
+  const viewRef = useRef<EditorView | null>(null);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const refs = useRef<Refs>({
+    props: propsRef,
+    docId: { current: props.docId },
+    emitted: { current: props.value },
+    theme: new Compartment(),
+    spell: new Compartment(),
+  }).current;
+  const cache = useRef(new Map<string, CachedDoc>()).current;
+  const handle = useRef(makeHandle(viewRef)).current;
+
+  useEffect(() => {
+    if (!parent.current) return undefined;
+    const current = propsRef.current;
+    (refs.docId as { current: string }).current = current.docId;
+    refs.emitted.current = current.value;
+    const view = new EditorView({ state: createDocState(current.value, refs), parent: parent.current });
+    viewRef.current = view;
+    return () => {
+      view.destroy();
+      viewRef.current = null;
+    };
+  }, [parent, refs]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (view && refs.docId.current !== props.docId) switchDocument(view, cache, refs, props.docId);
+  }, [props.docId, cache, refs]);
+
+  useEffect(() => {
+    if (viewRef.current) syncValue(viewRef.current, refs, props.value);
+  }, [props.value, refs]);
+
+  useEffect(() => {
+    if (viewRef.current) reconfigureSettings(viewRef.current, refs);
+  }, [props.font, props.fontSize, props.lineChars, props.spell, props.focus, props.syntax, props.styleCheck,
+    props.typewriter, props.smartQuotes, props.files, refs]);
+
+  return handle;
+}

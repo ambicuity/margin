@@ -1,0 +1,114 @@
+/** Editor theme built from the prototype's editor styles and the CSS tokens in `tokens.css`. */
+import type { Extension } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+
+export interface ThemeOptions {
+  font: string;
+  fontSize: number;
+  lineChars: number;
+}
+
+export const LINE_HEIGHT = 1.75;
+export const COLUMN_CHAR_WIDTH = 0.6;
+export const EDITOR_PADDING = 'calc(12vh + 40px) clamp(18px, 6%, 48px) 34vh';
+export const TYPEWRITER_PADDING = '45vh clamp(18px, 6%, 48px) 55vh';
+
+/** Column width in px: `fontSize * 0.6 * lineChars`, as the prototype computed it. */
+export function columnWidth(fontSize: number, lineChars: number): number {
+  return Math.round(fontSize * COLUMN_CHAR_WIDTH * lineChars);
+}
+
+function fontStack(font: string): string {
+  return `'${font}', ui-monospace, Menlo, monospace`;
+}
+
+type Rules = Record<string, Record<string, string>>;
+
+const accentUnderline = { textDecorationColor: 'var(--accent)' };
+
+/** Layout, typography, caret and selection: the parts that depend on the options. */
+function layoutRules(opts: ThemeOptions): Rules {
+  const font = fontStack(opts.font);
+  return {
+    '&': { backgroundColor: 'transparent', color: 'var(--ink)', height: '100%' },
+    '&.cm-focused': { outline: 'none' },
+    '.cm-scroller': { fontFamily: font, lineHeight: String(LINE_HEIGHT), padding: EDITOR_PADDING, overflow: 'auto' },
+    '.margin-editor--typewriter & .cm-scroller': { padding: TYPEWRITER_PADDING },
+    '.cm-content': {
+      fontFamily: font,
+      fontSize: `${opts.fontSize}px`,
+      lineHeight: String(LINE_HEIGHT),
+      maxWidth: `${columnWidth(opts.fontSize, opts.lineChars)}px`,
+      width: '100%',
+      margin: '0 auto',
+      padding: '0',
+      caretColor: 'var(--accent)',
+      color: 'var(--ink)',
+      userSelect: 'text',
+      WebkitUserSelect: 'text',
+      cursor: 'text',
+      tabSize: '4',
+    },
+    '.cm-line': { padding: '0' },
+    '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--accent)' },
+    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': {
+      background: 'var(--sel)',
+    },
+    '.cm-content ::selection': { background: 'var(--sel)' },
+    '.cm-matchingBracket, .cm-nonmatchingBracket': { background: 'none', outline: 'none' },
+    '.cm-searchMatch, .cm-searchMatch.cm-searchMatch-selected': { background: 'var(--match)', borderRadius: '2px' },
+    '.cm-activeLine': { background: 'transparent' },
+  };
+}
+
+/** Classes added by the mode plugins: focus dim, part of speech, style check, links, tags. */
+function markRules(): Rules {
+  return {
+    '.cm-dim': { opacity: '0.26', transition: 'opacity .25s' },
+    '.cm-pos-adj': { color: 'var(--syn-adj)' },
+    '.cm-pos-noun': { color: 'var(--syn-noun)' },
+    '.cm-pos-adv': { color: 'var(--syn-adv)' },
+    '.cm-pos-verb': { color: 'var(--syn-verb)' },
+    '.cm-pos-conj': { color: 'var(--syn-conj)' },
+    '.cm-style-filler': { textDecoration: 'line-through', opacity: '0.5', ...accentUnderline },
+    '.cm-style-repeat': { textDecoration: 'underline dotted', textUnderlineOffset: '5px', ...accentUnderline },
+    '.cm-style-cliche, .cm-style-weak, .cm-style-redundant': {
+      textDecoration: 'underline wavy',
+      textUnderlineOffset: '3px',
+      ...accentUnderline,
+    },
+    '.cm-wikilink': { color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer' },
+    '.cm-wikilink-bracket': { color: 'var(--faint)' },
+    '.cm-hashtag': { color: 'var(--accent)' },
+  };
+}
+
+/** Completion tooltip and search panel chrome, styled like the prototype popovers. */
+function chromeRules(): Rules {
+  return {
+    '.cm-tooltip': {
+      background: 'var(--pop)',
+      border: '1px solid var(--pop-border)',
+      borderRadius: '10px',
+      color: 'var(--ink)',
+      boxShadow: '0 10px 30px rgba(0,0,0,0.25)',
+      overflow: 'hidden',
+    },
+    '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'inherit', fontSize: '13px' },
+    '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '6px 12px' },
+    '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: 'var(--sel-pill)', color: 'var(--ink)' },
+    '.cm-completionDetail': { color: 'var(--muted)', fontStyle: 'normal', marginLeft: '8px' },
+    '.cm-panels': { background: 'var(--pop)', color: 'var(--ink)', borderColor: 'var(--line)' },
+    '.cm-panel input, .cm-panel button': {
+      background: 'var(--field)',
+      color: 'inherit',
+      border: '1px solid var(--line)',
+      borderRadius: '6px',
+    },
+  };
+}
+
+/** The `EditorView.theme` for the given font, size and line width. */
+export function marginTheme(opts: ThemeOptions): Extension {
+  return EditorView.theme({ ...layoutRules(opts), ...markRules(), ...chromeRules() });
+}
