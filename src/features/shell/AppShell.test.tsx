@@ -1,0 +1,114 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { AppShell, type AppShellProps } from './AppShell';
+
+function renderShell(overrides: Partial<AppShellProps> = {}) {
+  const props: AppShellProps = {
+    sidebar: <div>Sidebar content</div>,
+    list: <div>List content</div>,
+    main: <div>Main content</div>,
+    sidebarOpen: true,
+    listOpen: true,
+    sideW: 220,
+    listW: 300,
+    onResizeSide: vi.fn(),
+    onResizeList: vi.fn(),
+    ...overrides,
+  };
+  return { ...render(<AppShell {...props} />), props };
+}
+
+describe('AppShell', () => {
+  test('renders the sidebar, list, and main regions', () => {
+    renderShell();
+
+    expect(screen.getByTestId('sidebar')).toHaveTextContent('Sidebar content');
+    expect(screen.getByTestId('list')).toHaveTextContent('List content');
+    expect(screen.getByTestId('main')).toHaveTextContent('Main content');
+  });
+
+  test('uses semantic landmarks for each region', () => {
+    renderShell();
+
+    expect(screen.getByTestId('sidebar').tagName).toBe('ASIDE');
+    expect(screen.getByRole('region', { name: 'Library' })).toBe(screen.getByTestId('list'));
+    expect(screen.getByRole('main')).toBe(screen.getByTestId('main'));
+  });
+
+  test('applies the given widths to the sidebar and list', () => {
+    renderShell({ sideW: 250, listW: 320 });
+
+    expect(screen.getByTestId('sidebar')).toHaveStyle({ width: '250px' });
+    expect(screen.getByTestId('list')).toHaveStyle({ width: '320px' });
+  });
+
+  test('hides the sidebar when sidebarOpen is false', () => {
+    renderShell({ sidebarOpen: false });
+
+    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('list')).toBeInTheDocument();
+    expect(screen.getByTestId('main')).toBeInTheDocument();
+  });
+
+  test('hides the list when listOpen is false', () => {
+    renderShell({ listOpen: false });
+
+    expect(screen.queryByTestId('list')).not.toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toBeInTheDocument();
+    expect(screen.getByTestId('main')).toBeInTheDocument();
+  });
+
+  test('renders one vertical separator per open panel', () => {
+    renderShell();
+
+    const separators = screen.getAllByRole('separator');
+    expect(separators).toHaveLength(2);
+    separators.forEach((s) => expect(s).toHaveAttribute('aria-orientation', 'vertical'));
+  });
+
+  test('dragging the sidebar divider 500px right clamps the width to 340', () => {
+    const { props } = renderShell({ sideW: 220 });
+    const [sideDivider] = screen.getAllByRole('separator');
+
+    fireEvent.mouseDown(sideDivider, { clientX: 100 });
+    fireEvent.mouseMove(window, { clientX: 600 });
+    fireEvent.mouseUp(window);
+
+    expect(props.onResizeSide).toHaveBeenLastCalledWith(340);
+    expect(props.onResizeList).not.toHaveBeenCalled();
+  });
+
+  test('dragging the sidebar divider far left clamps the width to 180', () => {
+    const { props } = renderShell({ sideW: 220 });
+    const [sideDivider] = screen.getAllByRole('separator');
+
+    fireEvent.mouseDown(sideDivider, { clientX: 300 });
+    fireEvent.mouseMove(window, { clientX: 0 });
+    fireEvent.mouseUp(window);
+
+    expect(props.onResizeSide).toHaveBeenLastCalledWith(180);
+  });
+
+  test('dragging the list divider reports the moved width within 240-480', () => {
+    const { props } = renderShell({ listW: 300 });
+    const [, listDivider] = screen.getAllByRole('separator');
+
+    fireEvent.mouseDown(listDivider, { clientX: 100 });
+    fireEvent.mouseMove(window, { clientX: 150 });
+    expect(props.onResizeList).toHaveBeenLastCalledWith(350);
+
+    fireEvent.mouseMove(window, { clientX: 1000 });
+    expect(props.onResizeList).toHaveBeenLastCalledWith(480);
+    fireEvent.mouseUp(window);
+  });
+
+  test('stops listening to mouse moves after mouseup', () => {
+    const { props } = renderShell({ sideW: 220 });
+    const [sideDivider] = screen.getAllByRole('separator');
+
+    fireEvent.mouseDown(sideDivider, { clientX: 100 });
+    fireEvent.mouseUp(window);
+    fireEvent.mouseMove(window, { clientX: 150 });
+
+    expect(props.onResizeSide).not.toHaveBeenCalled();
+  });
+});

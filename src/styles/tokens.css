@@ -1,0 +1,90 @@
+/* Theme tokens. Values copied verbatim from the prototype's DARK, LIGHT, PAPER,
+   SYN_D and SYN_L objects (Margin v2.dc.html). Default (no attribute) is dark. */
+
+:root,
+:root[data-theme="dark"] {
+  --glass: rgba(255,255,255,0.08);
+  --glass-on: rgba(255,255,255,0.18);
+  --glass-edge: rgba(255,255,255,0.13);
+  --glass-hi: rgba(255,255,255,0.14);
+  --panel: rgba(46,47,53,0.55);
+  --pop-glass: rgba(38,39,44,0.74);
+  --seg-on: rgba(255,255,255,0.17);
+  --sel-pill: rgba(255,255,255,0.09);
+  --wall: radial-gradient(110% 70% at 0% 0%, oklch(0.34 0.04 250) 0%, transparent 62%), radial-gradient(90% 60% at 100% 100%, oklch(0.3 0.035 50) 0%, transparent 60%), #1c1d20;
+  --desk: #3a3c41;
+  --bar: rgba(26,27,30,0.82);
+  --bar-ink: #ecebe6;
+  --side: #17181a;
+  --list: #1c1d1f;
+  --bg: #202124;
+  --ink: #d9d7d2;
+  --muted: #8d8b85;
+  --faint: #58564f;
+  --line: rgba(255,255,255,0.08);
+  --frame: rgba(255,255,255,0.12);
+  --sel: rgba(255,255,255,0.075);
+  --pop: #2b2c30;
+  --pop-border: rgba(255,255,255,0.11);
+  --field: rgba(255,255,255,0.06);
+  --match: oklch(0.55 0.1 85 / 0.55);
+  --stripe-a: #26272a;
+  --stripe-b: #2c2d30;
+  --pdf-desk: #141517;
+  --drop: oklch(0.72 0.15 55 / 0.22);
+  --accent: oklch(0.74 0.15 58);
+
+  /* SYN_D = syn(0.75) */
+  --syn-adj: oklch(0.75 0.13 28);
+  --syn-noun: oklch(0.75 0.13 250);
+  --syn-adv: oklch(0.75 0.13 315);
+  --syn-verb: oklch(0.75 0.13 155);
+  --syn-conj: oklch(0.75 0.13 80);
+
+  /* PAPER = { ...LIGHT, ink, muted, line, stripeA, stripeB } (same in both themes) */
+  --paper-ink: #222120;
+  --paper-muted: #7a776f;
+  --paper-line: rgba(0,0,0,0.12);
+  --paper-stripe-a: #f0efea;
+  --paper-stripe-b: #e7e5df;
+}
+
+:root[data-theme="light"] {
+  --glass: rgba(255,255,255,0.72);
+  --glass-on: rgba(255,255,255,0.98);
+  --glass-edge: rgba(0,0,0,0.07);
+  --glass-hi: rgba(255,255,255,0.95);
+  --panel: rgba(255,255,255,0.5);
+  --pop-glass: rgba(251,251,249,0.76);
+  --seg-on: rgba(255,255,255,1);
+  --sel-pill: rgba(0,0,0,0.07);
+  --wall: radial-gradient(110% 70% at 0% 0%, oklch(0.9 0.04 240) 0%, transparent 62%), radial-gradient(90% 60% at 100% 100%, oklch(0.93 0.035 60) 0%, transparent 60%), #f1f0ec;
+  --desk: #c3c0b8;
+  --bar: rgba(246,245,241,0.82);
+  --bar-ink: #1f1e1c;
+  --side: #eae9e4;
+  --list: #f1f0ec;
+  --bg: #f8f7f4;
+  --ink: #2b2a27;
+  --muted: #7f7c74;
+  --faint: #bcb9b1;
+  --line: rgba(0,0,0,0.09);
+  --frame: rgba(0,0,0,0.14);
+  --sel: rgba(0,0,0,0.065);
+  --pop: #ffffff;
+  --pop-border: rgba(0,0,0,0.11);
+  --field: rgba(0,0,0,0.045);
+  --match: oklch(0.85 0.12 85 / 0.6);
+  --stripe-a: #ecebe6;
+  --stripe-b: #e3e1db;
+  --pdf-desk: #d9d7d0;
+  --drop: oklch(0.66 0.16 55 / 0.18);
+  --accent: oklch(0.64 0.16 55);
+
+  /* SYN_L = syn(0.56) */
+  --syn-adj: oklch(0.56 0.13 28);
+  --syn-noun: oklch(0.56 0.13 250);
+  --syn-adv: oklch(0.56 0.13 315);
+  --syn-verb: oklch(0.56 0.13 155);
+  --syn-conj: oklch(0.56 0.13 80);
+}
