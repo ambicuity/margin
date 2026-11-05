@@ -1,0 +1,197 @@
+//! Tauri command surface. Pure logic lives in the submodules and takes a
+//! `root: &Path`; the `#[tauri::command]` wrappers here resolve the root and
+//! delegate so every module stays unit-testable without Tauri.
+
+pub mod files;
+pub mod meta;
+pub mod root;
+pub mod search;
+pub mod seed;
+pub mod trash;
+pub mod tree;
+pub mod versions;
+
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use tauri::{AppHandle, Manager};
+
+use meta::Meta;
+use search::Hit;
+use trash::TrashEntry;
+use tree::Node;
+use versions::Version;
+
+/// Hidden per-root folder holding meta, versions and trash.
+pub const MARGIN_DIR: &str = ".margin";
+
+pub fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Joins a relative id onto the root, rejecting `..`, empty and absolute segments.
+pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    let rel = rel.trim_matches('/');
+    if rel.is_empty() {
+        return Ok(root.to_path_buf());
+    }
+    let is_bad = |part: &str| part.is_empty() || part == "." || part == "..";
+    if rel.split('/').any(is_bad) {
+        return Err(format!("Invalid path “{rel}”"));
+    }
+    Ok(root.join(rel))
+}
+
+pub fn join_rel(parent: &str, name: &str) -> String {
+    if parent.is_empty() { name.to_string() } else { format!("{parent}/{name}") }
+}
+
+pub fn parent_of(rel: &str) -> String {
+    rel.rsplit_once('/').map(|(p, _)| p.to_string()).unwrap_or_default()
+}
+
+pub fn name_of(rel: &str) -> String {
+    rel.rsplit('/').next().unwrap_or(rel).to_string()
+}
+
+/// A file or folder name: non-empty, no separators, not hidden.
+pub fn valid_name(name: &str) -> Result<(), String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
+        return Err("Name can’t be empty".to_string());
+    }
+    if name.contains('/') || name.contains('\\') || name.starts_with('.') {
+        return Err(format!("“{name}” isn’t a valid name"));
+    }
+    Ok(())
+}
+
+fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_config_dir().map_err(|e| format!("Can’t find settings folder: {e}"))
+}
+
+fn current_root(app: &AppHandle) -> Result<PathBuf, String> {
+    root::load_root(&config_dir(app)?)
+}
+
+fn to_string(path: PathBuf) -> String {
+    path.to_string_lossy().into_owned()
+}
+
+#[tauri::command]
+pub fn get_root(app: AppHandle) -> Result<String, String> {
+    current_root(&app).map(to_string)
+}
+
+#[tauri::command]
+pub fn set_root(app: AppHandle, path: String) -> Result<String, String> {
+    root::set_root(&config_dir(&app)?, &path).map(to_string)
+}
+
+#[tauri::command]
+pub fn list_tree(app: AppHandle) -> Result<Vec<Node>, String> {
+    tree::list_tree(&current_root(&app)?)
+}
+
+#[tauri::command]
+pub fn read_file(app: AppHandle, rel: String) -> Result<String, String> {
+    files::read_file(&current_root(&app)?, &rel)
+}
+
+#[tauri::command]
+pub fn write_file(app: AppHandle, rel: String, text: String) -> Result<(), String> {
+    files::write_file(&current_root(&app)?, &rel, &text)
+}
+
+#[tauri::command]
+pub fn create_file(app: AppHandle, parent: String, name: String) -> Result<Node, String> {
+    files::create_file(&current_root(&app)?, &parent, &name)
+}
+
+#[tauri::command]
+pub fn create_folder(app: AppHandle, parent: String, name: String) -> Result<Node, String> {
+    files::create_folder(&current_root(&app)?, &parent, &name)
+}
+
+#[tauri::command]
+pub fn rename(app: AppHandle, rel: String, new_name: String) -> Result<Node, String> {
+    files::rename(&current_root(&app)?, &rel, &new_name)
+}
+
+#[tauri::command]
+pub fn move_node(app: AppHandle, rel: String, new_parent: String) -> Result<Node, String> {
+    files::move_node(&current_root(&app)?, &rel, &new_parent)
+}
+
+#[tauri::command]
+pub fn trash_node(app: AppHandle, rel: String) -> Result<TrashEntry, String> {
+    trash::trash_node(&current_root(&app)?, &rel)
+}
+
+#[tauri::command]
+pub fn list_trash(app: AppHandle) -> Result<Vec<TrashEntry>, String> {
+    trash::list_trash(&current_root(&app)?)
+}
+
+#[tauri::command]
+pub fn restore(app: AppHandle, tid: String) -> Result<Node, String> {
+    trash::restore(&current_root(&app)?, &tid)
+}
+
+#[tauri::command]
+pub fn purge(app: AppHandle, tid: String) -> Result<(), String> {
+    trash::purge(&current_root(&app)?, &tid)
+}
+
+#[tauri::command]
+pub fn empty_trash(app: AppHandle) -> Result<(), String> {
+    trash::empty_trash(&current_root(&app)?)
+}
+
+#[tauri::command]
+pub fn snapshot(app: AppHandle, rel: String, text: String) -> Result<u64, String> {
+    versions::snapshot(&current_root(&app)?, &rel, &text)
+}
+
+#[tauri::command]
+pub fn list_versions(app: AppHandle, rel: String) -> Result<Vec<Version>, String> {
+    versions::list_versions(&current_root(&app)?, &rel)
+}
+
+#[tauri::command]
+pub fn read_version(app: AppHandle, rel: String, ms: u64) -> Result<String, String> {
+    versions::read_version(&current_root(&app)?, &rel, ms)
+}
+
+#[tauri::command]
+pub fn read_meta(app: AppHandle) -> Result<Meta, String> {
+    meta::read_meta(&current_root(&app)?)
+}
+
+#[tauri::command]
+pub fn write_meta(app: AppHandle, meta: Meta) -> Result<(), String> {
+    meta::write_meta(&current_root(&app)?, &meta)
+}
+
+#[tauri::command]
+pub fn search(app: AppHandle, query: String, limit: usize) -> Result<Vec<Hit>, String> {
+    search::search(&current_root(&app)?, &query, limit)
+}
+
+#[tauri::command]
+pub fn import_image(app: AppHandle, src_abs: String, parent: String) -> Result<String, String> {
+    files::import_image(&current_root(&app)?, &src_abs, &parent)
+}
+
+#[tauri::command]
+pub fn save_bytes(abs_path: String, bytes: Vec<u8>) -> Result<(), String> {
+    files::save_bytes(&abs_path, &bytes)
+}
+
+#[tauri::command]
+pub fn seed(app: AppHandle) -> Result<(), String> {
+    seed::seed(&current_root(&app)?)
+}
