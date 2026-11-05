@@ -1,0 +1,152 @@
+/**
+ * Style check engine: fillers, repeated words, clichés, weak verbs, and
+ * redundancies. Pure TypeScript, no DOM or framework imports.
+ *
+ * Each rule list is compiled once into a single alternation regex so a scan is
+ * one linear pass per list. Repeats are a single pass over word tokens.
+ */
+import rulesJson from './rules.json';
+import { maskCode, snapToParagraphs } from './codeMask';
+
+export type IssueKind = 'filler' | 'repeat' | 'cliche' | 'weak' | 'redundant';
+
+export interface Issue {
+  from: number;
+  to: number;
+  kind: IssueKind;
+  word: string;
+}
+
+export interface Rules {
+  fillers: string[];
+  cliches: string[];
+  weakVerbs: string[];
+  redundancies: string[];
+  stopWords: string[];
+}
+
+export interface StyleOptions {
+  rules?: Rules;
+  from?: number;
+  to?: number;
+}
+
+export const DEFAULT_RULES: Rules = rulesJson as Rules;
+
+/** Minimum word length for the paragraph-level repeat rule (immediate doubles ignore it). */
+const MIN_REPEAT_LENGTH = 4;
+const WORD_RE = /[A-Za-z][A-Za-z’'-]*/g;
+const PARAGRAPH_BREAK_RE = /\n[ \t\r]*\n/;
+const WHITESPACE_ONLY_RE = /^\s*$/;
+
+interface PhraseList {
+  kind: IssueKind;
+  regex: RegExp | null;
+}
+
+interface CompiledRules {
+  phrases: PhraseList[];
+  stopWords: Set<string>;
+  singleFillers: Set<string>;
+}
+
+const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Build one case-insensitive, word-bounded alternation for a phrase list. Longest phrases first. */
+function compilePhrases(list: string[]): RegExp | null {
+  const cleaned = list.map((p) => p.trim()).filter((p) => p.length > 0);
+  if (cleaned.length === 0) return null;
+  const alternatives = [...cleaned]
+    .sort((a, b) => b.length - a.length)
+    .map((p) => p.split(/\s+/).map(escapeRegex).join('\\s+'));
+  return new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'gi');
+}
+
+function compileRules(rules: Rules): CompiledRules {
+  return {
+    phrases: [
+      { kind: 'filler', regex: compilePhrases(rules.fillers) },
+      { kind: 'cliche', regex: compilePhrases(rules.cliches) },
+      { kind: 'weak', regex: compilePhrases(rules.weakVerbs) },
+      { kind: 'redundant', regex: compilePhrases(rules.redundancies) },
+    ],
+    stopWords: new Set(rules.stopWords.map((w) => w.toLowerCase())),
+    singleFillers: new Set(rules.fillers.map((w) => w.toLowerCase()).filter((w) => !/\s/.test(w))),
+  };
+}
+
+const compiledCache = new WeakMap<Rules, CompiledRules>();
+
+function getCompiled(rules: Rules): CompiledRules {
+  const cached = compiledCache.get(rules);
+  if (cached) return cached;
+  const compiled = compileRules(rules);
+  compiledCache.set(rules, compiled);
+  return compiled;
+}
+
+// Precompile the shipped rules at module load.
+getCompiled(DEFAULT_RULES);
+
+/** Scan `masked[from, to)` with one phrase regex, pushing issues with absolute offsets. */
+function scanPhrases(masked: string, from: number, to: number, list: PhraseList, out: Issue[]): void {
+  if (!list.regex) return;
+  const slice = masked.slice(from, to);
+  list.regex.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = list.regex.exec(slice))) {
+    const start = from + m.index;
+    out.push({ from: start, to: start + m[0].length, kind: list.kind, word: m[0] });
+  }
+}
+
+/** Flag repeated words: immediate doubles, and 4+ letter non-stop words seen twice in a paragraph. */
+function scanRepeats(masked: string, from: number, to: number, rules: CompiledRules, out: Issue[]): void {
+  const slice = masked.slice(from, to);
+  let seen = new Set<string>();
+  let prevLower = '';
+  let prevEnd = 0;
+  WORD_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = WORD_RE.exec(slice))) {
+    const word = m[0];
+    const lower = word.toLowerCase();
+    const gap = slice.slice(prevEnd, m.index);
+    if (PARAGRAPH_BREAK_RE.test(gap)) {
+      seen = new Set<string>();
+      prevLower = '';
+    }
+    const isDouble = lower === prevLower && WHITESPACE_ONLY_RE.test(gap);
+    const isCandidate =
+      lower.length >= MIN_REPEAT_LENGTH && !rules.stopWords.has(lower) && !rules.singleFillers.has(lower);
+    if (isDouble || (isCandidate && seen.has(lower))) {
+      out.push({ from: from + m.index, to: from + m.index + word.length, kind: 'repeat', word });
+    }
+    if (isCandidate) seen.add(lower);
+    prevLower = lower;
+    prevEnd = m.index + word.length;
+  }
+}
+
+/**
+ * Find style issues in `text`, sorted by `from`.
+ *
+ * With `from`/`to`, only issues overlapping that range are returned, but the
+ * scan still covers whole paragraphs so repeat counts are complete.
+ */
+export function styleIssues(text: string, opts: StyleOptions = {}): Issue[] {
+  const compiled = getCompiled(opts.rules ?? DEFAULT_RULES);
+  const masked = maskCode(text);
+  const hasRange = opts.from !== undefined || opts.to !== undefined;
+  const range = hasRange ? snapToParagraphs(text, opts.from ?? 0, opts.to ?? text.length) : { from: 0, to: text.length };
+
+  const issues: Issue[] = [];
+  for (const list of compiled.phrases) scanPhrases(masked, range.from, range.to, list, issues);
+  scanRepeats(masked, range.from, range.to, compiled, issues);
+  issues.sort((a, b) => a.from - b.from || a.to - b.to);
+
+  if (!hasRange) return issues;
+  const lo = opts.from ?? 0;
+  const hi = opts.to ?? text.length;
+  return issues.filter((i) => i.to > lo && i.from < hi);
+}

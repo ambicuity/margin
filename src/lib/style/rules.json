@@ -1,0 +1,49 @@
+{
+  "fillers": [
+    "actually", "really", "very", "just", "so-called", "basically", "quite", "simply",
+    "literally", "somewhat", "rather", "totally", "pretty",
+    "honestly", "truly", "extremely", "absolutely", "definitely",
+    "kind of", "sort of", "in order to"
+  ],
+  "cliches": [
+    "at the end of the day", "think outside the box", "low-hanging fruit", "in this day and age",
+    "the fact of the matter", "when all is said and done", "at this point in time", "last but not least",
+    "only time will tell", "time will tell", "the bottom line", "a level playing field",
+    "move the needle", "hit the ground running", "push the envelope", "paradigm shift",
+    "win-win situation", "it goes without saying", "needless to say", "in the nick of time",
+    "all walks of life", "better late than never", "the calm before the storm", "a blessing in disguise",
+    "every cloud has a silver lining", "read between the lines", "the tip of the iceberg", "a perfect storm",
+    "par for the course", "back to the drawing board", "the elephant in the room", "a double-edged sword",
+    "thinking outside the box", "at the crack of dawn", "in the heat of the moment", "the writing on the wall",
+    "a drop in the bucket", "few and far between", "fit as a fiddle", "food for thought",
+    "in the long run", "it is what it is", "take it to the next level", "the name of the game",
+    "a no-brainer", "circle back", "touch base", "going forward", "on the same page",
+    "a game changer", "state of the art", "cutting edge", "bite the bullet"
+  ],
+  "weakVerbs": [
+    "is able to", "are able to", "was able to", "were able to", "make a decision", "made a decision",
+    "give consideration to", "gave consideration to", "there is", "there are", "there was", "there were",
+    "it is important to note", "it should be noted", "it is worth noting", "make use of",
+    "take into consideration", "take into account", "come to a conclusion", "reach a conclusion",
+    "conduct an investigation", "perform an analysis", "provide assistance", "make an attempt",
+    "have a tendency to", "has a tendency to", "is in a position to", "put an end to",
+    "take action", "make a recommendation", "hold a meeting", "give an explanation",
+    "has the ability to", "have the ability to", "in the process of", "serves to", "serve to"
+  ],
+  "redundancies": [
+    "free gift", "past history", "end result", "advance planning", "each and every",
+    "added bonus", "advance warning", "basic fundamentals", "close proximity", "completely finished",
+    "end product", "exact same", "final outcome", "first and foremost", "future plans",
+    "joint collaboration", "new innovation", "past experience", "personal opinion", "plan ahead",
+    "repeat again", "revert back", "still remains", "sum total", "true facts",
+    "unexpected surprise", "very unique", "absolutely essential", "actual fact", "brief moment",
+    "collaborate together", "completely eliminate", "empty space", "final conclusion", "general public",
+    "in close proximity", "mutual cooperation", "null and void", "period of time", "small in size",
+    "twelve noon", "unintentional mistake", "usual custom", "whether or not"
+  ],
+  "stopWords": [
+    "that", "this", "with", "from", "have", "what", "when", "there", "their", "they", "them", "then",
+    "into", "your", "would", "could", "about", "were", "been", "herself", "itself", "which", "while",
+    "like", "some", "very", "down"
+  ]
+}
