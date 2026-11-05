@@ -1,0 +1,48 @@
+# Margin
+
+A quiet, offline-first Markdown writing app for macOS. Documents are plain `.md`
+files in a folder you choose (default `~/Documents/Margin`). No account, no
+server, no network calls.
+
+## Stack
+
+Tauri 2 shell (Rust) · React 18 + TypeScript · CodeMirror 6 · unified/remark ·
+Zustand · Vitest · Playwright.
+
+## Develop
+
+```bash
+npm install
+npm run tauri dev      # native window with the real filesystem backend
+npm run dev            # browser only, in-memory mock backend
+npm test               # unit and component tests
+npm run test:coverage
+npx playwright test    # offline smoke test against the dev server
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+## Build the app
+
+```bash
+npm run tauri build    # → src-tauri/target/release/bundle/macos/Margin.app
+```
+
+## Layout
+
+- `src/lib/` pure engines: `text`, `markdown`, `style`, `export`, `backend` bridge
+- `src/stores/` Zustand stores: settings, library, editor, view
+- `src/editor/` CodeMirror editor and extensions (focus, typewriter, POS, style check, wikilinks)
+- `src/features/` UI by feature: shell, sidebar, library, document, preview, search, palette, settings, history, menus, toast, export
+- `src-tauri/src/commands/` filesystem, trash, versions, metadata, search, seed
+- `src-tauri/src/menu.rs` native menu bar built from `src/features/palette/commandIds.json`
+- `docs/superpowers/` design spec and implementation plan
+
+## Library on disk
+
+```
+<root>/
+  Welcome.md …           your documents and folders
+  .margin/meta.json      favorites, tags, word goals, tabs, last location
+  .margin/versions/      text snapshots, newest 40 per document
+  .margin/trash/         deleted items until you empty the trash
+```
