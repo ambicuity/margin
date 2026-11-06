@@ -2,6 +2,14 @@ import { describe, expect, test } from 'vitest';
 import { charCount, excerpt, readingMinutes, wordCount } from './words';
 
 describe('wordCount', () => {
+  test('wordCount counts words in every script; each CJK character is a word', () => {
+    expect(wordCount('Привет, мир')).toBe(2);
+    expect(wordCount('Καλημέρα κόσμε')).toBe(2);
+    expect(wordCount('café naïve')).toBe(2);
+    expect(wordCount('今日は晴れ')).toBe(5);
+    expect(wordCount("don't well-known")).toBe(2);
+  });
+
   test('counts words using the prototype word regex', () => {
     // Arrange
     const text = "Hello world, it's a well-known fact. 123 numbers don't count alone.";

@@ -27,7 +27,7 @@ function useEditorCallbacks(files: { id: string; name: string }[]) {
     const id = useEditor.getState().activeId;
     if (id !== null) useEditor.getState().setText(id, text);
   }, []);
-  const onCaret = useCallback((pos: number) => useEditor.getState().setCaret(pos), []);
+  const onCaret = useCallback((head: number, anchor: number) => useEditor.getState().setSelection(anchor, head), []);
   const onOpenWikilink = useCallback((name: string) => {
     const id = resolveWikilink(name, filesRef.current);
     if (id) void useEditor.getState().open(id);

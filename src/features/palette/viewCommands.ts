@@ -13,6 +13,9 @@ const canGoUp = (): boolean => {
   return cwd !== '' && !isSmartCwd(cwd);
 };
 
+/** The inspector is about the text, so it's unavailable while the preview fills the window. */
+const previewFills = (): boolean => view().preview && view().layout === 'full';
+
 function togglePanel(key: 'sidebar' | 'list' | 'preview') {
   return { run: () => view().toggle(key), checked: () => view()[key] };
 }
@@ -41,8 +44,8 @@ async function welcomeGuide(): Promise<void> {
 export const VIEW_COMMANDS: Behaviors = {
   toggleSidebar: togglePanel('sidebar'),
   toggleLibrary: togglePanel('list'),
-  toggleOutline: { run: () => view().toggleInspector('outline'), checked: () => view().inspector === 'outline' },
-  toggleStatistics: { run: () => view().toggleInspector('statistics'), checked: () => view().inspector === 'statistics' },
+  toggleOutline: { run: () => view().toggleInspector('outline'), checked: () => view().inspector === 'outline', disabled: previewFills },
+  toggleStatistics: { run: () => view().toggleInspector('statistics'), checked: () => view().inspector === 'statistics', disabled: previewFills },
   togglePreview: {
     run: () => {
       view().toggle('preview');

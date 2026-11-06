@@ -42,8 +42,18 @@ describe('StatsPanel', () => {
     render(<StatsPanel />);
     expect(screen.queryByRole('group', { name: 'Selection' })).toBeNull();
     setEditorHandle({ view: null, focus: () => undefined, getSelection: () => 'Two words.', placeCaret: () => undefined } as never);
-    act(() => useEditor.getState().setCaret(5));
+    act(() => useEditor.getState().setSelection(0, 5));
     const selection = screen.getByRole('group', { name: 'Selection' });
     expect(value(selection, 'Words')).toBe('2');
+  });
+
+  it('refreshes when only the selection anchor moves, e.g. Select All at the end (review #2)', () => {
+    render(<StatsPanel />);
+    const end = useEditor.getState().texts[WELCOME_ID]!.length;
+    act(() => useEditor.getState().setSelection(end, end));
+    expect(screen.queryByRole('group', { name: 'Selection' })).toBeNull();
+    setEditorHandle({ view: null, focus: () => undefined, getSelection: () => 'Everything here.', placeCaret: () => undefined } as never);
+    act(() => useEditor.getState().setSelection(0, end));
+    expect(screen.getByRole('group', { name: 'Selection' })).toBeInTheDocument();
   });
 });

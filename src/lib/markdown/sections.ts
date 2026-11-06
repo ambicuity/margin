@@ -12,10 +12,15 @@ export interface MovedSection {
   offset: number;
 }
 
-export function sectionRange(entries: readonly OutlineEntry[], index: number, length: number): { from: number; to: number } {
+/** Start of the line holding `offset`: an indented heading's offset points past its indent. */
+function lineStart(text: string, offset: number): number {
+  return text.lastIndexOf('\n', offset - 1) + 1;
+}
+
+export function sectionRange(entries: readonly OutlineEntry[], index: number, text: string): { from: number; to: number } {
   const entry = entries[index]!;
   const next = entries.slice(index + 1).find((e) => e.level <= entry.level);
-  return { from: entry.offset, to: next ? next.offset : length };
+  return { from: lineStart(text, entry.offset), to: next ? lineStart(text, next.offset) : text.length };
 }
 
 /** The section the caret is in: the last heading at or before it; -1 above the first heading. */
@@ -25,20 +30,23 @@ export function currentSectionIndex(entries: readonly OutlineEntry[], caret: num
   return found;
 }
 
-/** Moves section `index` to start at `target` (a heading's line start, or the end). */
+/**
+ * Moves section `index` before the heading at `target` (or to the end, at
+ * `text.length`). Sections are joined by exactly one blank line, and the
+ * document keeps its own ending (no final newline, or one).
+ */
 export function moveSectionBefore(text: string, entries: readonly OutlineEntry[], index: number, target: number): MovedSection | null {
-  const { from, to } = sectionRange(entries, index, text.length);
-  if (target >= from && target <= to) return null;
-  let block = text.slice(from, to);
-  // The last section may lack a final newline; elsewhere it needs a blank line after it.
-  if (!block.endsWith('\n')) block += '\n\n';
+  const { from, to } = sectionRange(entries, index, text);
+  const start = target >= text.length ? text.length : lineStart(text, target);
+  if (start >= from && start <= to) return null;
+  const block = text.slice(from, to).replace(/\n+$/, '');
   const rest = text.slice(0, from) + text.slice(to);
-  const at = target > to ? target - (to - from) : target;
-  const lead = at > 0 && at === rest.length && !rest.endsWith('\n') ? '\n\n' : '';
-  let moved = rest.slice(0, at) + lead + block + rest.slice(at);
-  // Keep the document's own ending: no final newline stays no final newline.
-  if (!text.endsWith('\n')) moved = moved.replace(/\n+$/, '');
-  return { text: moved, offset: at + lead.length };
+  const at = start > to ? start - (to - from) : start;
+  const before = rest.slice(0, at);
+  const lead = at === 0 || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+  const joined = `${before}${lead}${block}\n\n${rest.slice(at)}`;
+  const ending = text.match(/\n*$/)![0];
+  return { text: joined.replace(/\n+$/, '') + ending, offset: at + lead.length };
 }
 
 /** The neighbouring heading of the same level, without crossing a parent. */
@@ -55,6 +63,6 @@ function sibling(entries: readonly OutlineEntry[], index: number, direction: -1 
 export function moveSectionStep(text: string, entries: readonly OutlineEntry[], index: number, direction: -1 | 1): MovedSection | null {
   const k = sibling(entries, index, direction);
   if (k === -1) return null;
-  const target = direction === -1 ? entries[k]!.offset : sectionRange(entries, k, text.length).to;
+  const target = direction === -1 ? entries[k]!.offset : sectionRange(entries, k, text).to;
   return moveSectionBefore(text, entries, index, target);
 }

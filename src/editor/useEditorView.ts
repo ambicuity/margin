@@ -21,7 +21,8 @@ export interface EditorViewProps {
   docId: string;
   value: string;
   onChange(text: string): void;
-  onCaret(pos: number): void;
+  /** The selection's head (the caret) and its anchor. */
+  onCaret(head: number, anchor: number): void;
   focus: FocusModeSetting;
   syntax: SyntaxSetting;
   style: StyleSetting;
@@ -131,7 +132,7 @@ function buildExtensions(refs: Refs): Extension[] {
         refs.emitted.current = text;
         p().onChange(text);
       }
-      if (update.selectionSet || update.docChanged) p().onCaret(update.state.selection.main.head);
+      if (update.selectionSet || update.docChanged) p().onCaret(update.state.selection.main.head, update.state.selection.main.anchor);
       const isLoad = update.transactions.some((tr) => tr.effects.some((e) => e.is(setAuthors)));
       const docId = refs.docId.current;
       if (authorsChanged(update) && !isLoad && docId !== null) p().onAuthorsChange?.(docId, authorSpans(update.state));

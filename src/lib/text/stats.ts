@@ -18,8 +18,13 @@ export interface TextStats {
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING_RE = /^ {0,3}#{1,6}(\s|$)/;
 const SETEXT_RE = /^ {0,3}(=+|-+)\s*$/;
-/** A run of terminators, then optional closing quotes/brackets, then space or the end. */
-const TERMINATOR_RE = /[.!?…]+["'”’)\]]*(?=\s|$)/g;
+/**
+ * A sentence end: full-width 。！？ (no space follows them in CJK text), or a
+ * run of . ! ? … with optional closing quotes/brackets, then space or the end.
+ */
+const TERMINATOR_RE = /[。！？]+[」』）]*|[.!?…]+["'”’)\]]*(?=\s|$)/gu;
+const LETTER_RE = /\p{L}/u;
+const FRONTMATTER_END_RE = /^(---|\.\.\.)\s*$/;
 /** Words whose full stop doesn't end a sentence (compared lower-case, without the stop). */
 const ABBREVIATIONS = new Set(['e.g', 'i.e', 'mr', 'mrs', 'ms', 'dr', 'prof', 'st', 'jr', 'sr', 'vs', 'cf', 'approx']);
 
@@ -29,15 +34,20 @@ function proseBlocks(text: string): string[] {
   let current: string[] = [];
   let inFence = false;
   const flush = (): void => {
-    if (current.some((l) => /[A-Za-z]/.test(l))) blocks.push(current.join('\n'));
+    if (current.some((l) => LETTER_RE.test(l))) blocks.push(current.join('\n'));
     current = [];
   };
-  for (const line of text.replace(/\r/g, '').split('\n')) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  // YAML frontmatter: a first line of ---, up to the closing --- or ...
+  const close = lines[0]?.trim() === '---' ? lines.findIndex((l, i) => i > 0 && FRONTMATTER_END_RE.test(l)) : -1;
+  for (const line of close > 0 ? lines.slice(close + 1) : lines) {
     if (FENCE_RE.test(line)) {
       flush();
       inFence = !inFence;
     } else if (inFence) {
       continue;
+    } else if (SETEXT_RE.test(line) && current.length > 0) {
+      current = []; // The lines above an underline are a heading, not prose.
     } else if (line.trim() === '' || HEADING_RE.test(line) || SETEXT_RE.test(line)) {
       flush();
     } else {
@@ -58,8 +68,11 @@ function sentencesIn(block: string): number {
     last = match.index + match[0].length;
   }
   // A paragraph that just stops, without a full stop, is still a sentence.
-  return /[A-Za-z]/.test(block.slice(last)) ? count + 1 : count;
+  return LETTER_RE.test(block.slice(last)) ? count + 1 : count;
 }
+
+/** Characters as people count them: an emoji is one, not two UTF-16 units. */
+const codePoints = (s: string): number => s.length - (s.match(/[\uDC00-\uDFFF]/g)?.length ?? 0);
 
 export function textStats(text: string): TextStats {
   const trimmed = text.replace(/\r/g, '').trim();
@@ -67,8 +80,8 @@ export function textStats(text: string): TextStats {
   const blocks = proseBlocks(trimmed);
   return {
     words,
-    characters: trimmed.replace(/\n/g, '').length,
-    charactersNoSpaces: trimmed.replace(/\s/g, '').length,
+    characters: codePoints(trimmed.replace(/\n/g, '')),
+    charactersNoSpaces: codePoints(trimmed.replace(/\s/g, '')),
     sentences: blocks.reduce((sum, b) => sum + sentencesIn(b), 0),
     paragraphs: blocks.length,
     readingMinutes: words === 0 ? 0 : readingMinutes(words),

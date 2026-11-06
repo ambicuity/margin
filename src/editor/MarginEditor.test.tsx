@@ -53,7 +53,7 @@ describe('MarginEditor', () => {
     });
 
     expect(props.onChange).toHaveBeenCalledWith('hello!');
-    expect(props.onCaret).toHaveBeenCalledWith(6);
+    expect(props.onCaret).toHaveBeenCalledWith(6, 6);
   });
 
   test('replaces the document when value changes from outside', () => {

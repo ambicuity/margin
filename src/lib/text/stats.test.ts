@@ -32,4 +32,22 @@ describe('textStats', () => {
       words: 0, characters: 0, charactersNoSpaces: 0, sentences: 0, paragraphs: 0, readingMinutes: 0,
     });
   });
+
+  it('counts paragraphs and sentences in any script, including CJK punctuation (review #3)', () => {
+    expect(textStats('Привет, мир. Как дела?\n\nВторой абзац')).toMatchObject({ sentences: 3, paragraphs: 2 });
+    expect(textStats('今日は晴れです。明日は雨ですか？')).toMatchObject({ sentences: 2, paragraphs: 1 });
+  });
+
+  it('an underlined (setext) title is a heading, not a paragraph', () => {
+    expect(textStats('My Title\n========\n\nBody text.')).toMatchObject({ paragraphs: 1, sentences: 1 });
+  });
+
+  it('skips YAML frontmatter', () => {
+    expect(textStats('---\ntitle: Draft\ntags: [a]\n---\n\nOnly this.')).toMatchObject({ paragraphs: 1, sentences: 1 });
+  });
+
+  it('counts an emoji as one character', () => {
+    expect(textStats('Hi 👋').characters).toBe(4);
+    expect(textStats('Hi 👋').charactersNoSpaces).toBe(3);
+  });
 });

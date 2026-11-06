@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import type { OutlineEntry } from '../../lib/markdown/outline';
 import { moveSectionBefore, moveSectionStep, type MovedSection } from '../../lib/markdown/sections';
+import { useView } from '../../stores/view';
 import { applyMovedSection } from './outlineActions';
 
 const DRAG_TYPE = 'application/x-margin-section';
@@ -25,17 +26,19 @@ export function useOutlineMoves(id: string | null, text: string, entries: readon
     focusOffset.current = null;
   });
 
-  const move = (moved: MovedSection | null): void => {
+  /** Applies a move and announces it (the toast is a live region). */
+  const move = (moved: MovedSection | null, title: string, how: string): void => {
     if (!moved || id === null) return;
     focusOffset.current = moved.offset;
     applyMovedSection(id, moved);
+    useView.getState().flash(`Moved “${title}” ${how}`);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number): void => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
     const direction = e.key === 'ArrowUp' ? -1 : 1;
-    if (e.altKey) move(moveSectionStep(text, entries, i, direction));
+    if (e.altKey) move(moveSectionStep(text, entries, i, direction), entries[i]!.text, direction === -1 ? 'up' : 'down');
     else listRef.current?.querySelectorAll<HTMLButtonElement>('button')[i + direction]?.focus();
   };
 
@@ -49,7 +52,8 @@ export function useOutlineMoves(id: string | null, text: string, entries: readon
       if (drag === null) return;
       e.preventDefault();
       const at = target < entries.length ? entries[target]!.offset : text.length;
-      move(moveSectionBefore(text, entries, drag.from, at));
+      const place = target < entries.length ? `before “${entries[target]!.text}”` : 'to the end';
+      move(moveSectionBefore(text, entries, drag.from, at), entries[drag.from]!.text, place);
       setDrag(null);
     },
   });

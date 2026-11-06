@@ -4,6 +4,8 @@ export interface EditorState {
   activeId: string | null;
   texts: Record<string, string>;
   caret: number;
+  /** The other end of the selection; equals `caret` when nothing is selected. */
+  anchor: number;
   dirty: string[];
   missing: string[];
   tabs: string[];
@@ -25,6 +27,7 @@ export interface EditorActions {
   /** ⌘S: saves now, recreating a file that was moved or deleted outside Margin. */
   saveNow(id: string): Promise<boolean>;
   setCaret(n: number): void;
+  setSelection(anchor: number, head: number): void;
   closeTab(id: string): Promise<void>;
   cycleTab(delta: number): Promise<void>;
   back(): Promise<void>;
@@ -57,6 +60,7 @@ export const initialEditorState: EditorState = {
   activeId: null,
   texts: {},
   caret: 0,
+  anchor: 0,
   dirty: [],
   missing: [],
   tabs: [],

@@ -1,12 +1,17 @@
 /** Word, character and reading-time helpers ported from the Margin prototype. */
 
-const WORD_RE = /[A-Za-z][A-Za-z’'-]*/g;
+/**
+ * A word: a letter followed by letters, marks, apostrophes or hyphens, in any
+ * script. Chinese and Japanese don't separate words with spaces, so each of
+ * their characters counts as one word (as word processors count them).
+ */
+const WORD_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|\p{L}[\p{L}\p{M}’'-]*/gu;
 const WORDS_PER_MINUTE = 220;
 const EXCERPT_LENGTH = 160;
 const HEADING_LINE_RE = /^#{1,6}\s/;
 const TAG_ONLY_LINE_RE = /^(#[A-Za-z][\w-]*\s*)+$/;
 
-/** Counts words with the prototype rule: a letter followed by letters, apostrophes or hyphens. */
+/** Counts words (see WORD_RE). */
 export function wordCount(text: string): number {
   return (text.match(WORD_RE) || []).length;
 }

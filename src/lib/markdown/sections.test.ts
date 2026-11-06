@@ -9,7 +9,7 @@ const titles = (text: string) => outline(text).map((e) => e.text);
 describe('sections', () => {
   it('a section runs to the next heading of the same or higher level', () => {
     const one = entries.findIndex((e) => e.text === 'One');
-    const { from, to } = sectionRange(entries, one, DOC.length);
+    const { from, to } = sectionRange(entries, one, DOC);
     expect(DOC.slice(from, to)).toBe('## One\n\nFirst.\n\n### One A\n\nSub.\n\n');
   });
 
@@ -69,5 +69,21 @@ describe('sections', () => {
         expect(moveSectionStep(down.text, after, j, -1)?.text, `${entry.text} in ${JSON.stringify(doc.slice(-3))}`).toBe(doc);
       });
     }
+  });
+
+  it('an indented heading moves with its whole line (review #4)', () => {
+    const doc = 'Intro.\n\n  ## B\n\nb.\n\n## C\n\nc.\n';
+    const list = outline(doc);
+    const b = list.findIndex((e) => e.text === 'B');
+    expect(doc.slice(sectionRange(list, b, doc).from).startsWith('  ## B')).toBe(true);
+    const moved = moveSectionStep(doc, list, b, 1)!;
+    expect(moved.text).toBe('Intro.\n\n## C\n\nc.\n\n  ## B\n\nb.\n');
+  });
+
+  it('keeps a blank line between sections when the last one moves up (review #5)', () => {
+    const doc = '# A\n\na\n\n# B\nb\n';
+    const list = outline(doc);
+    const moved = moveSectionStep(doc, list, 1, -1)!;
+    expect(moved.text).toBe('# B\nb\n\n# A\n\na\n');
   });
 });

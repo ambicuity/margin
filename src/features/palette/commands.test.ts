@@ -122,4 +122,13 @@ describe('distraction free', () => {
     expect(calls).toEqual([true, false]);
   });
 });
+
+  it('Outline and Statistics are unavailable while the preview fills the window (review #7)', () => {
+    const byId = (id: string) => buildCommands().find((c) => c.id === id)!;
+    useView.setState({ preview: true, layout: 'full' });
+    expect(byId('toggleOutline').disabled?.()).toBe(true);
+    expect(byId('toggleStatistics').disabled?.()).toBe(true);
+    useView.setState({ preview: true, layout: 'split' });
+    expect(byId('toggleOutline').disabled?.()).toBe(false);
+  });
 });

@@ -1,7 +1,7 @@
 /** The inspector's Outline: headings by level, the current section marked,
  *  click to jump, drag or ⌥↑/⌥↓ to move a section (with its subsections). */
 import { useMemo } from 'react';
-import { outline, type OutlineEntry } from '../../lib/markdown/outline';
+import { normalizeText, outline, type OutlineEntry } from '../../lib/markdown/outline';
 import { currentSectionIndex } from '../../lib/markdown/sections';
 import { useEditor } from '../../stores/editor';
 import { EmptyState } from '../shared/EmptyState';
@@ -18,8 +18,11 @@ function OutlineGlyph() {
 
 function useOutline() {
   const id = useEditor((s) => s.activeId);
-  const text = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
+  const raw = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
   const caret = useEditor((s) => s.caret);
+  // Outline offsets are into normalised text, so moves must slice that same
+  // text (the store is already LF without a BOM; this keeps it true by design).
+  const text = useMemo(() => normalizeText(raw), [raw]);
   const entries = useMemo(() => outline(text), [text]);
   return { id, text, entries, current: currentSectionIndex(entries, caret) };
 }
@@ -44,6 +47,8 @@ export function OutlinePanel() {
             style={{ paddingLeft: `calc(var(--sp-3) + ${entry.level - 1} * var(--sp-3))` }}
             data-level={entry.level} data-offset={entry.offset}
             aria-current={i === current ? 'location' : undefined}
+            aria-describedby="outline-hint"
+            tabIndex={i === Math.max(current, 0) ? 0 : -1}
             onClick={() => jumpToHeading(id, entry)}
             onKeyDown={(e) => moves.onKeyDown(e, i)}
             onDragStart={(e) => moves.startDrag(e, i)}
@@ -57,7 +62,7 @@ export function OutlinePanel() {
             aria-hidden="true" {...moves.dragProps(entries.length)} />
         )}
       </div>
-      <p className="outline__hint">Drag a heading, or press ⌥↑ ⌥↓, to move its section.</p>
+      <p id="outline-hint" className="outline__hint">Drag a heading, or press ⌥↑ ⌥↓, to move its section.</p>
     </nav>
   );
 }

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { outline } from '../../lib/markdown/outline';
 import { useEditor } from '../../stores/editor';
+import { useView } from '../../stores/view';
 import { setupWelcomeLibrary, WELCOME_ID } from '../document/testSetup';
 import { OutlinePanel } from './OutlinePanel';
 
@@ -57,5 +58,19 @@ describe('OutlinePanel', () => {
     act(() => useEditor.getState().setText(WELCOME_ID, 'Just a paragraph.'));
     render(<OutlinePanel />);
     expect(screen.getByText('No headings yet')).toBeInTheDocument();
+  });
+
+  it('is one Tab stop, on the current section, and each row explains how to move it (review #6)', () => {
+    act(() => useEditor.getState().setCaret(text().indexOf('Folders, Recents')));
+    render(<OutlinePanel />);
+    const tabbable = screen.getAllByRole('button').filter((b) => b.tabIndex === 0);
+    expect(tabbable).toEqual([headingButton('Organize')]);
+    expect(headingButton('Organize')).toHaveAccessibleDescription(/move its section/);
+  });
+
+  it('announces a move', () => {
+    render(<OutlinePanel />);
+    fireEvent.keyDown(headingButton('Focus'), { key: 'ArrowDown', altKey: true });
+    expect(useView.getState().toast).toBe('Moved “Focus” down');
   });
 });

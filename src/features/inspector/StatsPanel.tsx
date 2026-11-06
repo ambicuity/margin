@@ -18,13 +18,14 @@ function useSettledText(): string {
   return settled;
 }
 
-/** The selected text; re-read when the selection moves (the caret is its head). */
+/** The selected text; re-read when either end of the selection moves. */
 function useSelectionText(): string {
   const caret = useEditor((s) => s.caret);
+  const anchor = useEditor((s) => s.anchor);
   const [selected, setSelected] = useState('');
   useEffect(() => {
-    setSelected(getEditorHandle()?.getSelection() ?? '');
-  }, [caret]);
+    setSelected(caret === anchor ? '' : getEditorHandle()?.getSelection() ?? '');
+  }, [caret, anchor]);
   return selected;
 }
 
