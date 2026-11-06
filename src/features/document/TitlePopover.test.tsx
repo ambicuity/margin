@@ -6,6 +6,7 @@ import { useLibrary } from '../../stores/library';
 import { useView } from '../../stores/view';
 import { setupWelcomeLibrary, WELCOME_ID } from './testSetup';
 import { TitlePopover } from './TitlePopover';
+import { setTitleIntent } from '../palette/intents';
 
 let backend: MockBackend;
 
@@ -74,5 +75,11 @@ describe('TitlePopover', () => {
       screen.getByRole('button', { name: /Version History/ }).click();
     });
     expect(useView.getState().pop).toBe('history');
+  });
+
+  it('opens the Where picker when the command layer asks to move the document', () => {
+    setTitleIntent('move');
+    render(<TitlePopover />);
+    expect(screen.getByRole('button', { name: /^Where:/ })).toHaveAttribute('aria-expanded', 'true');
   });
 });

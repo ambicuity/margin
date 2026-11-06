@@ -4,7 +4,6 @@ import { LibraryList } from './features/library/LibraryList';
 import { DocumentPane } from './features/document/DocumentPane';
 import { CommandPalette } from './features/palette/CommandPalette';
 import { useAppCommands } from './features/palette/useAppCommands';
-import { SearchPopover } from './features/search/SearchPopover';
 import { SettingsPanel } from './features/settings/SettingsPanel';
 import { HistoryPanel } from './features/history/HistoryPanel';
 import { ContextMenu } from './features/menus/ContextMenu';
@@ -47,7 +46,6 @@ function Workspace() {
         {...widths}
       />
       <CommandPalette />
-      <SearchPopover />
       <SettingsPanel />
       <HistoryPanel />
       <ContextMenu />

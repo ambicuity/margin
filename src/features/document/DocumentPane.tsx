@@ -2,6 +2,7 @@
 
 import { useView } from '../../stores/view';
 import { Preview } from '../preview/Preview';
+import { SearchPopover } from '../search/SearchPopover';
 import { DocHeader } from './DocHeader';
 import { EditorPane } from './EditorPane';
 import { StatusBar } from './StatusBar';
@@ -22,6 +23,7 @@ export function DocumentPane() {
         {preview && <Preview />}
       </div>
       {!(preview && !split) && <StatusBar />}
+      <SearchPopover />
     </div>
   );
 }

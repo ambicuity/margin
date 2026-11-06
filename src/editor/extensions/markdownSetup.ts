@@ -3,7 +3,6 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { indentUnit } from '@codemirror/language';
-import { searchKeymap } from '@codemirror/search';
 import { EditorSelection, type Extension } from '@codemirror/state';
 import { drawSelection, EditorView, keymap, type Command } from '@codemirror/view';
 import { indentLines, moveLine } from '../commands';
@@ -87,6 +86,6 @@ export function markdownSetup(opts: MarkdownSetupOptions): Extension[] {
     drawSelection(),
     EditorView.lineWrapping,
     indentUnit.of(INDENT_UNIT),
-    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
+    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
   ];
 }

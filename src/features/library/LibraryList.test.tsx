@@ -5,6 +5,7 @@ import { useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { LibraryList } from './LibraryList';
+import { requestRename } from '../palette/intents';
 
 const rowNames = (): string[] =>
   screen.getAllByRole('option').map((row) => row.getAttribute('data-name') ?? '');
@@ -198,5 +199,11 @@ describe('LibraryList', () => {
     expect(useView.getState().listFocus).toBe(true);
     fireEvent.blur(list);
     expect(useView.getState().listFocus).toBe(false);
+  });
+
+  test('starts an inline folder rename when the command layer requests it', () => {
+    render(<LibraryList />);
+    act(() => requestRename('Research'));
+    expect(screen.getByDisplayValue('Research')).toBeInTheDocument();
   });
 });

@@ -18,6 +18,7 @@ import { TrashRow } from './TrashRow';
 import { useTextIndex } from './textIndex';
 import { useListKeys, type ListItem } from './useListKeys';
 import { useRowSelection } from './useRowSelection';
+import { onRenameRequest } from '../palette/intents';
 import './library.css';
 
 const rowDomId = (index: number): string => `lib-row-${index}`;
@@ -88,6 +89,7 @@ export function LibraryList() {
   const listFocus = useView((s) => s.listFocus);
   const [cursor, setCursor] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  useEffect(() => onRenameRequest(setRenamingId), []);
   useCursorScroll(cursor);
 
   const order: ListItem[] = useMemo(() => [

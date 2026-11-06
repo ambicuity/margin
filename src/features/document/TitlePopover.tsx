@@ -11,6 +11,7 @@ import { ChevronUpDown, FolderIcon } from './icons';
 import { baseNameEnd, normalizeTitle, parseGoal, parseTags } from './titleCommit';
 import { useActiveDoc } from './useActiveDoc';
 import { WherePicker } from './WherePicker';
+import { consumeTitleIntent } from '../palette/intents';
 
 interface Fields {
   name: string;
@@ -71,8 +72,10 @@ function useTitlePopoverState(id: string | null, open: boolean, closePop: () => 
   const selected = useRef(false);
   useEffect(() => {
     if (!open) return undefined;
-    setWhereOpen(false);
-    selected.current = false;
+    const intent = consumeTitleIntent();
+    setWhereOpen(intent === 'move');
+    selected.current = intent === 'goal' || intent === 'move';
+    if (intent === 'goal') requestAnimationFrame(() => document.getElementById('title-pop-goal')?.focus());
     return () => commit();
   }, [open, commit]);
 
