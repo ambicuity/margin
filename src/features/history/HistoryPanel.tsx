@@ -50,7 +50,8 @@ function VersionList({ rows, selected, empty, onPick }: { rows: HistoryRow[]; se
   );
 }
 
-export function HistoryPanel() {
+/** State and actions behind the panel, kept apart so the component stays small. */
+function useHistoryPanel() {
   const open = useView((s) => s.pop === 'history');
   const closePop = useView((s) => s.closePop);
   const id = useEditor((s) => s.activeId);
@@ -69,10 +70,8 @@ export function HistoryPanel() {
     void useEditor.getState().loadVersions(id);
   }, [open, id]);
 
-  if (!open || id === null) return null;
-
   const restore = async () => {
-    if (selected.ms === null) return;
+    if (id === null || selected.ms === null) return;
     await useEditor.getState().restoreVersion(id, selected.ms);
     useView.getState().flash(`Restored the version from ${formatVersionTime(selected.ms)}`);
     closePop();
@@ -82,6 +81,12 @@ export function HistoryPanel() {
     e.stopPropagation();
     closePop();
   };
+  return { open, closePop, id, versions, rows, selected, setIndex, text, dialogRef, restore, onKeyDown };
+}
+
+export function HistoryPanel() {
+  const { open, closePop, id, versions, rows, selected, setIndex, text, dialogRef, restore, onKeyDown } = useHistoryPanel();
+  if (!open || id === null) return null;
 
   return (
     <div className="history-backdrop" onMouseDown={closePop}>
