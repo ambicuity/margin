@@ -3,6 +3,7 @@
 import { getBackend } from '../../lib/backend';
 import type { Node } from '../../lib/backend/types';
 import type { RemarkMarginOptions } from '../../lib/markdown/remarkMargin';
+import type { RenderInput } from '../../lib/markdown/renderInput';
 import { useTextIndex } from '../library/textIndex';
 
 /** Content blocks (`/file.ext`) resolve against the whole library by file name. */
@@ -26,4 +27,27 @@ export function buildRenderOptions(nodes: Node[], texts: Record<string, string>)
       return /\.csv$/i.test(hit.name) ? { kind: 'csv', text } : { kind: 'doc', name: hit.name, text };
     },
   };
+}
+
+const IMAGE_FILE_RE = /\.(jpe?g|png|gif|webp)$/i;
+const EMBED_LINE_RE = /^[ \t]*\/(\S+\.\w+)[ \t]*$/gm;
+
+/** The serialisable form of buildRenderOptions for `text`, for the render worker. */
+export function buildRenderInput(text: string, nodes: Node[], texts: Record<string, string>): RenderInput {
+  const opts = buildRenderOptions(nodes, texts);
+  const images: Record<string, string> = {};
+  for (const file of opts.files) {
+    if (!IMAGE_FILE_RE.test(file.name)) continue;
+    const url = opts.imageUrl(file.id);
+    if (url === null) continue;
+    images[file.name.toLowerCase()] = url;
+    images[file.id.toLowerCase()] = url;
+  }
+  const embeds: RenderInput['embeds'] = {};
+  for (const [, name = ''] of text.matchAll(EMBED_LINE_RE)) {
+    if (IMAGE_FILE_RE.test(name)) continue;
+    const result = opts.embed(name);
+    if (result) embeds[name.toLowerCase()] = result;
+  }
+  return { text, files: opts.files, images, embeds };
 }

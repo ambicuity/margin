@@ -18,12 +18,19 @@ export interface ActiveDoc {
   dirty: boolean;
 }
 
+/** Several components show the count; compute it once per text, not once per component. */
+let lastCount: { text: string; words: number } = { text: '', words: 0 };
+function sharedWordCount(text: string): number {
+  if (lastCount.text !== text) lastCount = { text, words: wordCount(text) };
+  return lastCount.words;
+}
+
 export function useActiveDoc(): ActiveDoc {
   const id = useEditor((s) => s.activeId);
   const text = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
   const dirty = useEditor((s) => s.activeId !== null && s.dirty.includes(s.activeId));
   const node = useLibrary((s) => (id === null ? null : s.nodes.find((n) => n.id === id) ?? null));
-  const words = useMemo(() => wordCount(text), [text]);
+  const words = sharedWordCount(text);
   return { id, node, title: id === null ? '' : stripExt(nameOf(id)), text, words, dirty };
 }
 

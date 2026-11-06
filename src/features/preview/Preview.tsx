@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { TEMPLATES } from '../../lib/export/templates';
-import { renderMarkdown } from '../../lib/markdown/render';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
@@ -12,7 +11,7 @@ import { useTextIndex } from '../library/textIndex';
 import { handlePreviewClick } from './previewClicks';
 import { PreviewArticle } from './PreviewArticle';
 import { PreviewBar } from './PreviewBar';
-import { buildRenderOptions } from './renderOptions';
+import { usePreviewHtml } from './usePreviewHtml';
 import { pagesFrom, pageSignature, usePagination, useWidth } from './usePagination';
 import './preview.css';
 
@@ -27,10 +26,8 @@ function useRenderedBlocks(): { text: string; blocks: string[] } {
   const text = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
   const nodes = useLibrary((s) => s.nodes);
   const indexTexts = useTextIndex((s) => s.texts);
-  const blocks = useMemo(
-    () => (text.trim() ? splitBlocks(renderMarkdown(text, buildRenderOptions(nodes, indexTexts))) : []),
-    [text, nodes, indexTexts],
-  );
+  const html = usePreviewHtml(text, nodes, indexTexts);
+  const blocks = useMemo(() => (html ? splitBlocks(html) : []), [html]);
   return { text, blocks };
 }
 

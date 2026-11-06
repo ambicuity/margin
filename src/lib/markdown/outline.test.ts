@@ -41,4 +41,23 @@ describe('outline', () => {
     expect(outline('just a paragraph')).toEqual([]);
     expect(outline('')).toEqual([]);
   });
+
+  test('handles ~~~ fences, longer closing fences and closing hashes', () => {
+    const text = '~~~\n# no\n~~~\n\n````\n```\n# still code\n````\n\n## Title ##\n  # Indented';
+    expect(outline(text).map((h) => [h.level, h.text])).toEqual([[2, 'Title'], [1, 'Indented']]);
+  });
+
+  test('ignores #hashtags and headings inside quotes and lists', () => {
+    expect(outline('#tag line\n\n> # quoted\n\n- # in list\n\n#\tTab')).toEqual([
+      expect.objectContaining({ level: 1, text: 'Tab' }),
+    ]);
+  });
+
+  test('stays fast on a 100,000-word book', () => {
+    const chapter = `## Chapter\n\n${'Plain words in a paragraph. '.repeat(400)}\n\n`;
+    const book = chapter.repeat(60);
+    const start = performance.now();
+    expect(outline(book)).toHaveLength(60);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
 });

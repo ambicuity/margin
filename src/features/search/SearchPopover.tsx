@@ -131,7 +131,8 @@ function ResultList({ items, selected, query, onPick }: { items: SearchItem[]; s
 export function SearchPopover() {
   const open = useView((s) => s.pop === 'search');
   const closePop = useView((s) => s.closePop);
-  const text = useEditor((s) => (s.activeId ? s.texts[s.activeId] ?? '' : ''));
+  // Read the document only while open: closed, typing must not rebuild the outline.
+  const text = useEditor((s) => (open && s.activeId ? s.texts[s.activeId] ?? '' : ''));
   const st = useSearchState(open);
   const spec: QuerySpec = { search: st.query, caseSensitive: st.caseSensitive, replace: st.replace };
   const matches = useMemo(() => findMatches(text, st.query, st.caseSensitive), [text, st.query, st.caseSensitive]);
