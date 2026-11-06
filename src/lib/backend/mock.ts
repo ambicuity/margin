@@ -165,6 +165,7 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     pickImport: async () => [],
     openExternal: async () => undefined,
     print: async () => window.print(),
+    setFullscreen: async () => undefined,
     setWindowTitle: async (title) => {
       document.title = title;
     },

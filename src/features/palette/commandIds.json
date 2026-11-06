@@ -62,6 +62,7 @@
     { "id": "toggleSyntax", "group": "view", "label": "Syntax Highlight", "accelerator": "CmdOrCtrl+J" },
     { "id": "toggleStyleCheck", "group": "view", "label": "Style Check", "accelerator": "CmdOrCtrl+K" },
     { "id": "toggleTypewriter", "group": "view", "label": "Typewriter Mode", "accelerator": "CmdOrCtrl+Shift+T" },
+    { "id": "toggleDistractionFree", "group": "view", "label": "Distraction Free", "accelerator": "CmdOrCtrl+Shift+Enter" },
     { "id": "toggleDark", "group": "view", "label": "Dark Mode", "accelerator": "CmdOrCtrl+Shift+L" },
     { "id": "commandPalette", "group": "view", "label": "Command Palette", "accelerator": "CmdOrCtrl+Shift+P" },
     { "id": "biggerText", "group": "view", "label": "Bigger", "accelerator": "CmdOrCtrl+=" },

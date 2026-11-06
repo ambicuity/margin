@@ -15,6 +15,9 @@ interface Binding {
   chord: Chord;
 }
 
+/** Editor popups that Esc should close before anything else. */
+const EDITOR_POPUP = '.cm-tooltip-autocomplete, .cm-panels';
+
 const TAURI_ONLY_IDS = new Set(['nextTab', 'previousTab', 'commandPalette']);
 
 const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -54,11 +57,14 @@ export function useShortcuts(run: (id: string) => void): void {
   useEffect(() => {
     const bindings = shortcutBindings(isTauri());
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
-        closeOverlays();
+        // The editor also claims Esc for a pending autocomplete that shows nothing;
+        // only a visible popup (e.g. [[link suggestions) gets to keep it.
+        if (e.defaultPrevented && document.querySelector(EDITOR_POPUP)) return;
+        if (!closeOverlays() && useView.getState().zen) runRef.current('toggleDistractionFree');
         return;
       }
+      if (e.defaultPrevented) return;
       if (!(e.metaKey || e.ctrlKey)) return;
       const hit = bindings.find((b) => matchesChord(e, b.chord));
       if (!hit) return;

@@ -69,4 +69,26 @@ describe('useView', () => {
     expect(useView.getState().listFocus).toBe(true);
     expect(useView.getState().listW).toBe(300);
   });
+
+  it('distraction free hides every panel and puts the same layout back on exit', () => {
+    useView.setState({ sidebar: false, list: true, preview: true });
+    useView.getState().setZen(true);
+    let s = useView.getState();
+    expect(s.zen).toBe(true);
+    expect([s.sidebar, s.list, s.preview]).toEqual([false, false, false]);
+
+    useView.getState().setZen(false);
+    s = useView.getState();
+    expect(s.zen).toBe(false);
+    expect([s.sidebar, s.list, s.preview]).toEqual([false, true, true]);
+  });
+
+  it('entering or leaving twice changes nothing', () => {
+    useView.getState().setZen(true);
+    useView.getState().setZen(true);
+    useView.getState().setZen(false);
+    useView.getState().setZen(false);
+    const s = useView.getState();
+    expect([s.zen, s.sidebar, s.list]).toEqual([false, true, true]);
+  });
 });

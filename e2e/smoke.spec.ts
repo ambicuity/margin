@@ -92,3 +92,18 @@ test('Settings takes keyboard focus and gives it back to the editor on close', a
   await page.keyboard.press('Escape');
   await expect(page.locator('.cm-content')).toBeFocused();
 });
+
+test('distraction free shows only the text and Esc restores the layout', async ({ page }) => {
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('Meta+Shift+Enter');
+  await expect(page.getByTestId('sidebar')).toBeHidden();
+  await expect(page.getByTestId('list')).toBeHidden();
+  await expect(page.getByTestId('doc-header')).toBeHidden();
+  await expect(page.locator('.cm-content')).toBeFocused();
+  await page.keyboard.type(' Still writing.');
+  await expect(page.locator('.cm-content')).toContainText('Still writing.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('sidebar')).toBeVisible();
+  await expect(page.getByTestId('list')).toBeVisible();
+  await expect(page.getByTestId('doc-header')).toBeVisible();
+});

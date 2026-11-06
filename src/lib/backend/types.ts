@@ -90,6 +90,8 @@ export interface Backend {
   print(): Promise<void>;
   /** Sets the window title (Window menu, Mission Control, and the name the print panel gives a PDF). */
   setWindowTitle(title: string): Promise<void>;
+  /** Native macOS full screen for the window. */
+  setFullscreen(on: boolean): Promise<void>;
   assetUrl(rel: string): string;
   /** Re-creates any welcome document that is missing; existing files are untouched. */
   seed(): Promise<void>;

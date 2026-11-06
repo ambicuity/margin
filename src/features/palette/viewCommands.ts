@@ -5,6 +5,7 @@ import { parentOf } from '../../stores/paths';
 import type { Behaviors } from './commandTypes';
 import { ed, flash, lib, prefs, view } from './commandContext';
 import { focusEditorWhenReady } from './goToWhenReady';
+import { getBackend } from '../../lib/backend';
 
 const canGoUp = (): boolean => {
   const { cwd } = lib();
@@ -17,6 +18,21 @@ function togglePanel(key: 'sidebar' | 'list' | 'preview') {
 
 function setting(key: 'styleCheck' | 'typewriter') {
   return { run: () => prefs().set({ [key]: !prefs()[key] }), checked: () => prefs()[key] };
+}
+
+/** Only the text, full screen. Esc or ⇧⌘↩ brings the panels back as they were. */
+export async function setDistractionFree(on: boolean): Promise<void> {
+  if (on === view().zen) return;
+  view().setZen(on);
+  if (on) {
+    flash('Distraction free. Press Esc to return.');
+    focusEditorWhenReady();
+  }
+  try {
+    await getBackend().setFullscreen(on);
+  } catch (error) {
+    console.warn('Could not change full screen', error);
+  }
 }
 
 async function welcomeGuide(): Promise<void> {
@@ -50,6 +66,7 @@ export const VIEW_COMMANDS: Behaviors = {
   },
   toggleStyleCheck: setting('styleCheck'),
   toggleTypewriter: setting('typewriter'),
+  toggleDistractionFree: { run: () => setDistractionFree(!view().zen), checked: () => view().zen },
   toggleDark: {
     run: () => prefs().set({ appearance: isDarkAppearance(prefs().appearance) ? 'light' : 'dark' }),
     checked: () => isDarkAppearance(prefs().appearance),

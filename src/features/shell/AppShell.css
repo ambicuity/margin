@@ -86,3 +86,10 @@
   margin-left: 8px;
   --controls-inset: 100px;
 }
+
+/* Distraction free: only the text, edge to edge (the window is full screen). */
+.shell[data-zen="true"] .shell__main {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}

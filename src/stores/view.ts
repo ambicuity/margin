@@ -27,6 +27,10 @@ export interface ViewState {
   sideW: number;
   listW: number;
   listFocus: boolean;
+  /** Distraction free: only the text, full screen. */
+  zen: boolean;
+  /** The panels as they were before distraction free, put back on exit. */
+  zenRestore: Pick<ViewState, PanelKey> | null;
 }
 
 export interface ViewActions {
@@ -40,6 +44,7 @@ export interface ViewActions {
   setFocus(mode: FocusMode): void;
   setLayout(layout: Layout): void;
   setPkind(kind: PreviewKind): void;
+  setZen(on: boolean): void;
 }
 
 export const TOAST_MS = 2600;
@@ -57,6 +62,8 @@ export const initialViewState: ViewState = {
   sideW: 220,
   listW: 300,
   listFocus: false,
+  zen: false,
+  zenRestore: null,
 };
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -80,4 +87,13 @@ export const useView = create<ViewState & ViewActions>()((update, get) => ({
   setFocus: (mode) => update({ focus: mode }),
   setLayout: (layout) => update({ layout }),
   setPkind: (kind) => update({ pkind: kind }),
+  setZen: (on) => {
+    const s = get();
+    if (on === s.zen) return;
+    if (on) {
+      update({ zen: true, zenRestore: { sidebar: s.sidebar, list: s.list, preview: s.preview }, sidebar: false, list: false, preview: false, pop: null, ctx: null });
+      return;
+    }
+    update({ zen: false, zenRestore: null, ...(s.zenRestore ?? {}) });
+  },
 }));

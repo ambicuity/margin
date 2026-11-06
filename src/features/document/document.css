@@ -473,3 +473,8 @@
 .goal-ring {
   transform: rotate(-90deg);
 }
+
+/* Distraction free: the writing column starts a little lower without the header. */
+.doc-pane--zen .doc-pane__body {
+  padding-top: 48px;
+}

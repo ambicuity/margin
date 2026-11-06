@@ -12,17 +12,18 @@ import './document.css';
 export function DocumentPane() {
   const preview = useView((s) => s.preview);
   const split = useView((s) => s.layout === 'split');
+  const zen = useView((s) => s.zen);
   const showEditor = !preview || split;
   return (
-    <div className="doc-pane" data-testid="document-pane">
-      <DocHeader />
-      <Tabs />
+    <div className={zen ? 'doc-pane doc-pane--zen' : 'doc-pane'} data-testid="document-pane">
+      {!zen && <DocHeader />}
+      {!zen && <Tabs />}
       <div className={preview && split ? 'doc-pane__body doc-pane__body--split' : 'doc-pane__body'}>
         {showEditor && <EditorPane />}
         {preview && split && <div className="doc-pane__divider" />}
         {preview && <Preview />}
       </div>
-      {!(preview && !split) && <StatusBar />}
+      {!zen && !(preview && !split) && <StatusBar />}
       <SearchPopover />
     </div>
   );

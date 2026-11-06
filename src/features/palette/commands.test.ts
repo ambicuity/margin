@@ -101,4 +101,25 @@ describe('buildCommands', () => {
   it('back is disabled without history', () => {
     expect(byId('back').disabled?.()).toBe(true);
   });
+
+describe('distraction free', () => {
+  beforeEach(async () => {
+    resetStores();
+    await loadLibrary();
+  });
+  afterEach(() => setBackendForTests(null));
+
+  it('toggles the mode and full screen together, with ⇧⌘↩', async () => {
+    const calls: boolean[] = [];
+    const { getBackend } = await import('../../lib/backend');
+    setBackendForTests({ ...getBackend(), setFullscreen: async (on: boolean) => { calls.push(on); } });
+    expect(byId('toggleDistractionFree').kbd).toBe('⇧⌘↩');
+    await runCommand('toggleDistractionFree');
+    expect(useView.getState().zen).toBe(true);
+    expect(byId('toggleDistractionFree').checked?.()).toBe(true);
+    await runCommand('toggleDistractionFree');
+    expect(useView.getState().zen).toBe(false);
+    expect(calls).toEqual([true, false]);
+  });
+});
 });

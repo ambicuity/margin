@@ -28,6 +28,7 @@ const CHECK_IDS: &[&str] = &[
     "toggleSyntax",
     "toggleStyleCheck",
     "toggleTypewriter",
+    "toggleDistractionFree",
     "toggleDark",
     "toggleSpelling",
     "toggleSmartQuotes",

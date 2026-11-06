@@ -19,6 +19,28 @@ describe('useShortcuts (browser mode)', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  const pressEscapeAfterEditor = () => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    event.preventDefault(); // as CodeMirror does for a pending, invisible autocomplete
+    window.dispatchEvent(event);
+  };
+
+  it('Esc leaves distraction free even when the editor claimed it for nothing visible', () => {
+    useView.setState({ zen: true });
+    pressEscapeAfterEditor();
+    expect(run).toHaveBeenCalledWith('toggleDistractionFree');
+  });
+
+  it('Esc closes a visible editor popup first and stays in distraction free', () => {
+    useView.setState({ zen: true });
+    const popup = document.createElement('div');
+    popup.className = 'cm-tooltip-autocomplete';
+    document.body.appendChild(popup);
+    pressEscapeAfterEditor();
+    popup.remove();
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('⌘N runs newDoc and ⇧⌘N runs newFolder', () => {
     const e = press({ key: 'n', code: 'KeyN', metaKey: true });
     expect(run).toHaveBeenCalledWith('newDoc');

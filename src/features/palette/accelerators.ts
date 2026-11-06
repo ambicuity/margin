@@ -9,12 +9,12 @@ export interface Chord {
   key: string;
 }
 
-const GLYPHS: Record<string, string> = { tab: '⇥' };
+const GLYPHS: Record<string, string> = { tab: '⇥', enter: '↩' };
 
 /** `KeyboardEvent.code` for keys whose `key` changes under ⌥ or ⇧ on macOS. */
 const CODES: Record<string, string> = {
   '=': 'Equal', '-': 'Minus', '[': 'BracketLeft', ']': 'BracketRight', ',': 'Comma', '.': 'Period',
-  '/': 'Slash', '\\': 'Backslash', ';': 'Semicolon', "'": 'Quote', '`': 'Backquote', tab: 'Tab',
+  '/': 'Slash', '\\': 'Backslash', ';': 'Semicolon', "'": 'Quote', '`': 'Backquote', tab: 'Tab', enter: 'Enter',
 };
 
 export function parseAccelerator(accelerator: string): Chord {

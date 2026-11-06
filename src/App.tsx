@@ -15,6 +15,7 @@ import { usePanelWidths } from './app/usePanelWidths';
 import { useQuitGuard } from './app/quitGuard';
 import { useRevalidateOnFocus } from './app/useRevalidateOnFocus';
 import { useWindowTitle } from './app/useWindowTitle';
+import { useZenFullscreenSync } from './app/useZenFullscreenSync';
 import './app/app.css';
 
 export function App() {
@@ -37,8 +38,10 @@ function Workspace() {
   useAppCommands();
   useRevalidateOnFocus();
   useWindowTitle();
+  useZenFullscreenSync();
   const sidebarOpen = useView((s) => s.sidebar);
   const listOpen = useView((s) => s.list);
+  const zen = useView((s) => s.zen);
   const widths = usePanelWidths();
 
   return (
@@ -49,6 +52,7 @@ function Workspace() {
         main={<DocumentPane />}
         sidebarOpen={sidebarOpen}
         listOpen={listOpen}
+        zen={zen}
         {...widths}
       />
       <CommandPalette />

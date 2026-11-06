@@ -9,6 +9,8 @@ export interface AppShellProps {
   listOpen: boolean;
   sideW: number;
   listW: number;
+  /** Distraction free: the main panel fills the window. */
+  zen?: boolean;
   onResizeSide(w: number): void;
   onResizeList(w: number): void;
 }
@@ -94,7 +96,7 @@ export function AppShell(props: AppShellProps) {
   const leftmost = sidebarOpen ? 'sidebar' : listOpen ? 'list' : 'main';
 
   return (
-    <div className={shellClass} data-leftmost={leftmost}>
+    <div className={shellClass} data-leftmost={leftmost} data-zen={props.zen ? 'true' : undefined}>
       {sidebarOpen && (
         <aside data-testid="sidebar" className="shell__sidebar" style={{ width: sideW }}>
           {sidebar}
