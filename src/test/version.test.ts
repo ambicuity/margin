@@ -17,6 +17,7 @@ describe('version', () => {
   });
 
   it('has a changelog entry as the newest release', () => {
+    // The newest released version; an [Unreleased] section above it is allowed.
     const newest = read('CHANGELOG.md').match(/^## \[(\d+\.\d+\.\d+)\]/m)?.[1];
     expect(newest).toBe(pkg);
   });

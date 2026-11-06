@@ -1,6 +1,7 @@
 // The main pane: header, tabs, editor and/or preview, status bar.
 
 import { useView } from '../../stores/view';
+import { Inspector } from '../inspector/Inspector';
 import { Preview } from '../preview/Preview';
 import { SearchPopover } from '../search/SearchPopover';
 import { DocHeader } from './DocHeader';
@@ -13,6 +14,7 @@ export function DocumentPane() {
   const preview = useView((s) => s.preview);
   const split = useView((s) => s.layout === 'split');
   const zen = useView((s) => s.zen);
+  const inspector = useView((s) => s.inspector);
   const showEditor = !preview || split;
   return (
     <div className={zen ? 'doc-pane doc-pane--zen' : 'doc-pane'} data-testid="document-pane">
@@ -22,6 +24,7 @@ export function DocumentPane() {
         {showEditor && <EditorPane />}
         {preview && split && <div className="doc-pane__divider" />}
         {preview && <Preview />}
+        {showEditor && !zen && inspector && <Inspector tab={inspector} />}
       </div>
       {!zen && !(preview && !split) && <StatusBar />}
       <SearchPopover />

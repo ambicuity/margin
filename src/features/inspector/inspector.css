@@ -1,0 +1,136 @@
+/* Inspector: a quiet column on the right of the document (docs/design/components.md). */
+
+.doc-pane__body > .inspector {
+  flex: none;
+  width: 260px;
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Clears the document header, which floats over the top of the pane. */
+  padding-top: 56px;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+  animation: m-fade-in var(--dur-base) var(--ease-out);
+}
+
+.inspector__head {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+}
+
+.inspector__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--sp-2) var(--sp-4);
+}
+
+/* Outline */
+.outline__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-half);
+}
+
+.outline__item {
+  min-height: 28px;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  text-align: left;
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.outline__item[data-level="1"] {
+  font-weight: 600;
+}
+
+.outline__item:not([data-level="1"]):not([data-level="2"]) {
+  color: var(--muted);
+}
+
+.outline__item:hover {
+  background: var(--fill-hover);
+}
+
+.outline__item:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent);
+  outline-offset: -2px;
+}
+
+.outline__item--current,
+.outline__item--current:hover {
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+
+.outline__item--drop {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.outline__end {
+  min-height: 24px;
+  border-radius: var(--r-sm);
+}
+
+.outline__end--drop {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.outline__hint {
+  margin: var(--sp-4) var(--sp-3) 0;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+
+/* Statistics */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: 0 var(--sp-2);
+}
+
+.stats__title {
+  margin: 0 0 var(--sp-2) var(--sp-1);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.stats__list {
+  margin: 0;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--group-fill);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge);
+}
+
+.stats__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 32px;
+  align-items: center;
+  font-size: var(--fs-body);
+}
+
+.stats__row + .stats__row {
+  border-top: 1px solid var(--line);
+}
+
+.stats__row dt {
+  color: var(--muted);
+}
+
+.stats__row dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}

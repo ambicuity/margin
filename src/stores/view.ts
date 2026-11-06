@@ -7,6 +7,9 @@ export type Layout = 'full' | 'split';
 export type PreviewKind = 'web' | 'pdf';
 export type PanelKey = 'sidebar' | 'list' | 'preview';
 
+/** The document inspector's tab (right edge of the document), or closed. */
+export type InspectorTab = 'outline' | 'statistics';
+
 export interface CtxMenu {
   kind: string;
   id: string | null;
@@ -28,8 +31,9 @@ export interface ViewState {
   listFocus: boolean;
   /** Distraction free: only the text, full screen. */
   zen: boolean;
+  inspector: InspectorTab | null;
   /** The panels as they were before distraction free, put back on exit. */
-  zenRestore: Pick<ViewState, PanelKey> | null;
+  zenRestore: Pick<ViewState, PanelKey | 'inspector'> | null;
 }
 
 export interface ViewActions {
@@ -43,6 +47,8 @@ export interface ViewActions {
   setLayout(layout: Layout): void;
   setPkind(kind: PreviewKind): void;
   setZen(on: boolean): void;
+  /** Opens the inspector on `tab`; the same tab again closes it. */
+  toggleInspector(tab: InspectorTab): void;
 }
 
 export const TOAST_MS = 2600;
@@ -60,6 +66,7 @@ export const initialViewState: ViewState = {
   listW: LIST_DEFAULT_WIDTH,
   listFocus: false,
   zen: false,
+  inspector: null,
   zenRestore: null,
 };
 
@@ -90,7 +97,11 @@ export const useView = create<ViewState & ViewActions>()((update, get) => ({
     const s = get();
     if (on === s.zen) return;
     if (on) {
-      update({ zen: true, zenRestore: { sidebar: s.sidebar, list: s.list, preview: s.preview }, sidebar: false, list: false, preview: false, pop: null, ctx: null });
+      update({
+        zen: true,
+        zenRestore: { sidebar: s.sidebar, list: s.list, preview: s.preview, inspector: s.inspector },
+        sidebar: false, list: false, preview: false, inspector: null, pop: null, ctx: null,
+      });
       return;
     }
     // The mode's own hint goes with it; any other message stays to be read.
@@ -99,4 +110,5 @@ export const useView = create<ViewState & ViewActions>()((update, get) => ({
     if (isZenHint) toastTimer = null;
     update({ zen: false, zenRestore: null, ...(isZenHint ? { toast: '' } : {}), ...(s.zenRestore ?? {}) });
   },
+  toggleInspector: (tab) => update({ inspector: get().inspector === tab ? null : tab }),
 }));

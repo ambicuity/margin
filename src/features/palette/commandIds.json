@@ -288,6 +288,18 @@
       "accelerator": "CmdOrCtrl+2"
     },
     {
+      "id": "toggleOutline",
+      "group": "view",
+      "label": "Outline",
+      "accelerator": "CmdOrCtrl+3"
+    },
+    {
+      "id": "toggleStatistics",
+      "group": "view",
+      "label": "Statistics",
+      "accelerator": "CmdOrCtrl+4"
+    },
+    {
       "id": "togglePreview",
       "group": "view",
       "label": "Preview",

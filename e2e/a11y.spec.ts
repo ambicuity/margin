@@ -38,6 +38,8 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
     await page.getByRole('menuitem', { name: /New Document/ }).focus();
   }],
   ['preview on', async (page) => { await page.keyboard.press('Meta+r'); await expect(page.locator('[data-pv-article]').first()).toBeVisible(); }],
+  ['outline', async (page) => { await page.keyboard.press('Meta+3'); await expect(page.getByRole('navigation', { name: 'Outline' })).toBeVisible(); }],
+  ['statistics', async (page) => { await page.keyboard.press('Meta+4'); await expect(page.getByRole('group', { name: 'Document' })).toBeVisible(); }],
 ];
 
 for (const theme of ['light', 'dark']) {

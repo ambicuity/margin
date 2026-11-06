@@ -41,6 +41,8 @@ async function welcomeGuide(): Promise<void> {
 export const VIEW_COMMANDS: Behaviors = {
   toggleSidebar: togglePanel('sidebar'),
   toggleLibrary: togglePanel('list'),
+  toggleOutline: { run: () => view().toggleInspector('outline'), checked: () => view().inspector === 'outline' },
+  toggleStatistics: { run: () => view().toggleInspector('statistics'), checked: () => view().inspector === 'statistics' },
   togglePreview: {
     run: () => {
       view().toggle('preview');

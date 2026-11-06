@@ -3,6 +3,22 @@
 Notable changes to Margin. Versions follow [Semantic Versioning](https://semver.org);
 the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Outline** (⌘3): headings by level, the current section highlighted, click
+  to jump, drag or ⌥↑/⌥↓ to move a section with its subsections.
+- **Statistics** (⌘4): words, characters, sentences, paragraphs and reading
+  time for the document and the current selection.
+- A drop indicator shows where a dragged image will go; Margin comes forward
+  after a drop.
+
+### Fixed
+
+- Dropped images went to the top of the document instead of where they were
+  dropped, and changes from outside the editor moved the cursor to the top.
+
 ## [0.2.0] — 2026-11-06
 
 A design pass against Apple's Human Interface Guidelines, deeper macOS

@@ -39,6 +39,8 @@ async function setMode(page: Page, mode: string): Promise<void> {
     if (m === 'preview') useView.getState().set({ preview: true, layout: 'split' });
     if (m === 'style') useSettings.getState().set({ styleCheck: true, syntaxOn: true });
     if (m === 'focus') useSettings.getState().set({ focusOn: true, focusUnit: 'sentence', typewriter: true });
+    if (m === 'outline') useView.getState().set({ inspector: 'outline' });
+    if (m === 'statistics') useView.getState().set({ inspector: 'statistics' });
   }, mode);
 }
 
@@ -61,7 +63,7 @@ async function measureTyping(page: Page): Promise<number[]> {
 
 const pct = (xs: number[], p: number): number => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))];
 
-const CASES: [number, string][] = [[100, 'baseline'], [WORDS, 'plain'], [WORDS, 'preview'], [WORDS, 'style'], [WORDS, 'focus']];
+const CASES: [number, string][] = [[100, 'baseline'], [WORDS, 'plain'], [WORDS, 'preview'], [WORDS, 'style'], [WORDS, 'focus'], [WORDS, 'outline'], [WORDS, 'statistics']];
 
 for (const [words, mode] of CASES) {
   test(`typing at ${words.toLocaleString()} words stays responsive (${mode})`, async ({ page }) => {

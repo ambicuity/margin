@@ -25,6 +25,8 @@ const EVENT_PREFIX: &str = "menu:";
 const CHECK_IDS: &[&str] = &[
     "toggleSidebar",
     "toggleLibrary",
+    "toggleOutline",
+    "toggleStatistics",
     "togglePreview",
     "splitPreview",
     "toggleDistractionFree",
@@ -67,7 +69,7 @@ const SEPARATOR_AFTER: &[&str] = &[
     "heading3",
     "link",
     "quote",
-    "toggleLibrary",
+    "toggleStatistics",
     "splitPreview",
     "commandPalette",
     "toggleSmartQuotes",

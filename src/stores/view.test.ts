@@ -103,4 +103,23 @@ describe('useView', () => {
     useView.getState().setZen(false);
     expect(useView.getState().toast).toBe('Could not save Welcome.md');
   });
+
+  it('the inspector opens on a tab, switches tabs, and closes when its tab is chosen again', () => {
+    const view = useView.getState();
+    expect(view.inspector).toBeNull();
+    useView.getState().toggleInspector('outline');
+    expect(useView.getState().inspector).toBe('outline');
+    useView.getState().toggleInspector('statistics');
+    expect(useView.getState().inspector).toBe('statistics');
+    useView.getState().toggleInspector('statistics');
+    expect(useView.getState().inspector).toBeNull();
+  });
+
+  it('Distraction Free hides the inspector and brings it back', () => {
+    useView.getState().toggleInspector('outline');
+    useView.getState().setZen(true);
+    expect(useView.getState().inspector).toBeNull();
+    useView.getState().setZen(false);
+    expect(useView.getState().inspector).toBe('outline');
+  });
 });
