@@ -2,7 +2,8 @@
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
-const WIKILINK_RE = /\[\[([^\]\n]+)\]\]/g;
+// `[` is excluded inside the name so a run of unclosed `[[` is scanned once, not once per bracket.
+const WIKILINK_RE = /\[\[([^[\]\n]+)\]\]/g;
 
 /** The name of the wikilink covering `offset` in `text`, or null. */
 export function wikilinkAt(text: string, offset: number): string | null {

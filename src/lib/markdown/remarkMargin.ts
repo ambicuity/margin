@@ -19,7 +19,8 @@ export interface RemarkMarginOptions {
 
 // Same hashtag rule as src/lib/text/tags.ts, applied per text node.
 const HASHTAG_RE = /(^|[\s(])#([A-Za-z][\w-]*)/g;
-const WIKILINK_RE = /\[\[([^\]\n]+)\]\]/g;
+// `[` is excluded inside the name so a run of unclosed `[[` is scanned once, not once per bracket.
+const WIKILINK_RE = /\[\[([^[\]\n]+)\]\]/g;
 const EMBED_RE = /^\/(\S+\.\w+)$/;
 const IMAGE_RE = /\.(jpe?g|png|gif|webp)$/i;
 const NO_HASHTAG_PARENTS = new Set(['link', 'linkReference']);

@@ -15,7 +15,7 @@ import { rankSuggestions, type FileRef } from '../../lib/text/wikilinks';
 export type GetFiles = () => FileRef[];
 export type GetActiveId = () => string | null;
 
-const TRIGGER_RE = /\[\[([^\]\n]*)$/;
+const TRIGGER_RE = /\[\[([^[\]\n]*)$/;
 const CLOSING_RE = /^[^\]\n]*\]\]/;
 
 function folderOf(id: string): string | undefined {

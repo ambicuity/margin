@@ -94,6 +94,15 @@ describe('useEditor', () => {
     expect(useView.getState().toast).toContain('isn’t UTF-8');
   });
 
+  it('edits a Windows file as plain text and saves it back with its BOM and CRLF line endings', async () => {
+    backend.files.set('Win.md', '\uFEFF# Title\r\n\r\nLine one\r\n');
+    await useEditor.getState().open('Win.md');
+    expect(useEditor.getState().texts['Win.md']).toBe('# Title\n\nLine one\n');
+    useEditor.getState().setText('Win.md', '# Title\n\nLine one\nLine two\n');
+    await useEditor.getState().save('Win.md');
+    expect(backend.files.get('Win.md')).toBe('\uFEFF# Title\r\n\r\nLine one\r\nLine two\r\n');
+  });
+
   it('keeps both versions when the file changed outside Margin during an edit', async () => {
     await useEditor.getState().open(WELCOME);
     backend.files.set(WELCOME, 'edited in another app');

@@ -21,7 +21,7 @@ const bracketMark = Decoration.mark({ class: 'cm-wikilink-bracket' });
 const hashtagMark = Decoration.mark({ class: 'cm-hashtag' });
 
 /** Group 1: `[[name]]`. Groups 2+3: a hashtag with the character before it (no lookbehind for Safari 15). */
-const LINK_OR_TAG_RE = /\[\[[^\]\n]+\]\]|(^|[^\w/&#])(#[A-Za-z][\w-]*)/g;
+const LINK_OR_TAG_RE = /\[\[[^[\]\n]+\]\]|(^|[^\w/&#])(#[A-Za-z][\w-]*)/g;
 
 const linkDecorator = new MatchDecorator({
   regexp: LINK_OR_TAG_RE,

@@ -3,11 +3,14 @@
 // document (snapshotted once), and the on-disk stamp each document was last
 // read or written at (for conflict-checked saves).
 
+import type { FileFormat } from '../lib/text/fileFormat';
 import { remapPath, isWithin } from './paths';
 
 export const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
 export const baselines = new Map<string, string>();
 export const stamps = new Map<string, number>();
+/** BOM / CRLF of each document as found on disk, restored on save. */
+export const formats = new Map<string, FileFormat>();
 
 export function cancelPending(id: string): void {
   const timer = pendingSaves.get(id);
@@ -25,7 +28,7 @@ export function remapCaches(oldId: string, newId: string): string[] {
     pendingSaves.delete(id);
     rescheduled.push(map(id));
   }
-  for (const cache of [baselines, stamps] as Map<string, unknown>[]) {
+  for (const cache of [baselines, stamps, formats] as Map<string, unknown>[]) {
     for (const [id, value] of [...cache]) {
       if (map(id) === id) continue;
       cache.delete(id);
@@ -41,6 +44,7 @@ export function forgetCaches(folders: string[]): void {
   for (const id of [...pendingSaves.keys()]) if (gone(id)) cancelPending(id);
   for (const id of [...baselines.keys()]) if (gone(id)) baselines.delete(id);
   for (const id of [...stamps.keys()]) if (gone(id)) stamps.delete(id);
+  for (const id of [...formats.keys()]) if (gone(id)) formats.delete(id);
 }
 
 /** Test helper: clears every cache so tests don't leak timers or stamps. */
@@ -48,4 +52,5 @@ export function resetEditorCaches(): void {
   for (const id of [...pendingSaves.keys()]) cancelPending(id);
   baselines.clear();
   stamps.clear();
+  formats.clear();
 }

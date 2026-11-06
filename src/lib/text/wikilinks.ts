@@ -10,7 +10,8 @@ export interface FileWithText extends FileRef {
   text: string;
 }
 
-const WIKILINK_RE = /\[\[([^\]\n]+)\]\]/g;
+// `[` is excluded inside the name so a run of unclosed `[[` is scanned once, not once per bracket.
+const WIKILINK_RE = /\[\[([^[\]\n]+)\]\]/g;
 const MAX_SUGGESTIONS = 6;
 const NO_MATCH = Number.MAX_SAFE_INTEGER;
 
@@ -19,8 +20,9 @@ export function extractWikilinks(text: string): string[] {
   return Array.from(text.matchAll(WIKILINK_RE), (match) => match[1] ?? '');
 }
 
+/** Comparison key: trimmed, without `.md`/`.txt`, case-folded. `[[ Earth ]]` → `earth`. */
 function linkKey(name: string): string {
-  return stripExt(name).toLowerCase();
+  return stripExt(name.trim()).toLowerCase();
 }
 
 /** Resolves a wikilink target to a file id, ignoring case and `.md`/`.txt` extension. */
@@ -62,10 +64,11 @@ function hasEmbedLine(text: string, embed: string): boolean {
 
 /** Ids of files that link to `doc` via `[[name]]` or embed it with `/name` on its own line. */
 export function backlinksFor(doc: FileRef, files: readonly FileWithText[]): string[] {
-  const link = `[[${linkKey(doc.name)}]]`;
+  const key = linkKey(doc.name);
   const embed = `/${doc.name.toLowerCase()}`;
+  const linksHere = (text: string): boolean => extractWikilinks(text).some((name) => linkKey(name) === key);
   return files
     .filter((file) => file.id !== doc.id)
-    .filter((file) => file.text.toLowerCase().includes(link) || hasEmbedLine(file.text, embed))
+    .filter((file) => linksHere(file.text) || hasEmbedLine(file.text, embed))
     .map((file) => file.id);
 }

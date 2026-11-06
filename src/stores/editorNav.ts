@@ -2,7 +2,8 @@
 // openDoc/closeTab/cycleTab/goBack/goFwd).
 
 import { getBackend } from '../lib/backend';
-import { stamps } from './editorCache';
+import { decodeText } from '../lib/text/fileFormat';
+import { formats, stamps } from './editorCache';
 import { HISTORY_MAX, type EditorCtx, type EditorStore, type OpenOptions } from './editorTypes';
 import { nameOf, union, without } from './paths';
 import { useView } from './view';
@@ -31,8 +32,10 @@ async function loadDoc(before: EditorStore, id: string): Promise<Loaded | null> 
   const backend = getBackend();
   try {
     const disk = await backend.readStamped(id);
+    const { text, format } = decodeText(disk.text);
     stamps.set(id, disk.stamp);
-    return { text: disk.text, missing: false };
+    formats.set(id, format);
+    return { text, missing: false };
   } catch (error) {
     const stillThere = await backend.stat(id).catch(() => null);
     if (stillThere === null) return { text: before.texts[id] ?? '', missing: true };

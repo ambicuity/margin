@@ -3,7 +3,8 @@
 
 import { CHANGED_ON_DISK, getBackend, MISSING_ON_DISK } from '../lib/backend';
 import type { Version } from '../lib/backend';
-import { baselines, cancelPending, pendingSaves, stamps } from './editorCache';
+import { decodeText, encodeText, PLAIN_FORMAT } from '../lib/text/fileFormat';
+import { baselines, cancelPending, formats, pendingSaves, stamps } from './editorCache';
 import { SAVE_DELAY_MS, SNAPSHOT_GAP_MS, type EditorCtx } from './editorTypes';
 import { nameOf, parentOf, union, without } from './paths';
 import { useView } from './view';
@@ -12,6 +13,9 @@ const flash = (msg: string): void => useView.getState().flash(msg);
 
 const reasonOf = (error: unknown): string =>
   typeof error === 'string' ? error : error instanceof Error ? error.message : '';
+
+/** The editor's LF text in the document's original on-disk form (BOM, CRLF). */
+const onDisk = (id: string, text: string): string => encodeText(text, formats.get(id) ?? PLAIN_FORMAT);
 
 export async function refreshVersions({ set }: EditorCtx, id: string): Promise<Version[]> {
   const list = await getBackend().listVersions(id);
@@ -39,9 +43,11 @@ async function snapshotIfDue(ctx: EditorCtx, id: string, text: string, force: bo
 /** Loads the on-disk text into the editor, marking it clean. */
 async function loadFromDisk({ set }: EditorCtx, id: string): Promise<void> {
   const disk = await getBackend().readStamped(id);
+  const { text, format } = decodeText(disk.text);
   stamps.set(id, disk.stamp);
+  formats.set(id, format);
   baselines.delete(id);
-  set((s) => ({ texts: { ...s.texts, [id]: disk.text }, dirty: without(s.dirty, id), missing: without(s.missing, id) }));
+  set((s) => ({ texts: { ...s.texts, [id]: text }, dirty: without(s.dirty, id), missing: without(s.missing, id) }));
 }
 
 /**
@@ -53,7 +59,7 @@ async function keepBoth(ctx: EditorCtx, id: string, text: string): Promise<boole
   const name = nameOf(id);
   try {
     const copy = await backend.createFile(parentOf(id), `${name.replace(/\.md$/i, '')} (conflict).md`);
-    await backend.writeFile(copy.id, text);
+    await backend.writeFile(copy.id, onDisk(id, text));
     await loadFromDisk(ctx, id);
     const { useLibrary } = await import('./library');
     await useLibrary.getState().refresh();
@@ -80,7 +86,7 @@ export async function persist(ctx: EditorCtx, id: string, force: boolean): Promi
   const isMissing = ctx.get().missing.includes(id);
   const expected = force && isMissing ? null : stamps.get(id) ?? null;
   try {
-    stamps.set(id, await getBackend().writeFile(id, text, expected));
+    stamps.set(id, await getBackend().writeFile(id, onDisk(id, text), expected));
   } catch (error) {
     const reason = reasonOf(error);
     if (reason.includes(CHANGED_ON_DISK)) return keepBoth(ctx, id, text);
