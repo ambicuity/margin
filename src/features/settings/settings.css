@@ -132,6 +132,11 @@
   color: var(--muted);
 }
 
+.prefs__warning {
+  margin: 0;
+  color: var(--danger);
+}
+
 .prefs__path {
   white-space: nowrap;
   overflow: hidden;

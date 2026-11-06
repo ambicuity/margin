@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Style Check patterns**: custom entries can be `/regular expressions/`, and
+  `-exceptions` silence any mark they cover (`-very well`).
 - **Word import**: File ▸ Import… and drag-and-drop convert .docx, .doc, RTF
   and .odt to Markdown, with a .docx's images saved beside the new document.
 - **Smart tables**: Tab / ⇧Tab move between cells and align the table, Return

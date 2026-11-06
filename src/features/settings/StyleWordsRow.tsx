@@ -1,12 +1,16 @@
-// Settings row for the style check's Custom category: the writer's own words to flag.
+// Settings row for the style check's Custom category: the writer's own words,
+// /regular expressions/ and -exceptions.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { compileCustom, splitPatternList } from '../../lib/style/customPatterns';
 import { cleanWords } from '../../stores/settingsSchema';
 import { useSettings } from '../../stores/settings';
 
-/** "synergy, deep dive\nleverage" → ["synergy", "deep dive", "leverage"]. */
+const ERRORS_ID = 'prefs-style-words-errors';
+
+/** "synergy, /utili[sz]e/\n-very well" → ["synergy", "/utili[sz]e/", "-very well"]. */
 export function parseWords(text: string): string[] {
-  return cleanWords(text.split(/[,\n]/));
+  return cleanWords(splitPatternList(text));
 }
 
 export function StyleWordsRow() {
@@ -14,16 +18,24 @@ export function StyleWordsRow() {
   const set = useSettings((s) => s.set);
   const [draft, setDraft] = useState(words.join(', '));
   useEffect(() => setDraft(words.join(', ')), [words]);
+  const errors = useMemo(() => compileCustom(words).errors, [words]);
   return (
     <div className="prefs__row prefs__row--stack">
       <label className="prefs__text" htmlFor="prefs-style-words">
         <span>Style check words</span>
-        <span className="prefs__sub">Your own words and phrases to flag, separated by commas (Focus ▸ Custom)</span>
+        <span className="prefs__sub">
+          Words and phrases to flag, separated by commas (Focus ▸ Custom). Use /pattern/ for a regular
+          expression, and a leading minus (-very well) for text that should never be marked.
+        </span>
       </label>
       <textarea id="prefs-style-words" className="prefs__words" rows={2} value={draft} spellCheck={false}
-        placeholder="synergy, leverage, deep dive"
+        placeholder="synergy, /utili[sz]e/, -very well"
+        aria-describedby={ERRORS_ID}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => set({ styleCustom: parseWords(draft) })} />
+      <p id={ERRORS_ID} role="status" className="prefs__sub prefs__warning">
+        {errors.map((e) => `${e.pattern} isn’t a valid pattern: ${e.message}.`).join(' ')}
+      </p>
     </div>
   );
 }

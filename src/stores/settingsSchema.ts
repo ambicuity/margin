@@ -20,6 +20,8 @@ export const POS_CLASSES: readonly PosClass[] = ['adj', 'noun', 'adv', 'verb', '
 export const STYLE_CATEGORIES: readonly StyleCategory[] = ['fillers', 'cliches', 'redundancies', 'custom'];
 export const AUTHORS: readonly Author[] = ['human', 'ai', 'reference'];
 export const CUSTOM_WORDS_MAX = 200;
+/** Longest custom word, phrase or /pattern/ (patterns need more than a word). */
+export const CUSTOM_ENTRY_MAX = 200;
 
 export interface Settings {
   appearance: Appearance;
@@ -107,7 +109,7 @@ export const clampFontSize = (size: number): number =>
 
 /** Trimmed, unique, non-empty words or phrases, capped in number and length. */
 export function cleanWords(words: readonly unknown[]): string[] {
-  const out = words.filter((w): w is string => typeof w === 'string').map((w) => w.trim().slice(0, 60)).filter(Boolean);
+  const out = words.filter((w): w is string => typeof w === 'string').map((w) => w.trim().slice(0, CUSTOM_ENTRY_MAX)).filter(Boolean);
   return [...new Set(out)].slice(0, CUSTOM_WORDS_MAX);
 }
 
