@@ -1,0 +1,193 @@
+/* Shared controls. Measurements and colours follow the prototype; every
+   colour comes from tokens.css so both themes work. */
+
+.icon-btn {
+  width: 30px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: default;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: rgba(127, 127, 127, 0.16);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+}
+
+.icon-btn:focus-visible,
+.menu-item:focus-visible,
+.segmented__seg:focus-visible,
+.toggle:focus-visible,
+.pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Glass pill: the prototype's 26px rounded button (Put Back, Empty Trash, bulk actions). */
+.pill {
+  height: 26px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 13px;
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px rgba(0, 0, 0, 0.07);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.pill--danger {
+  color: oklch(0.62 0.19 25);
+}
+
+.pill--muted {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.pill:disabled {
+  opacity: 0.35;
+}
+
+/* Popover */
+.popover {
+  position: absolute;
+  z-index: 40;
+  min-width: 200px;
+  background: var(--pop-glass);
+  backdrop-filter: blur(40px) saturate(1.8);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  border: 0.5px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 22px 60px rgba(0, 0, 0, 0.24);
+  border-radius: 14px;
+  padding: 5px;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+}
+
+.popover--fixed {
+  position: fixed;
+}
+
+/* Menu item */
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.menu-item--checkable {
+  padding-left: 6px;
+}
+
+.menu-item__check {
+  width: 14px;
+  text-align: center;
+  flex: none;
+}
+
+.menu-item__label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-item__kbd {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible {
+  background: oklch(0.62 0.15 55);
+  color: #fff;
+  outline: none;
+}
+
+.menu-item--danger {
+  color: oklch(0.62 0.19 25);
+}
+
+.menu-item:disabled {
+  opacity: 0.4;
+}
+
+/* Segmented control */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge);
+}
+
+.segmented__seg {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.segmented__seg--on {
+  background: var(--seg-on);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 0.5px var(--glass-edge);
+}
+
+/* Toggle switch */
+.toggle {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--glass-on);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge);
+  transition: background 0.15s ease;
+}
+
+.toggle--on {
+  background: var(--accent);
+}
+
+.toggle__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.toggle--on .toggle__knob {
+  transform: translateX(14px);
+}
+
+.toggle:disabled {
+  opacity: 0.4;
+}

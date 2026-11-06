@@ -1,0 +1,139 @@
+// Glass panel floating over the UI: closes on Escape and on a mousedown
+// outside, keeps Tab inside, and (for menus) moves between items with arrows.
+
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import './shared.css';
+
+export interface AnchorRect {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+export interface PopoverProps {
+  role?: 'menu' | 'dialog';
+  label: string;
+  onClose(): void;
+  /** Viewport rect of the control the panel hangs below. */
+  anchor?: AnchorRect;
+  /** Viewport point to place the top-left corner at (context menus). */
+  x?: number;
+  y?: number;
+  /** Which edge of `anchor` the panel aligns to. */
+  align?: 'left' | 'right';
+  /** Elements whose mousedown must not close the panel (the trigger button). */
+  ignoreRef?: RefObject<HTMLElement | null>;
+  className?: string;
+  children: ReactNode;
+}
+
+const ANCHOR_GAP = 6;
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function focusables(panel: HTMLElement): HTMLElement[] {
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
+}
+
+function positionStyle(props: PopoverProps): CSSProperties | undefined {
+  const { anchor, x, y, align = 'left' } = props;
+  if (x !== undefined && y !== undefined) return { left: x, top: y };
+  if (!anchor) return undefined;
+  const top = anchor.bottom + ANCHOR_GAP;
+  if (align === 'right') return { top, right: window.innerWidth - anchor.right };
+  return { top, left: anchor.left };
+}
+
+function cycleFocus(panel: HTMLElement, backwards: boolean): void {
+  const items = focusables(panel);
+  if (!items.length) return;
+  const index = items.indexOf(document.activeElement as HTMLElement);
+  const next = index < 0 ? 0 : (index + (backwards ? -1 : 1) + items.length) % items.length;
+  items[next]?.focus();
+}
+
+function stepMenu(panel: HTMLElement, delta: number): void {
+  const items = Array.from(panel.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
+  if (!items.length) return;
+  const index = items.indexOf(document.activeElement as HTMLElement);
+  const next = index < 0 ? (delta > 0 ? 0 : items.length - 1) : (index + delta + items.length) % items.length;
+  items[next]?.focus();
+}
+
+function useDismiss(panelRef: RefObject<HTMLDivElement | null>, onClose: () => void, ignoreRef?: RefObject<HTMLElement | null>) {
+  const latest = useRef({ onClose, ignoreRef });
+  latest.current = { onClose, ignoreRef };
+
+  useEffect(() => {
+    const onMouseDown = (e: globalThis.MouseEvent): void => {
+      const target = e.target as Node | null;
+      const panel = panelRef.current;
+      if (!panel || !target) return;
+      if (panel.contains(target) || latest.current.ignoreRef?.current?.contains(target)) return;
+      latest.current.onClose();
+    };
+    const onKeyDown = (e: globalThis.KeyboardEvent): void => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      latest.current.onClose();
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [panelRef]);
+}
+
+function useInitialFocus(panelRef: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+    const previous = document.activeElement as HTMLElement | null;
+    (focusables(panel)[0] ?? panel).focus();
+    return () => {
+      const active = document.activeElement;
+      const focusLeft = active && active !== document.body && !panel.contains(active);
+      if (!focusLeft && previous?.isConnected) previous.focus();
+    };
+  }, [panelRef]);
+}
+
+export function Popover(props: PopoverProps) {
+  const { role = 'menu', label, onClose, ignoreRef, className, children } = props;
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDismiss(panelRef, onClose, ignoreRef);
+  useInitialFocus(panelRef);
+
+  const style = positionStyle(props);
+  const classes = ['popover', style ? 'popover--fixed' : '', className ?? ''].filter(Boolean).join(' ');
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      cycleFocus(panel, e.shiftKey);
+    } else if (role === 'menu' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      stepMenu(panel, e.key === 'ArrowDown' ? 1 : -1);
+    }
+  };
+
+  return (
+    <div
+      ref={panelRef}
+      role={role}
+      aria-label={label}
+      tabIndex={-1}
+      className={classes}
+      style={style}
+      onKeyDown={onKeyDown}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      {children}
+    </div>
+  );
+}

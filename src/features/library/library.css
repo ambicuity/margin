@@ -1,0 +1,231 @@
+/* Library pane, measurements from the prototype. */
+
+.lib {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.lib-glass,
+.lib-glass-btn,
+.lib-new,
+.lib-filter__field {
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px rgba(0, 0, 0, 0.07), 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.lib-toolbar {
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  position: relative;
+}
+
+.lib-glass-btn {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 17px;
+  color: var(--ink);
+}
+
+.lib-glass-btn:disabled {
+  opacity: 0.35;
+}
+
+.lib-toolbar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lib-toolbar__folder,
+.lib-row__folder-icon {
+  color: oklch(0.7 0.13 240);
+}
+
+.lib-toolbar__recents {
+  color: oklch(0.68 0.13 290);
+}
+
+.lib-toolbar__name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-new {
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  border-radius: 17px;
+  color: var(--ink);
+}
+
+.lib-new__main,
+.lib-new__more {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lib-new__main {
+  width: 32px;
+  border-radius: 17px 0 0 17px;
+}
+
+.lib-new__more {
+  width: 28px;
+  border-radius: 0 17px 17px 0;
+}
+
+.lib-new__sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+}
+
+.lib-sortbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 10px 8px;
+  position: relative;
+}
+
+.lib-sortbar__empty {
+  margin-left: auto;
+}
+
+.lib-pop--new {
+  top: 46px;
+  right: 10px;
+  width: 210px;
+}
+
+.lib-pop--sort {
+  top: 28px;
+  left: 10px;
+  width: 200px;
+}
+
+.lib-glass-btn:focus-visible,
+.lib-new__main:focus-visible,
+.lib-new__more:focus-visible,
+.lib-row .pill:focus-visible,
+.bulk-bar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.lib-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 12px;
+  outline: none;
+}
+
+.lib-list:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  border-radius: 12px;
+}
+
+.lib-list__empty {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.lib-filter {
+  flex: none;
+  padding: 8px 10px 12px;
+}
+
+.lib-filter__field {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: 16px;
+  color: var(--muted);
+}
+
+.lib-filter__field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.lib-filter__field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.bulk-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 58px;
+  z-index: 20;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 14px;
+  border-radius: 22px;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px rgba(0, 0, 0, 0.07), 0 4px 14px rgba(0, 0, 0, 0.08);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.bulk-bar__count {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bulk-bar__clear {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.bulk-bar__clear:hover {
+  background: rgba(127, 127, 127, 0.16);
+}

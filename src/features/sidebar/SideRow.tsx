@@ -1,0 +1,40 @@
+// One sidebar row: a focusable button with an icon slot, a name and an
+// optional trailing count. Drop handling is layered on by the specific rows.
+
+import type { DragEvent, MouseEvent, ReactNode } from 'react';
+import './sidebar.css';
+
+export interface SideRowProps {
+  name: string;
+  icon: ReactNode;
+  iconTone?: 'accent' | 'folder' | 'recents' | 'muted';
+  count?: number;
+  active: boolean;
+  isOver?: boolean;
+  onSelect(): void;
+  onContextMenu?(e: MouseEvent<HTMLButtonElement>): void;
+  onDragOver?(e: DragEvent<HTMLButtonElement>): void;
+  onDragLeave?(e: DragEvent<HTMLButtonElement>): void;
+  onDrop?(e: DragEvent<HTMLButtonElement>): void;
+}
+
+export function SideRow(props: SideRowProps) {
+  const { name, icon, iconTone = 'muted', count, active, isOver, onSelect, onContextMenu, onDragOver, onDragLeave, onDrop } = props;
+  const classes = ['side-row', active ? 'side-row--active' : '', isOver ? 'side-row--over' : ''].filter(Boolean).join(' ');
+  return (
+    <button
+      type="button"
+      className={classes}
+      aria-current={active ? 'true' : undefined}
+      onClick={onSelect}
+      onContextMenu={onContextMenu}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      <span className={`side-row__icon side-row__icon--${iconTone}`}>{icon}</span>
+      <span className="side-row__name">{name}</span>
+      {count !== undefined && count > 0 && <span className="side-row__count">{' '}{count}</span>}
+    </button>
+  );
+}

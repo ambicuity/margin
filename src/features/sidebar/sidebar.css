@@ -1,0 +1,127 @@
+/* Sidebar layout and rows, measurements from the prototype. */
+
+.side {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.side__top {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 16px;
+}
+
+/* Space left for the native traffic lights (overlay title bar). */
+.side__lights {
+  flex: 1;
+  min-width: 52px;
+}
+
+.side__scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0 8px 16px;
+}
+
+.side__title {
+  padding: 10px 8px 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+[role="group"] + [role="group"] > .side__title {
+  padding-top: 14px;
+}
+
+.side__favs {
+  margin-top: 6px;
+  border-radius: 8px;
+  padding-bottom: 2px;
+}
+
+.side__favs > .side__title {
+  padding-top: 10px;
+}
+
+.side__favs--over {
+  background: var(--drop);
+}
+
+.side__hint {
+  padding: 2px 8px 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.side-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+}
+
+.side-row--active {
+  background: var(--sel);
+}
+
+.side-row--over {
+  background: var(--drop);
+}
+
+.side-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.side-row__icon {
+  width: 18px;
+  flex: none;
+  display: flex;
+  justify-content: center;
+}
+
+.side-row__icon--accent {
+  color: var(--accent);
+}
+
+.side-row__icon--folder {
+  color: oklch(0.7 0.13 240);
+}
+
+.side-row__icon--recents {
+  color: oklch(0.68 0.13 290);
+}
+
+.side-row__icon--muted {
+  color: var(--muted);
+}
+
+.side-row__hash {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.side-row__name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-row__count {
+  font-size: 11px;
+  color: var(--muted);
+}

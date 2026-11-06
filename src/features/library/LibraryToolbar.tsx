@@ -1,0 +1,128 @@
+// Library pane header: back, title, new (+ dropdown), sort pill, Empty Trash.
+
+import { useRef } from 'react';
+import { isSmartCwd, pathOf, useLibrary } from '../../stores/library';
+import { parentOf } from '../../stores/paths';
+import { useSettings, type SortKey } from '../../stores/settings';
+import { useView } from '../../stores/view';
+import { MenuItem } from '../shared/MenuItem';
+import { Popover } from '../shared/Popover';
+import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, PlusIcon } from '../shared/icons';
+import './library.css';
+
+export const SORT_LABELS: Record<SortKey, string> = {
+  modified: 'Date Modified',
+  created: 'Date Created',
+  name: 'Name',
+};
+
+const SORT_KEYS: SortKey[] = ['modified', 'created', 'name'];
+
+export function listTitle(root: string, cwd: string): string {
+  if (cwd === 'trash') return 'Trash';
+  if (cwd === 'recents') return 'Recents';
+  if (cwd.startsWith('tag:')) return `#${cwd.slice('tag:'.length)}`;
+  if (cwd === '') return pathOf({ root }, '');
+  return cwd.slice(cwd.lastIndexOf('/') + 1);
+}
+
+/** Parent of a real folder cwd, or null at the root and in smart folders. */
+export const parentCwd = (cwd: string): string | null => (cwd === '' || isSmartCwd(cwd) ? null : parentOf(cwd));
+
+function useTogglePop(name: string) {
+  const pop = useView((s) => s.pop);
+  const toggle = (): void => {
+    const view = useView.getState();
+    if (view.pop === name) view.closePop();
+    else view.openPop(name);
+  };
+  return { open: pop === name, toggle, close: () => useView.getState().closePop() };
+}
+
+function NewButton() {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const pop = useTogglePop('new');
+  const run = (action: 'newDoc' | 'newFolder') => (): void => {
+    pop.close();
+    void useLibrary.getState()[action]();
+  };
+  return (
+    <div className="lib-new">
+      <button type="button" className="lib-new__main" aria-label="New document" title="New document  ⌘N" onClick={run('newDoc')}>
+        <PlusIcon />
+      </button>
+      <span className="lib-new__sep" aria-hidden="true" />
+      <button ref={triggerRef} type="button" className="lib-new__more" aria-label="New…" aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
+        <ChevronDownIcon />
+      </button>
+      {pop.open && (
+        <Popover role="menu" label="New" onClose={pop.close} ignoreRef={triggerRef} className="lib-pop lib-pop--new">
+          <MenuItem label="New Document" kbd="⌘N" onSelect={run('newDoc')} />
+          <MenuItem label="New Folder" kbd="⇧⌘N" onSelect={run('newFolder')} />
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+function SortRow() {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const sort = useSettings((s) => s.sort);
+  const cwd = useLibrary((s) => s.cwd);
+  const trashCount = useLibrary((s) => s.trash.length);
+  const pop = useTogglePop('sort');
+  const choose = (key: SortKey) => (): void => {
+    useSettings.getState().set({ sort: key });
+    pop.close();
+  };
+  return (
+    <div className="lib-sortbar">
+      <button ref={triggerRef} type="button" className="pill pill--muted" aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
+        <span>Sort by {SORT_LABELS[sort]}</span>
+        <ChevronDownIcon />
+      </button>
+      {cwd === 'trash' && trashCount > 0 && (
+        <button type="button" className="pill pill--danger lib-sortbar__empty" onClick={() => void useLibrary.getState().emptyTrash()}>
+          Empty Trash
+        </button>
+      )}
+      {pop.open && (
+        <Popover role="menu" label="Sort by" onClose={pop.close} ignoreRef={triggerRef} className="lib-pop lib-pop--sort">
+          {SORT_KEYS.map((key) => (
+            <MenuItem key={key} label={SORT_LABELS[key]} checked={sort === key} onSelect={choose(key)} />
+          ))}
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+export function LibraryToolbar() {
+  const root = useLibrary((s) => s.root);
+  const cwd = useLibrary((s) => s.cwd);
+  const parent = parentCwd(cwd);
+  const isFolder = !isSmartCwd(cwd);
+  return (
+    <>
+      <div className="lib-toolbar">
+        <button
+          type="button"
+          className="lib-glass-btn"
+          aria-label="Enclosing folder"
+          title="Enclosing folder"
+          disabled={parent === null}
+          onClick={() => parent !== null && useLibrary.getState().setCwd(parent)}
+        >
+          <ChevronLeftIcon />
+        </button>
+        <h2 className="lib-toolbar__title">
+          {isFolder && <FolderIcon className="lib-toolbar__folder" />}
+          {cwd === 'recents' && <ClockIcon className="lib-toolbar__recents" />}
+          <span className="lib-toolbar__name">{listTitle(root, cwd)}</span>
+        </h2>
+        <NewButton />
+      </div>
+      <SortRow />
+    </>
+  );
+}

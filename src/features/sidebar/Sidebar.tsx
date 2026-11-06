@@ -1,0 +1,132 @@
+// Left panel: Locations, Favorites (a drop target), Smart Folders and
+// Hashtags, laid out as in the prototype. Every row is a focusable button.
+
+import { useMemo } from 'react';
+import type { Node } from '../../lib/backend/types';
+import { useDropTarget } from '../../hooks/useDragMove';
+import { useEditor } from '../../stores/editor';
+import { pathOf, tagCounts, useLibrary } from '../../stores/library';
+import { useView } from '../../stores/view';
+import { useTextIndex } from '../library/textIndex';
+import { IconButton } from '../shared/IconButton';
+import { ClockIcon, SidebarIcon, TrashIcon } from '../shared/icons';
+import { FavoriteRow } from './FavoriteRow';
+import { LocationRow, type LocationKind } from './LocationRow';
+import { favoriteAll, trashAll } from './sidebarActions';
+import { SideRow } from './SideRow';
+import { TagRow } from './TagRow';
+import './sidebar.css';
+
+const CONVENTIONAL: Record<string, LocationKind> = { Documents: 'documents', Desktop: 'desktop' };
+
+interface Location {
+  id: string;
+  name: string;
+  kind: LocationKind;
+}
+
+function locationsOf(root: string, nodes: Node[]): Location[] {
+  const rootRow: Location = { id: '', name: pathOf({ root }, ''), kind: 'root' };
+  const conventional = nodes
+    .filter((n) => n.kind === 'folder' && n.parent === '' && n.name in CONVENTIONAL)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((n): Location => ({ id: n.id, name: n.name, kind: CONVENTIONAL[n.name] ?? 'documents' }));
+  return [rootRow, ...conventional];
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return <div className="side__title">{children}</div>;
+}
+
+function FavoritesSection({ cwd, activeId }: { cwd: string; activeId: string | null }) {
+  const favorites = useLibrary((s) => s.favorites);
+  const nodes = useLibrary((s) => s.nodes);
+  const drop = useDropTarget(favoriteAll);
+  const rows = favorites.map((id) => nodes.find((n) => n.id === id)).filter((n): n is Node => !!n);
+  return (
+    <div
+      role="group"
+      aria-label="Favorites"
+      className={drop.isOver ? 'side__favs side__favs--over' : 'side__favs'}
+      onDragOver={drop.onDragOver}
+      onDragLeave={drop.onDragLeave}
+      onDrop={drop.onDrop}
+    >
+      <SectionTitle>Favorites</SectionTitle>
+      {rows.map((n) => (
+        <FavoriteRow key={n.id} node={n} active={n.kind === 'file' ? n.id === activeId : n.id === cwd} />
+      ))}
+      {rows.length === 0 && <div className="side__hint">Drag folders and files here for quick access</div>}
+    </div>
+  );
+}
+
+function SmartFolders({ cwd }: { cwd: string }) {
+  const setCwd = useLibrary((s) => s.setCwd);
+  const trashCount = useLibrary((s) => s.trash.length);
+  const drop = useDropTarget((ids) => void trashAll(ids));
+  return (
+    <div role="group" aria-label="Smart Folders">
+      <SectionTitle>Smart Folders</SectionTitle>
+      <SideRow name="Recents" icon={<ClockIcon />} iconTone="recents" active={cwd === 'recents'} onSelect={() => setCwd('recents')} />
+      <SideRow
+        name="Trash"
+        icon={<TrashIcon />}
+        count={trashCount}
+        active={cwd === 'trash'}
+        isOver={drop.isOver}
+        onSelect={() => setCwd('trash')}
+        onDragOver={drop.onDragOver}
+        onDragLeave={drop.onDragLeave}
+        onDrop={drop.onDrop}
+      />
+    </div>
+  );
+}
+
+function Hashtags({ cwd }: { cwd: string }) {
+  const nodes = useLibrary((s) => s.nodes);
+  const tagsMeta = useLibrary((s) => s.tagsMeta);
+  const texts = useTextIndex((s) => s.texts);
+  const tags = useMemo(() => [...tagCounts({ nodes, tagsMeta }, texts)], [nodes, tagsMeta, texts]);
+  return (
+    <div role="group" aria-label="Hashtags">
+      <SectionTitle>Hashtags</SectionTitle>
+      {tags.map(([tag, count]) => (
+        <TagRow key={tag} tag={tag} count={count} active={cwd === `tag:${tag}`} />
+      ))}
+      {tags.length === 0 && <div className="side__hint">Write #tags to group files</div>}
+    </div>
+  );
+}
+
+export function Sidebar() {
+  const root = useLibrary((s) => s.root);
+  const nodes = useLibrary((s) => s.nodes);
+  const cwd = useLibrary((s) => s.cwd);
+  const activeId = useEditor((s) => s.activeId);
+  const toggle = useView((s) => s.toggle);
+  const locations = useMemo(() => locationsOf(root, nodes), [root, nodes]);
+
+  return (
+    <nav className="side" aria-label="Sidebar">
+      <div className="side__top">
+        <span className="side__lights" aria-hidden="true" />
+        <IconButton label="Hide sidebar" title="Hide sidebar  ⌘1" onClick={() => toggle('sidebar')}>
+          <SidebarIcon />
+        </IconButton>
+      </div>
+      <div className="side__scroll">
+        <div role="group" aria-label="Locations">
+          <SectionTitle>Locations</SectionTitle>
+          {locations.map((l) => (
+            <LocationRow key={l.id || 'root'} id={l.id} name={l.name} kind={l.kind} active={cwd === l.id} />
+          ))}
+        </div>
+        <FavoritesSection cwd={cwd} activeId={activeId} />
+        <SmartFolders cwd={cwd} />
+        <Hashtags cwd={cwd} />
+      </div>
+    </nav>
+  );
+}
