@@ -55,6 +55,8 @@ export interface LibraryActions {
 }
 
 export const UNTITLED_NAME = 'Untitled.md';
+/** Opened when no document was active, so a new library starts on the guide. */
+export const WELCOME_FILE = 'Welcome.md';
 export const NEW_FOLDER_NAME = 'New Folder';
 
 export const initialLibraryState: LibraryState = {
@@ -76,7 +78,8 @@ export const useLibrary = create<LibraryState & LibraryActions>()((update, get) 
   async function restoreSession(meta: Meta, nodes: Node[]): Promise<void> {
     const fileIds = new Set(nodes.filter((n) => n.kind === 'file').map((n) => n.id));
     useEditor.setState({ tabs: meta.tabs.filter((id) => fileIds.has(id)) });
-    const active = meta.active && fileIds.has(meta.active) ? meta.active : mostRecentFile(nodes)?.id;
+    const firstLaunch = fileIds.has(WELCOME_FILE) ? WELCOME_FILE : mostRecentFile(nodes)?.id;
+    const active = meta.active && fileIds.has(meta.active) ? meta.active : firstLaunch;
     if (active) await useEditor.getState().open(active, { push: false });
   }
 

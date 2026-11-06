@@ -9,6 +9,7 @@ import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
 import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, PlusIcon } from '../shared/icons';
 import './library.css';
+import { newDocumentAndFocus } from '../palette/goToWhenReady';
 
 export const SORT_LABELS: Record<SortKey, string> = {
   modified: 'Date Modified',
@@ -44,7 +45,7 @@ function NewButton() {
   const pop = useTogglePop('new');
   const run = (action: 'newDoc' | 'newFolder') => (): void => {
     pop.close();
-    void useLibrary.getState()[action]();
+    void (action === 'newDoc' ? newDocumentAndFocus() : useLibrary.getState().newFolder());
   };
   return (
     <div className="lib-new">

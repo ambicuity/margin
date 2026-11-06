@@ -1,6 +1,7 @@
 /** Selects a range once the editor shows document `id` (it may still be mounting). */
 import { goTo } from '../../editor/commands';
 import { useEditor } from '../../stores/editor';
+import { useLibrary } from '../../stores/library';
 import { getEditorHandle } from '../document/editorRef';
 
 export const GOTO_RETRIES = 10;
@@ -19,4 +20,11 @@ export function goToWhenReady(id: string, from: number, length: number, tries = 
     return;
   }
   if (tries > 0) nextFrame(() => goToWhenReady(id, from, length, tries - 1));
+}
+
+/** Creates a document in the current folder, opens it and puts the caret in the editor. */
+export async function newDocumentAndFocus(): Promise<string> {
+  const id = await useLibrary.getState().newDoc();
+  goToWhenReady(id, 0, 0);
+  return id;
 }

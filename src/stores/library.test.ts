@@ -57,6 +57,21 @@ describe('useLibrary', () => {
     expect(useLibrary.getState().cwd).toBe('');
   });
 
+  it('load opens Welcome.md on first launch when no document was active', async () => {
+    backend.meta.active = null;
+    setBackendForTests(withStamps(backend, { [EARTH]: 9e12 }));
+    await useLibrary.getState().load();
+    expect(useEditor.getState().activeId).toBe(WELCOME);
+  });
+
+  it('load opens the newest file when there is no saved document and no Welcome.md', async () => {
+    backend.meta.active = null;
+    backend.files.delete(WELCOME);
+    setBackendForTests(withStamps(backend, { [EARTH]: 9e12 }));
+    await useLibrary.getState().load();
+    expect(useEditor.getState().activeId).toBe(EARTH);
+  });
+
   it('newDoc creates Untitled.md then Untitled 2.md in the target folder and opens it', async () => {
     await useLibrary.getState().load();
     useLibrary.getState().setCwd('Research');

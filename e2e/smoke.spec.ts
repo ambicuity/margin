@@ -8,15 +8,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('loads offline with the welcome library', async ({ page }) => {
-  await expect(page.getByText('Recents')).toBeVisible();
-  await expect(page.locator('.cm-content')).toContainText('Down, Down, Down');
+  await expect(page.getByRole('button', { name: 'Recents' })).toBeVisible();
+  await expect(page.locator('.cm-content')).toContainText('Welcome to Margin');
 });
 
 test('typing updates the word count and the preview renders headings', async ({ page }) => {
   await page.keyboard.press('Meta+n');
-  await page.locator('.cm-content').click();
+  // A new document puts the caret in the editor, so typing works without a click.
+  await expect(page.locator('.cm-content')).toBeFocused();
   await page.keyboard.type('# Smoke heading\n\nSome ~~gone~~ text here.');
-  await expect(page.getByText(/\d+ words/)).toBeVisible();
+  await expect(page.getByText(/^\d+ words/)).toBeVisible();
   await page.keyboard.press('Meta+r');
   await expect(page.locator('[data-pv-article] h1')).toHaveText('Smoke heading');
   await expect(page.locator('[data-pv-article] del')).toHaveText('gone');

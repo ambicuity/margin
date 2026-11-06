@@ -13,6 +13,7 @@ import { copyText, textOf } from '../palette/commandContext';
 import { requestRename, setTitleIntent, type TitleIntent } from '../palette/intents';
 import { editorItems } from './editorItems';
 import { SEP, type CtxEntry, type CtxItem } from './menuTypes';
+import { newDocumentAndFocus } from '../palette/goToWhenReady';
 
 export type { CtxEntry, CtxItem } from './menuTypes';
 
@@ -76,7 +77,7 @@ function folderItems(id: string, isFolder: boolean): CtxEntry[] {
   };
   const out: CtxEntry[] = [
     { label: 'Open', run: () => lib().setCwd(id) }, SEP,
-    { label: 'New Document Here', run: here(() => lib().newDoc()) },
+    { label: 'New Document Here', run: here(newDocumentAndFocus) },
     { label: 'New Folder Here', run: here(() => lib().newFolder()) }, SEP,
   ];
   if (isFolder) out.push({ label: 'Rename', run: () => { lib().setCwd(parentOf(id)); requestRename(id); } });

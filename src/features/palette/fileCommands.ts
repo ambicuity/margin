@@ -5,6 +5,7 @@ import { exportDoc } from '../export/exportDoc';
 import { restoreSampleDocuments } from '../settings/libraryRoot';
 import type { Behaviors } from './commandTypes';
 import { activeId, ed, flash, isTauri, lib, view, withDoc } from './commandContext';
+import { newDocumentAndFocus } from './goToWhenReady';
 import { importFiles } from './importFiles';
 import { setSearchIntent, setTitleIntent, type TitleIntent } from './intents';
 
@@ -37,7 +38,7 @@ export const FILE_COMMANDS: Behaviors = {
   about: { run: () => flash('Margin: a quiet place to write') },
   settings: { run: () => view().openPop('prefs') },
   restoreSamples: { run: restoreSampleDocuments },
-  newDoc: { run: async () => { await lib().newDoc(); } },
+  newDoc: { run: async () => { await newDocumentAndFocus(); } },
   newFolder: { run: async () => { await lib().newFolder(); } },
   import: { run: importFiles },
   openQuickly: { run: () => view().openPop('palette:files') },
