@@ -100,7 +100,7 @@
   padding-left: 14px;
 }
 
-.view-menu__opt--idle { opacity: 0.55; }
+.view-menu__opt--idle .menu-item__label { color: var(--muted); }
 
 .view-menu__opt[data-syn] {
   position: relative;
@@ -291,7 +291,7 @@
 }
 
 .title-pop__link {
-  color: var(--accent);
+  color: var(--accent-ink);
   white-space: nowrap;
 }
 

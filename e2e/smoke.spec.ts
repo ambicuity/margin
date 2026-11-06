@@ -107,3 +107,18 @@ test('distraction free shows only the text and Esc restores the layout', async (
   await expect(page.getByTestId('list')).toBeVisible();
   await expect(page.getByTestId('doc-header')).toBeVisible();
 });
+
+test('a file dropped beside the text is imported and the app stays put', async ({ page }) => {
+  await page.locator('.cm-content').focus();
+  const url = page.url();
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'drop-test.png', { type: 'image/png' }));
+    const target = document.querySelector('.doc-pane') as HTMLElement;
+    const at = { bubbles: true, cancelable: true, dataTransfer: data, clientX: 20, clientY: 300 };
+    target.dispatchEvent(new DragEvent('dragover', at));
+    target.dispatchEvent(new DragEvent('drop', at));
+  });
+  await expect(page.locator('.cm-content')).toContainText('/drop-test.png');
+  expect(page.url()).toBe(url);
+});

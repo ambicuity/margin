@@ -19,7 +19,7 @@
   --list: #1c1d1f;
   --bg: #202124;
   --ink: #d9d7d2;
-  --muted: #8d8b85;
+  --muted: #a4a29d;
   --faint: #58564f;
   --line: rgba(255,255,255,0.08);
   --frame: rgba(255,255,255,0.12);
@@ -33,6 +33,9 @@
   --pdf-desk: #141517;
   --drop: oklch(0.72 0.15 55 / 0.22);
   --accent: oklch(0.74 0.15 58);
+  /* Accent used as text: must keep 4.5:1 on the page (WCAG AA). */
+  --accent-ink: var(--accent);
+  --on-accent: #1d1b18;
 
   /* SYN_D = syn(0.75) */
   --syn-adj: oklch(0.75 0.13 28);
@@ -68,7 +71,7 @@
   --list: #f1f0ec;
   --bg: #f8f7f4;
   --ink: #2b2a27;
-  --muted: #7f7c74;
+  --muted: #6b6861;
   --faint: #bcb9b1;
   --line: rgba(0,0,0,0.09);
   --frame: rgba(0,0,0,0.14);
@@ -82,6 +85,8 @@
   --pdf-desk: #d9d7d0;
   --drop: oklch(0.66 0.16 55 / 0.18);
   --accent: oklch(0.64 0.16 55);
+  --accent-ink: #ad5900;
+  --on-accent: #1d1b18;
 
   /* SYN_L = syn(0.56) */
   --syn-adj: oklch(0.56 0.13 28);

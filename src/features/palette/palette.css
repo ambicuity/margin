@@ -67,8 +67,8 @@
 
 .palette__item--on {
   background: var(--accent);
-  color: #fff;
-  --palette-sub: rgba(255,255,255,0.82);
+  color: var(--on-accent);
+  --palette-sub: var(--on-accent);
 }
 
 .palette__icon {

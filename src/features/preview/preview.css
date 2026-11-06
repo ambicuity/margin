@@ -147,7 +147,7 @@
 }
 
 .pv-article a {
-  color: var(--accent);
+  color: var(--accent-ink);
   cursor: pointer;
 }
 

@@ -10,7 +10,7 @@ export const markdownHighlightStyle = HighlightStyle.define([
   { tag: [tags.processingInstruction, tags.meta], color: 'var(--faint)', fontWeight: 'normal' },
   { tag: tags.strong, fontWeight: '600' },
   { tag: tags.emphasis, fontStyle: 'italic' },
-  { tag: [tags.link, tags.url], color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: '3px' },
+  { tag: [tags.link, tags.url], color: 'var(--accent-ink)', textDecoration: 'underline', textUnderlineOffset: '3px' },
   { tag: tags.monospace, background: 'var(--field)', borderRadius: '3px' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
   { tag: tags.contentSeparator, color: 'var(--faint)' },

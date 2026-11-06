@@ -59,6 +59,7 @@ const externalSync = Annotation.define<boolean>();
 
 function spellAttributes(spell: boolean): Extension {
   return EditorView.contentAttributes.of({
+    'aria-label': 'Document text',
     spellcheck: spell ? 'true' : 'false',
     autocorrect: spell ? 'on' : 'off',
     autocapitalize: 'off',

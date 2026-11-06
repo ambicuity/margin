@@ -16,11 +16,13 @@ import { useQuitGuard } from './app/quitGuard';
 import { useRevalidateOnFocus } from './app/useRevalidateOnFocus';
 import { useWindowTitle } from './app/useWindowTitle';
 import { useZenFullscreenSync } from './app/useZenFullscreenSync';
+import { useWindowFileDrop } from './app/useWindowFileDrop';
 import './app/app.css';
 
 export function App() {
   useTheme();
   useQuitGuard();
+  useWindowFileDrop();
   const boot = useBoot();
   if (boot.status === 'loading') return <div className="app-status" aria-busy="true" />;
   if (boot.status === 'error') {

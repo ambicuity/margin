@@ -48,7 +48,7 @@ export function StatusBar() {
       </span>
       {id !== null && (
         <button type="button" className="status-bar__btn status-bar__words" title={`Set a word goal · ${charCount(text)} characters`}
-          aria-label="Set a word goal" onClick={() => openPop('title')}>
+          aria-label={`${wordLabel(words, goal)}. Set a word goal`} onClick={() => openPop('title')}>
           {goal > 0 && <GoalRing progress={progress} />}
           <span>{wordLabel(words, goal)}</span>
         </button>
