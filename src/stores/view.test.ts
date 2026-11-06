@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { initialViewState, useView } from './view';
+import { initialViewState, useView, ZEN_TOAST } from './view';
 
 describe('useView', () => {
   beforeEach(() => {
@@ -88,5 +88,19 @@ describe('useView', () => {
     useView.getState().setZen(false);
     const s = useView.getState();
     expect([s.zen, s.sidebar, s.list]).toEqual([false, true, true]);
+  });
+
+  it('leaving Distraction Free clears the toast that explained it', () => {
+    useView.getState().setZen(true);
+    useView.getState().flash(ZEN_TOAST);
+    useView.getState().setZen(false);
+    expect(useView.getState().toast).toBe('');
+  });
+
+  it('leaving Distraction Free keeps an unrelated toast', () => {
+    useView.getState().setZen(true);
+    useView.getState().flash('Could not save Welcome.md');
+    useView.getState().setZen(false);
+    expect(useView.getState().toast).toBe('Could not save Welcome.md');
   });
 });

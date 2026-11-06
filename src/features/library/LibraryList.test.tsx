@@ -158,6 +158,7 @@ describe('LibraryList', () => {
     });
     await vi.waitFor(() => expect(useLibrary.getState().trash).toHaveLength(0));
     expect(screen.getByText('Trash is empty')).toBeInTheDocument();
+    expect(screen.getByText(/Deleted documents stay here/)).toBeInTheDocument();
   });
 
   test('shows the empty-state copy for folders and tags', async () => {
@@ -170,6 +171,7 @@ describe('LibraryList', () => {
       useLibrary.getState().setCwd('New Folder');
     });
     expect(screen.getByText('This folder is empty')).toBeInTheDocument();
+    expect(screen.getByText(/⌘N/)).toBeInTheDocument();
   });
 
   test('⌘⌫ trashes the cursor row', async () => {

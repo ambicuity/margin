@@ -3,7 +3,7 @@
 .lib-row {
   position: relative;
   margin: 0 8px;
-  border-radius: 11px;
+  border-radius: var(--r-md);
   display: flex;
 }
 
@@ -25,7 +25,7 @@
 }
 
 .lib-row--trash:hover {
-  background: rgba(127, 127, 127, 0.1);
+  background: var(--fill-hover);
 }
 
 .lib-row--active {
@@ -45,7 +45,7 @@
   top: 12px;
   bottom: 12px;
   width: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-pill);
   background: var(--accent);
 }
 
@@ -75,7 +75,7 @@
 .lib-row__name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 500;
   color: var(--ink);
   white-space: nowrap;
@@ -86,12 +86,12 @@
 .lib-row__time,
 .lib-row__count {
   flex: none;
-  font-size: 12px;
+  font-size: var(--fs-footnote);
   color: var(--muted);
 }
 
 .lib-row__sub {
-  font-size: 12px;
+  font-size: var(--fs-footnote);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -99,7 +99,7 @@
 }
 
 .lib-row__excerpt {
-  font-size: 12.5px;
+  font-size: var(--fs-footnote);
   line-height: 1.4;
   color: var(--muted);
   display: -webkit-box;
@@ -121,9 +121,9 @@
 .rename-field {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-body);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--accent);
   outline: none;
   background: var(--bg);

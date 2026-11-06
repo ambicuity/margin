@@ -56,14 +56,28 @@ describe('SettingsPanel', () => {
     expect(useLibrary.getState().root).toBe('/Users/me/Notes');
   });
 
-  it('Escape and the close button close the panel', () => {
+  it('Escape, Command-period and the Done button close the panel', () => {
     render(<SettingsPanel />);
     act(() => useView.getState().openPop('prefs'));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(useView.getState().pop).toBeNull();
     act(() => useView.getState().openPop('prefs'));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: '.', metaKey: true });
     expect(useView.getState().pop).toBeNull();
+    act(() => useView.getState().openPop('prefs'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(useView.getState().pop).toBeNull();
+  });
+
+  it('groups settings into labelled sections', () => {
+    render(<SettingsPanel />);
+    act(() => useView.getState().openPop('prefs'));
+    const appearance = screen.getByRole('region', { name: 'Appearance' });
+    const writing = screen.getByRole('region', { name: 'Writing' });
+    const library = screen.getByRole('region', { name: 'Library' });
+    expect(appearance).toContainElement(screen.getByRole('radiogroup', { name: 'Editor font' }));
+    expect(writing).toContainElement(screen.getByRole('switch', { name: 'Smart quotes' }));
+    expect(library).toContainElement(screen.getByRole('button', { name: 'Change…' }));
   });
 
   it('saves custom style words when the field loses focus', () => {

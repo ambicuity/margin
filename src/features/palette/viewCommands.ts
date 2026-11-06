@@ -6,6 +6,7 @@ import type { Behaviors } from './commandTypes';
 import { ed, flash, lib, prefs, view } from './commandContext';
 import { focusEditorWhenReady } from './goToWhenReady';
 import { getBackend } from '../../lib/backend';
+import { ZEN_TOAST } from '../../stores/view';
 
 const canGoUp = (): boolean => {
   const { cwd } = lib();
@@ -21,7 +22,7 @@ export async function setDistractionFree(on: boolean): Promise<void> {
   if (on === view().zen) return;
   view().setZen(on);
   if (on) {
-    flash('Distraction free. Press Esc to return.');
+    flash(ZEN_TOAST);
     focusEditorWhenReady();
   }
   try {

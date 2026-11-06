@@ -1,8 +1,70 @@
+/* Theme-independent scales. See docs/design/foundations.md. */
+:root {
+
+  /* Type (macOS text styles; headline = body at weight 600) */
+  --fs-caption: 11px;
+  --fs-footnote: 12px;
+  --fs-body: 13px;
+  --fs-title3: 15px;
+  --fs-title2: 17px;
+  --fs-title1: 20px;
+
+  /* Spacing: 4-point grid */
+  --sp-half: 2px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 48px;
+
+  /* Radii */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 18px;
+  --r-panel: 20px;
+  --r-pill: 999px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Materials (glass). Turned off under Reduce Transparency, below. */
+  --material-chrome: blur(40px) saturate(1.8);
+  --material-popover: blur(40px) saturate(1.8);
+  --material-control: blur(20px) saturate(1.8);
+
+  /* Elevation. Each level carries its own 0.5px edge. */
+  --elev-1: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px rgba(0,0,0,0.08);
+  --elev-2: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px rgba(0,0,0,0.07), 0 4px 14px rgba(0,0,0,0.08);
+  --elev-3: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px rgba(0,0,0,0.06), 0 22px 60px rgba(0,0,0,0.24);
+  --elev-panel: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 8px 30px rgba(0,0,0,0.1);
+  --elev-paper: 0 0 0 0.5px var(--glass-edge), 0 8px 30px rgba(0,0,0,0.08);
+  --elev-page: 0 2px 4px rgba(0,0,0,0.12), 0 18px 48px rgba(0,0,0,0.28);
+  --elev-knob: 0 1px 2px rgba(0,0,0,0.25);
+
+  /* Neutral fills that work on either theme */
+  --fill-hover: rgba(127,127,127,0.1);
+  --fill-pressed: rgba(127,127,127,0.18);
+  --knob: #ffffff;
+  --paper-bg: #ffffff;
+  --focus-ring-width: 2px;
+}
+
 /* Theme tokens. Values copied verbatim from the prototype's DARK, LIGHT, PAPER,
    SYN_D and SYN_L objects (Margin v2.dc.html). Default (no attribute) is dark. */
 
 :root,
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --glass: rgba(255,255,255,0.08);
   --glass-on: rgba(255,255,255,0.18);
   --glass-edge: rgba(255,255,255,0.13);
@@ -11,7 +73,7 @@
   --pop-glass: rgba(38,39,44,0.94);
   --seg-on: rgba(255,255,255,0.17);
   --sel-pill: rgba(255,255,255,0.09);
-  --wall: radial-gradient(110% 70% at 0% 0%, oklch(0.34 0.04 250) 0%, transparent 62%), radial-gradient(90% 60% at 100% 100%, oklch(0.3 0.035 50) 0%, transparent 60%), #1c1d20;
+  --wall: #1c1d20;
   --desk: #3a3c41;
   --bar: rgba(26,27,30,0.82);
   --bar-ink: #ecebe6;
@@ -19,7 +81,7 @@
   --list: #1c1d1f;
   --bg: #202124;
   --ink: #d9d7d2;
-  --muted: #a4a29d;
+  --muted: #aba9a4;
   --faint: #58564f;
   --line: rgba(255,255,255,0.08);
   --frame: rgba(255,255,255,0.12);
@@ -36,6 +98,14 @@
   /* Accent used as text: must keep 4.5:1 on the page (WCAG AA). */
   --accent-ink: var(--accent);
   --on-accent: #1d1b18;
+  --icon: #aba9a4;
+  --accent-tint: oklch(0.74 0.15 58 / 0.2);
+  --danger: oklch(0.68 0.19 25);
+  --scrim: rgba(0,0,0,0.32);
+  --scrim-soft: rgba(0,0,0,0.18);
+  --track-off: rgba(255,255,255,0.22);
+  /* Grouped-form container. Kept faint: controls inside add their own fill. */
+  --group-fill: rgba(255,255,255,0.02);
 
   /* SYN_D = syn(0.75) */
   --syn-adj: oklch(0.75 0.13 28);
@@ -55,6 +125,8 @@
 }
 
 :root[data-theme="light"] {
+  /* Native scrollbars and form controls follow the chosen theme, not the OS. */
+  color-scheme: light;
   --glass: rgba(255,255,255,0.72);
   --glass-on: rgba(255,255,255,0.98);
   --glass-edge: rgba(0,0,0,0.07);
@@ -63,7 +135,7 @@
   --pop-glass: rgba(251,251,249,0.95);
   --seg-on: rgba(255,255,255,1);
   --sel-pill: rgba(0,0,0,0.07);
-  --wall: radial-gradient(110% 70% at 0% 0%, oklch(0.9 0.04 240) 0%, transparent 62%), radial-gradient(90% 60% at 100% 100%, oklch(0.93 0.035 60) 0%, transparent 60%), #f1f0ec;
+  --wall: #f1f0ec;
   --desk: #c3c0b8;
   --bar: rgba(246,245,241,0.82);
   --bar-ink: #1f1e1c;
@@ -71,7 +143,8 @@
   --list: #f1f0ec;
   --bg: #f8f7f4;
   --ink: #2b2a27;
-  --muted: #6b6861;
+  /* 4.5:1 even on a selected row over the window ground (#e0dfdb). */
+  --muted: #5e5b55;
   --faint: #bcb9b1;
   --line: rgba(0,0,0,0.09);
   --frame: rgba(0,0,0,0.14);
@@ -87,6 +160,13 @@
   --accent: oklch(0.64 0.16 55);
   --accent-ink: #ad5900;
   --on-accent: #1d1b18;
+  --icon: #5e5b55;
+  --accent-tint: oklch(0.64 0.16 55 / 0.16);
+  --danger: oklch(0.55 0.2 25);
+  --scrim: rgba(0,0,0,0.18);
+  --scrim-soft: rgba(0,0,0,0.08);
+  --track-off: rgba(0,0,0,0.2);
+  --group-fill: rgba(0,0,0,0.025);
 
   /* SYN_L = syn(0.56) */
   --syn-adj: oklch(0.56 0.13 28);
@@ -96,4 +176,55 @@
   --syn-conj: oklch(0.56 0.13 80);
   --author-ai: oklch(0.52 0.04 250);
   --author-ref: oklch(0.52 0.08 60);
+}
+
+/* Increase Contrast: stronger hairlines and secondary ink, opaque glass. */
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme] {
+    --line: var(--frame);
+    --glass-edge: var(--frame);
+    --focus-ring-width: 3px;
+  }
+  :root,
+  :root[data-theme="dark"] {
+    --muted: #c4c2bd;
+    --icon: #c4c2bd;
+    --faint: #8a8880;
+    --panel: #2a2b2f;
+    --pop-glass: #2b2c30;
+    --bar: #1a1b1e;
+  }
+  :root[data-theme="light"] {
+    --muted: #4a4843;
+    --icon: #4a4843;
+    --faint: #85827a;
+    --panel: #f4f3ef;
+    --pop-glass: #fbfbf9;
+    --bar: #f6f5f1;
+  }
+}
+
+/* Reduce Transparency: no blur, opaque surfaces. WebKit may not support this
+   query yet; native detection is planned (docs/design/plan.md, phase 4). */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme] {
+    --material-chrome: none;
+    --material-popover: none;
+    --material-control: none;
+  }
+  :root,
+  :root[data-theme="dark"] {
+    --panel: #2a2b2f;
+    --pop-glass: #2b2c30;
+    --bar: #1a1b1e;
+    --glass: #34353a;
+  }
+  :root[data-theme="light"] {
+    --panel: #f4f3ef;
+    --pop-glass: #fbfbf9;
+    --bar: #f6f5f1;
+    --glass: #ffffff;
+  }
 }

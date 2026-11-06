@@ -3,8 +3,8 @@
 .ctx-menu {
   min-width: 230px;
   z-index: 200;
-  border-radius: 13px;
-  font-size: 13px;
+  border-radius: var(--r-lg);
+  font-size: var(--fs-body);
 }
 
 .ctx-menu__sep {

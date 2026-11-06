@@ -3,19 +3,20 @@
 .search-pop {
   position: absolute;
   top: 70px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   width: 520px;
   max-width: calc(100% - 32px);
   z-index: 40;
   padding: 0 10px 8px;
-  border-radius: 16px;
+  border-radius: var(--r-xl);
   color: var(--ink);
   background: var(--pop-glass);
-  backdrop-filter: blur(40px) saturate(1.8);
-  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  backdrop-filter: var(--material-chrome);
+  -webkit-backdrop-filter: var(--material-chrome);
   border: 0.5px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px rgba(0,0,0,0.06), 0 22px 60px rgba(0,0,0,0.24);
+  box-shadow: var(--elev-3);
 }
 
 .search-pop__row {
@@ -40,11 +41,11 @@
 .search-pop__arrow {
   width: 15px;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 
 .search-pop__count {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   white-space: nowrap;
 }
 
@@ -54,21 +55,21 @@
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 18px;
+  font-size: var(--fs-title2);
   caret-color: var(--accent);
   user-select: text;
   -webkit-user-select: text;
 }
 
 .search-pop__input--replace {
-  font-size: 16px;
+  font-size: var(--fs-title3);
 }
 
 .search-pop__chip {
   height: 24px;
   padding: 0 8px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-footnote);
   font-weight: 600;
   color: var(--muted);
 }
@@ -81,12 +82,12 @@
 .search-pop__pill {
   height: 26px;
   padding: 0 10px;
-  border-radius: 13px;
-  font-size: 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-footnote);
   font-weight: 500;
   white-space: nowrap;
   background: var(--glass);
-  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px rgba(0,0,0,0.07);
+  box-shadow: var(--elev-1);
 }
 
 .search-pop__list {
@@ -100,7 +101,7 @@
   align-items: baseline;
   gap: 10px;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
 }
 
 .search-pop__item--on {
@@ -110,7 +111,7 @@
 .search-pop__kind {
   width: 28px;
   flex: none;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--muted);
 }
@@ -118,7 +119,7 @@
 .search-pop__label {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-body);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -130,6 +131,6 @@
 
 .search-pop__empty {
   padding: 8px 4px 2px;
-  font-size: 12px;
+  font-size: var(--fs-footnote);
   color: var(--muted);
 }

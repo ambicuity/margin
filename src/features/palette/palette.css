@@ -4,24 +4,25 @@
   position: fixed;
   inset: 0;
   z-index: 150;
-  background: rgba(0,0,0,0.1);
+  background: var(--scrim-soft);
 }
 
 .palette {
   position: absolute;
   top: 14vh;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   width: 580px;
   max-width: calc(100vw - 40px);
   padding: 6px;
-  border-radius: 16px;
+  border-radius: var(--r-xl);
   color: var(--ink);
   background: var(--pop-glass);
-  backdrop-filter: blur(40px) saturate(1.8);
-  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  backdrop-filter: var(--material-chrome);
+  -webkit-backdrop-filter: var(--material-chrome);
   border: 0.5px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px rgba(0,0,0,0.06), 0 22px 60px rgba(0,0,0,0.24);
+  box-shadow: var(--elev-3);
 }
 
 .palette__field {
@@ -43,14 +44,15 @@
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 19px;
+  font-size: var(--fs-title1);
   caret-color: var(--accent);
   user-select: text;
   -webkit-user-select: text;
 }
 
 .palette__list {
-  max-height: 52vh;
+  /* Twelve whole 32px rows, so the last visible row is never cut in half. */
+  max-height: calc(32px * 12 + 6px);
   overflow: auto;
   padding-top: 6px;
 }
@@ -59,30 +61,36 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
   color: var(--ink);
   --palette-sub: var(--muted);
 }
 
+/* Selection is a tint, not a slab: the accent marks "current", it doesn't shout. */
 .palette__item--on {
-  background: var(--accent);
-  color: var(--on-accent);
-  --palette-sub: var(--on-accent);
+  background: var(--accent-tint);
+  /* Grey on the amber tint falls under 4.5:1; selected rows use ink, as macOS does. */
+  --palette-sub: var(--ink);
+}
+
+.palette__item--on .palette__icon {
+  color: var(--accent-ink);
 }
 
 .palette__icon {
   width: 18px;
   display: flex;
   justify-content: center;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--palette-sub);
 }
 
 .palette__label {
   flex: none;
   max-width: 60%;
-  font-size: 13.5px;
+  font-size: var(--fs-body);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -92,7 +100,7 @@
 .palette__group {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--fs-footnote);
   color: var(--palette-sub);
   white-space: nowrap;
   overflow: hidden;
@@ -100,13 +108,13 @@
 }
 
 .palette__kbd {
-  font-size: 12px;
+  font-size: var(--fs-footnote);
   color: var(--palette-sub);
   white-space: nowrap;
 }
 
 .palette__empty {
   padding: 14px 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-footnote);
   color: var(--muted);
 }

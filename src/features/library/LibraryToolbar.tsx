@@ -77,18 +77,22 @@ function SortRow() {
     useSettings.getState().set({ sort: key });
     pop.close();
   };
+  // Trash is ordered by deletion and Recents by last edit, so sorting does nothing there.
+  const isSortable = cwd !== 'trash' && cwd !== 'recents';
   return (
     <div className="lib-sortbar">
-      <button ref={triggerRef} type="button" className="pill pill--muted" aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
-        <span>Sort by {SORT_LABELS[sort]}</span>
-        <ChevronDownIcon />
-      </button>
+      {isSortable && (
+        <button ref={triggerRef} type="button" className="pill pill--muted" aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
+          <span>Sort by {SORT_LABELS[sort]}</span>
+          <ChevronDownIcon />
+        </button>
+      )}
       {cwd === 'trash' && trashCount > 0 && (
         <button type="button" className="pill pill--danger lib-sortbar__empty" onClick={() => void useLibrary.getState().emptyTrash()}>
           Empty Trash
         </button>
       )}
-      {pop.open && (
+      {isSortable && pop.open && (
         <Popover role="menu" label="Sort by" onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} className="lib-pop lib-pop--sort">
           {SORT_KEYS.map((key) => (
             <MenuItem key={key} label={SORT_LABELS[key]} checked={sort === key} onSelect={choose(key)} />

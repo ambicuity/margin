@@ -29,7 +29,7 @@
 
 .side__title {
   padding: 10px 8px 5px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--muted);
 }
@@ -40,7 +40,7 @@
 
 .side__favs {
   margin-top: 6px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding-bottom: 2px;
 }
 
@@ -54,7 +54,7 @@
 
 .side__hint {
   padding: 2px 8px 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-footnote);
   line-height: 1.4;
   color: var(--muted);
 }
@@ -66,9 +66,9 @@
   gap: 9px;
   height: 32px;
   padding: 0 8px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-body);
   text-align: left;
 }
 
@@ -92,20 +92,16 @@
   justify-content: center;
 }
 
-.side-row__icon--accent {
-  color: var(--accent);
-}
-
-.side-row__icon--folder {
-  color: oklch(0.7 0.13 240);
-}
-
-.side-row__icon--recents {
-  color: oklch(0.68 0.13 290);
-}
-
+/* One icon colour for every row; the current row's icon takes the accent. */
+.side-row__icon--accent,
+.side-row__icon--folder,
+.side-row__icon--recents,
 .side-row__icon--muted {
-  color: var(--muted);
+  color: var(--icon);
+}
+
+.side-row--active .side-row__icon {
+  color: var(--accent-ink);
 }
 
 .side-row__hash {
@@ -122,6 +118,6 @@
 }
 
 .side-row__count {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--muted);
 }

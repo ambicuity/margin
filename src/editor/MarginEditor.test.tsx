@@ -26,6 +26,14 @@ function baseProps(overrides: Partial<MarginEditorProps> = {}): MarginEditorProp
 }
 
 describe('MarginEditor', () => {
+  test('an empty document shows a quiet placeholder that goes once there is text', () => {
+    const { container, rerender } = render(<MarginEditor {...baseProps({ value: '' })} />);
+    expect(container.querySelector('.cm-placeholder')?.textContent).toBe('Start writing…');
+
+    rerender(<MarginEditor {...baseProps({ value: 'Words' })} />);
+    expect(container.querySelector('.cm-placeholder')).toBeNull();
+  });
+
   test('mounts one view with the initial value and exposes it through the ref', () => {
     const ref = createRef<MarginEditorHandle>();
     render(<MarginEditor ref={ref} {...baseProps()} />);

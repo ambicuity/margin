@@ -31,7 +31,7 @@ type Rules = Record<string, Record<string, string>>;
 
 const accentUnderline = { textDecorationColor: 'var(--accent)' };
 /** Hide Authors: text by a hidden author fades almost out of sight. */
-const hiddenAuthor = { opacity: '0.18', transition: 'opacity .25s' };
+const hiddenAuthor = { opacity: '0.18', transition: 'opacity var(--dur-base) var(--ease-out)' };
 
 /** Layout, typography, caret and selection: the parts that depend on the options. */
 function layoutRules(opts: ThemeOptions): Rules {
@@ -71,7 +71,8 @@ function layoutRules(opts: ThemeOptions): Rules {
 /** Classes added by the mode plugins: focus dim, part of speech, style check, links, tags. */
 function markRules(): Rules {
   return {
-    '.cm-dim': { opacity: '0.26', transition: 'opacity .25s' },
+    '.cm-placeholder': { color: 'var(--muted)', fontStyle: 'normal' },
+    '.cm-dim': { opacity: '0.26', transition: 'opacity var(--dur-base) var(--ease-out)' },
     '.cm-pos-adj': { color: 'var(--syn-adj)' },
     '.cm-pos-noun': { color: 'var(--syn-noun)' },
     '.cm-pos-adv': { color: 'var(--syn-adv)' },

@@ -5,6 +5,10 @@ import { test, expect, type Page } from '@playwright/test';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function audit(page: Page, label: string) {
+  // Measure what users see: let entrance animations settle before sampling colours.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+    .map((a) => a.finished.catch(() => undefined))));
   const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const summary = result.violations.map((v) => ({
     id: v.id, impact: v.impact, count: v.nodes.length,
@@ -60,4 +64,33 @@ test('keyboard users can leave the editor: Esc, then Tab', async ({ page, browse
   await page.keyboard.press('Escape');
   await page.keyboard.press('Tab');
   await expect(page.locator('.cm-content')).not.toBeFocused();
+});
+
+test('Increase Contrast strengthens hairlines and secondary ink', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'media emulation is the same in both engines');
+  const read = () => page.evaluate(() => {
+    const css = getComputedStyle(document.documentElement);
+    return { line: css.getPropertyValue('--line').trim(), muted: css.getPropertyValue('--muted').trim() };
+  });
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  const normal = await read();
+  await page.emulateMedia({ contrast: 'more' });
+  const more = await read();
+  expect(more.line).not.toBe(normal.line);
+  expect(more.muted).not.toBe(normal.muted);
+});
+
+test('Reduce Motion removes movement from sheets', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'media emulation is the same in both engines');
+  const sheetMoves = () => page.getByRole('dialog', { name: 'Settings' }).evaluate((el) =>
+    el.getAnimations().some((a) => (a.effect as KeyframeEffect).getKeyframes().some((k) => 'transform' in k)));
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.keyboard.press('Meta+,');
+  expect(await sheetMoves()).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.keyboard.press('Meta+,');
+  expect(await sheetMoves()).toBe(false);
 });

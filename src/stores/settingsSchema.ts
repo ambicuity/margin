@@ -47,7 +47,7 @@ export const FONT_SIZE_MAX = 28;
 export const FONT_SIZE_DEFAULT = 17;
 
 export const DEFAULT_SETTINGS: Settings = {
-  appearance: 'dark',
+  appearance: 'system',
   editorFont: 'IBM Plex Mono',
   fontSize: FONT_SIZE_DEFAULT,
   lineChars: 66,

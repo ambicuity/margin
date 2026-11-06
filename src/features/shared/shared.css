@@ -7,13 +7,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   color: var(--muted);
   cursor: default;
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: rgba(127, 127, 127, 0.16);
+  background: var(--fill-pressed);
 }
 
 .icon-btn:disabled {
@@ -36,22 +36,22 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 13px;
+  border-radius: var(--r-pill);
   background: var(--glass);
-  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px rgba(0, 0, 0, 0.07);
-  font-size: 12px;
+  box-shadow: var(--elev-1);
+  font-size: var(--fs-footnote);
   font-weight: 500;
   white-space: nowrap;
   color: var(--ink);
 }
 
 .pill--danger {
-  color: oklch(0.62 0.19 25);
+  color: var(--danger);
 }
 
 .pill--muted {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 
@@ -65,13 +65,13 @@
   z-index: 40;
   min-width: 200px;
   background: var(--pop-glass);
-  backdrop-filter: blur(40px) saturate(1.8);
-  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  backdrop-filter: var(--material-chrome);
+  -webkit-backdrop-filter: var(--material-chrome);
   border: 0.5px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 22px 60px rgba(0, 0, 0, 0.24);
-  border-radius: 14px;
+  box-shadow: var(--elev-3);
+  border-radius: var(--r-lg);
   padding: 5px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink);
   outline: none;
 }
@@ -87,7 +87,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   text-align: left;
   color: var(--ink);
 }
@@ -112,7 +112,7 @@
 
 .menu-item__kbd {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-footnote);
 }
 
 .menu-item:hover:not(:disabled),
@@ -129,7 +129,7 @@
 }
 
 .menu-item--danger {
-  color: oklch(0.62 0.19 25);
+  color: var(--danger);
 }
 
 .menu-item:disabled {
@@ -142,7 +142,7 @@
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--glass);
   box-shadow: inset 0 0 0 0.5px var(--glass-edge);
 }
@@ -150,8 +150,8 @@
 .segmented__seg {
   height: 22px;
   padding: 0 9px;
-  border-radius: 7px;
-  font-size: 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-footnote);
   font-weight: 500;
   color: var(--muted);
 }
@@ -159,7 +159,7 @@
 .segmented__seg--on {
   background: var(--seg-on);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 0.5px var(--glass-edge);
+  box-shadow: var(--elev-1);
 }
 
 /* Toggle switch */
@@ -168,10 +168,11 @@
   width: 34px;
   height: 20px;
   flex: none;
-  border-radius: 10px;
-  background: var(--glass-on);
+  border-radius: var(--r-pill);
+  /* A neutral track, so "off" stays visible on light grouped backgrounds. */
+  background: var(--track-off);
   box-shadow: inset 0 0 0 0.5px var(--glass-edge);
-  transition: background 0.15s ease;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .toggle--on {
@@ -184,10 +185,10 @@
   left: 2px;
   width: 16px;
   height: 16px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  transition: transform 0.15s ease;
+  border-radius: var(--r-pill);
+  background: var(--knob);
+  box-shadow: var(--elev-knob);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .toggle--on .toggle__knob {
@@ -196,4 +197,36 @@
 
 .toggle:disabled {
   opacity: 0.4;
+}
+
+/* Empty state: centred, quiet, says what the place is for. */
+.empty-state {
+  max-width: 240px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  text-align: center;
+  animation: m-fade-in var(--dur-base) var(--ease-out);
+}
+
+.empty-state__icon {
+  margin-bottom: var(--sp-2);
+  color: var(--faint);
+}
+
+.empty-state__title {
+  margin: 0;
+  font-size: var(--fs-title3);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.empty-state__detail {
+  margin: 0;
+  font-size: var(--fs-footnote);
+  line-height: 1.4;
+  color: var(--muted);
 }

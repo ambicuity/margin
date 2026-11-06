@@ -59,16 +59,12 @@
   height: 34px;
   padding: 0 10px;
   gap: 7px;
-  border-radius: 17px;
+  border-radius: var(--r-pill);
   color: var(--ink);
   background: var(--glass);
-  backdrop-filter: blur(20px) saturate(1.8);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8);
-  box-shadow:
-    inset 0 1px 0 var(--glass-hi),
-    inset 0 0 0 0.5px var(--glass-edge),
-    0 1px 2px rgba(0,0,0,0.07),
-    0 4px 14px rgba(0,0,0,0.08);
+  backdrop-filter: var(--material-control);
+  -webkit-backdrop-filter: var(--material-control);
+  box-shadow: var(--elev-2);
 }
 
 .doc-btn.icon-btn:hover:not(:disabled) {
@@ -81,14 +77,15 @@
 
 .doc-btn--on.icon-btn,
 .doc-btn--on.icon-btn:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--on-accent);
+  /* Accent tint layered on the button's own surface: "on", without a slab. */
+  background: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--glass-on);
+  color: var(--accent-ink);
 }
 
 .view-menu__dot {
   width: 5px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: var(--r-pill);
   background: transparent;
 }
 
@@ -114,7 +111,7 @@
   width: 8px;
   height: 8px;
   margin-top: -4px;
-  border-radius: 4px;
+  border-radius: var(--r-pill);
   pointer-events: none;
 }
 
@@ -130,7 +127,7 @@
 
 .popover__heading {
   padding: 6px 10px 4px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--muted);
 }
@@ -148,7 +145,7 @@
   align-items: center;
   gap: 7px;
   padding: 0 14px;
-  border-radius: 17px;
+  border-radius: var(--r-xl);
   color: var(--ink);
   font-weight: 600;
 }
@@ -169,7 +166,7 @@
 .title-btn__dirty {
   width: 6px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-pill);
   background: var(--muted);
   flex: none;
 }
@@ -197,7 +194,7 @@
   height: 30px;
   min-width: 0;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
   outline: none;
   background: var(--field);
@@ -221,7 +218,7 @@
   align-items: center;
   gap: 7px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--field);
   text-align: left;
@@ -240,7 +237,7 @@
   max-height: 220px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 4px;
 }
 
@@ -252,7 +249,7 @@
   padding-top: 5px;
   padding-bottom: 5px;
   padding-right: 8px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   text-align: left;
 }
 
@@ -299,7 +296,7 @@
   grid-column: 1 / -1;
   padding-top: 6px;
   border-top: 1px solid var(--line);
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--muted);
 }
 
@@ -322,15 +319,15 @@
   align-items: center;
   gap: 6px;
   padding: 0 6px 0 12px;
-  border-radius: 14px;
+  border-radius: var(--r-pill);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-footnote);
 }
 
 .tab--active {
   color: var(--ink);
   background: var(--seg-on);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.1), inset 0 0 0 0.5px var(--glass-edge);
+  box-shadow: var(--elev-1);
 }
 
 .tab__name {
@@ -345,7 +342,7 @@
 .tab__close {
   width: 18px;
   height: 18px;
-  border-radius: 9px;
+  border-radius: var(--r-pill);
   color: var(--muted);
   opacity: 0;
 }
@@ -357,20 +354,20 @@
 }
 
 .tab__close:hover {
-  background: rgba(127,127,127,0.16);
+  background: var(--fill-pressed);
 }
 
 .tabs__new {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 14px;
+  border-radius: var(--r-pill);
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--fs-title3);
 }
 
 .tabs__new:hover {
-  background: rgba(127,127,127,0.16);
+  background: var(--fill-pressed);
 }
 
 /* Editor */
@@ -397,10 +394,10 @@
   flex: none;
   margin: 0 16px 8px;
   padding: 8px 12px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--drop);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--fs-footnote);
 }
 
 /* Backlinks */
@@ -412,7 +409,7 @@
 }
 
 .backlinks__heading {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--muted);
   margin-bottom: 10px;
@@ -427,8 +424,8 @@
 .backlinks__pill {
   height: 26px;
   padding: 0 11px;
-  border-radius: 13px;
-  font-size: 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-footnote);
   background: var(--glass);
   box-shadow: inset 0 0 0 0.5px var(--glass-edge);
 }
@@ -445,7 +442,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 0 20px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--muted);
 }
 

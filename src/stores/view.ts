@@ -62,6 +62,9 @@ export const initialViewState: ViewState = {
   zenRestore: null,
 };
 
+/** Shown on entering Distraction Free; cleared when the mode ends. */
+export const ZEN_TOAST = 'Distraction free. Press Esc to return.';
+
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useView = create<ViewState & ViewActions>()((update, get) => ({
@@ -89,6 +92,10 @@ export const useView = create<ViewState & ViewActions>()((update, get) => ({
       update({ zen: true, zenRestore: { sidebar: s.sidebar, list: s.list, preview: s.preview }, sidebar: false, list: false, preview: false, pop: null, ctx: null });
       return;
     }
-    update({ zen: false, zenRestore: null, ...(s.zenRestore ?? {}) });
+    // The mode's own hint goes with it; any other message stays to be read.
+    const isZenHint = s.toast === ZEN_TOAST;
+    if (isZenHint && toastTimer) clearTimeout(toastTimer);
+    if (isZenHint) toastTimer = null;
+    update({ zen: false, zenRestore: null, ...(isZenHint ? { toast: '' } : {}), ...(s.zenRestore ?? {}) });
   },
 }));

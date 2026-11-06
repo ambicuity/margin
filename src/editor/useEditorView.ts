@@ -1,6 +1,6 @@
 /** Owns one `EditorView` per mount, with per-document state cache and prop-driven reconfiguration. */
 import { Annotation, Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { EditorView, placeholder } from '@codemirror/view';
 import { useEffect, useRef, type RefObject } from 'react';
 import { focusMode, type FocusModeSetting } from './extensions/focusMode';
 import { markdownHighlight } from './extensions/markdownHighlight';
@@ -97,12 +97,16 @@ interface Refs {
   spell: Compartment;
 }
 
+/** Shown only while a document has no text (docs/design/audit.md E-01). */
+const EMPTY_DOC_PLACEHOLDER = 'Start writing…';
+
 function buildExtensions(refs: Refs): Extension[] {
   const p = () => refs.props.current as EditorViewProps;
   return [
     refs.theme.of(marginTheme({ font: p().font, fontSize: p().fontSize, lineChars: p().lineChars })),
     refs.spell.of(spellAttributes(p().spell)),
     markdownSetup({ smartQuotes: () => p().smartQuotes }),
+    placeholder(EMPTY_DOC_PLACEHOLDER),
     markdownHighlight(),
     focusMode(() => p().focus),
     typewriter(() => p().typewriter),

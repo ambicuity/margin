@@ -19,7 +19,7 @@ body {
   background: var(--wall);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   user-select: none;
@@ -54,4 +54,63 @@ a {
 svg {
   display: block;
   flex: none;
+}
+
+/* ── Motion (docs/design/foundations.md#motion) ──────────────────────────
+   Entrance patterns. Exits are instant or fade; only opacity and transform
+   are animated. */
+@keyframes m-pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes m-sheet-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes m-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.popover,
+.ctx-menu,
+.where-picker {
+  animation: m-pop-in var(--dur-base) var(--ease-out);
+}
+
+.prefs,
+.history,
+.palette,
+.search-pop {
+  animation: m-sheet-in var(--dur-slow) var(--ease-out);
+}
+
+.prefs-backdrop,
+.history-backdrop,
+.palette-backdrop {
+  animation: m-fade-in var(--dur-base) var(--ease-out);
+}
+
+/* Reduce Motion: nothing moves. The entrance keyframes become plain fades, and
+   transitions keep only non-movement properties, so transforms snap. Elements
+   that had no animation are not given one. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes m-pop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes m-sheet-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, color, background-color, border-color, box-shadow, filter !important;
+    scroll-behavior: auto !important;
+  }
 }

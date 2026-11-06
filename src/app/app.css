@@ -11,7 +11,7 @@
 }
 .app-status-detail {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-footnote);
   max-width: 480px;
   text-align: center;
 }

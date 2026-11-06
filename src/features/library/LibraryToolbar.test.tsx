@@ -76,4 +76,13 @@ describe('LibraryToolbar', () => {
     await vi.waitFor(() => expect(useLibrary.getState().trash).toHaveLength(0));
     expect(screen.queryByRole('button', { name: 'Empty Trash' })).not.toBeInTheDocument();
   });
+
+  test('hides the sort pill in Trash and Recents, whose order is fixed', () => {
+    render(<LibraryToolbar />);
+    expect(screen.getByRole('button', { name: /^Sort by/ })).toBeInTheDocument();
+    for (const cwd of ['trash', 'recents']) {
+      act(() => useLibrary.getState().setCwd(cwd));
+      expect(screen.queryByRole('button', { name: /^Sort by/ })).toBeNull();
+    }
+  });
 });

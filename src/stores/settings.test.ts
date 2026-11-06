@@ -30,7 +30,7 @@ describe('useSettings', () => {
 
   it('has the prototype defaults', () => {
     const s = useSettings.getState();
-    expect(s.appearance).toBe('dark');
+    expect(s.appearance).toBe('system');
     expect(s.editorFont).toBe('IBM Plex Mono');
     expect(s.fontSize).toBe(17);
     expect(s.lineChars).toBe(66);
@@ -86,7 +86,7 @@ describe('useSettings', () => {
     const s = useSettings.getState();
     expect(s.fontSize).toBe(21);
     expect(s.lineChars).toBe(56);
-    expect(s.appearance).toBe('dark');
+    expect(s.appearance).toBe('system');
     expect('bogus' in s).toBe(false);
   });
 });

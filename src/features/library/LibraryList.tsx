@@ -1,14 +1,15 @@
 // The library pane: toolbar, the keyboard-driven list of folders, files or
 // trash entries for the current cwd, the Filter field and the bulk bar.
 
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Node, TrashEntry } from '../../lib/backend/types';
 import { excerpt } from '../../lib/text/words';
 import { useEditor } from '../../stores/editor';
 import { filesIn, foldersIn, pathOf, useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
-import { FilterIcon } from '../shared/icons';
+import { EmptyState } from '../shared/EmptyState';
+import { FilterIcon, FolderIcon, TrashIcon } from '../shared/icons';
 import { BulkBar } from './BulkBar';
 import { FileRow } from './FileRow';
 import { FolderRow } from './FolderRow';
@@ -23,10 +24,38 @@ import './library.css';
 
 const rowDomId = (index: number): string => `lib-row-${index}`;
 
-export function emptyMessage(cwd: string, filter: string): string {
-  if (cwd === 'trash' && !filter.trim()) return 'Trash is empty';
-  if (filter.trim()) return `No results for “${filter}”`;
-  return cwd.startsWith('tag:') ? 'No files with this tag' : 'This folder is empty';
+type EmptyKind = 'trash' | 'filter' | 'tag' | 'folder';
+
+export interface EmptyCopy {
+  kind: EmptyKind;
+  title: string;
+  detail: string;
+}
+
+/** What an empty list says: what the place is for, and how to fill it. */
+export function emptyCopy(cwd: string, filter: string): EmptyCopy {
+  if (filter.trim()) {
+    return { kind: 'filter', title: `No results for “${filter}”`, detail: 'Check the spelling, or try fewer words.' };
+  }
+  if (cwd === 'trash') {
+    return { kind: 'trash', title: 'Trash is empty', detail: 'Deleted documents stay here until you empty the Trash.' };
+  }
+  if (cwd.startsWith('tag:')) {
+    return { kind: 'tag', title: 'No files with this tag', detail: 'Write the tag anywhere in a document to list it here.' };
+  }
+  return { kind: 'folder', title: 'This folder is empty', detail: 'Press ⌘N to start a document here.' };
+}
+
+const EMPTY_ICONS: Record<EmptyKind, ReactNode> = {
+  trash: <TrashIcon width={28} height={30} />,
+  filter: <FilterIcon width={28} height={28} />,
+  tag: <span className="empty-state__hash">#</span>,
+  folder: <FolderIcon width={30} height={26} />,
+};
+
+function ListEmpty({ cwd, filter }: { cwd: string; filter: string }) {
+  const copy = emptyCopy(cwd, filter);
+  return <EmptyState icon={EMPTY_ICONS[copy.kind]} title={copy.title} detail={copy.detail} />;
 }
 
 function useListData() {
@@ -147,7 +176,7 @@ export function LibraryList() {
         onBlur={(e) => e.target === e.currentTarget && useView.getState().set({ listFocus: false })}
       >
         <ListRows model={model} />
-        {isEmpty && <div className="lib-list__empty">{emptyMessage(cwd, filter)}</div>}
+        {isEmpty && <ListEmpty cwd={cwd} filter={filter} />}
       </div>
       <FilterField />
       <BulkBar />
