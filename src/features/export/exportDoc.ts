@@ -13,6 +13,7 @@ import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { useTextIndex } from '../library/textIndex';
 import { buildRenderOptions } from '../preview/renderOptions';
+import { preparePrintRoot } from './printRoot';
 
 export type ExportKind = 'html' | 'md' | 'docx' | 'pdf';
 
@@ -31,9 +32,14 @@ const flash = (msg: string) => useView.getState().flash(msg);
 const encode = (text: string) => new TextEncoder().encode(text);
 const basename = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
-function htmlPayload(doc: Doc): Payload {
+/** The document as sanitised HTML, with embeds resolved against the library. */
+function renderBody(doc: Doc): string {
   const texts = { ...useTextIndex.getState().texts, ...useEditor.getState().texts };
-  const bodyHtml = renderMarkdown(doc.text, buildRenderOptions(useLibrary.getState().nodes, texts));
+  return renderMarkdown(doc.text, buildRenderOptions(useLibrary.getState().nodes, texts));
+}
+
+function htmlPayload(doc: Doc): Payload {
+  const bodyHtml = renderBody(doc);
   const html = exportHtml({
     title: stripExt(doc.name),
     bodyHtml,
@@ -59,31 +65,15 @@ const nextFrame = () =>
     else setTimeout(resolve, 16);
   });
 
-export const PREVIEW_WAIT_MS = 10_000;
-
-/** Resolves once the preview shows rendered content (it renders in a worker), or after `timeoutMs`. */
-async function previewReady(timeoutMs = PREVIEW_WAIT_MS): Promise<boolean> {
-  const started = Date.now();
-  while (Date.now() - started < timeoutMs) {
-    if (document.querySelector('[data-pv-article]')) return true;
-    await nextFrame();
-  }
-  return false;
-}
-
-/** PDF: show the web preview, wait for it to render, then open the system print panel. */
-async function printPdf(): Promise<void> {
-  useView.getState().set({ preview: true, pkind: 'web' });
-  if (!(await previewReady())) {
-    useView.getState().flash('The preview isn’t ready yet. Try Export PDF again in a moment.');
-    return;
-  }
+/** PDF: render into the print container, then open the system print panel (Save as PDF lives there). */
+async function printPdf(doc: Doc): Promise<void> {
+  preparePrintRoot(renderBody(doc), useSettings.getState().template);
   await nextFrame();
   try {
     await getBackend().print();
   } catch (error) {
     console.error('Could not open the print panel', error);
-    useView.getState().flash('Couldn’t open the print panel');
+    flash('Couldn’t open the print panel');
   }
 }
 
@@ -100,7 +90,7 @@ export async function exportDoc(kind: ExportKind): Promise<void> {
     flash('Open a document to export it');
     return;
   }
-  if (kind === 'pdf') return printPdf();
+  if (kind === 'pdf') return printPdf(doc);
   const payload = await payloadFor(kind, doc);
   const backend = getBackend();
   const path = await backend.pickSavePath(payload.fileName);

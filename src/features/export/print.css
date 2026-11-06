@@ -1,0 +1,15 @@
+/* Only #print-root is printed; see printRoot.ts. */
+#print-root { display: none; }
+
+@media print {
+  @page { size: A4; margin: 18mm 20mm; }
+
+  /* global.css loads later and sets height: 100% + overflow: hidden on the page; print must flow. */
+  html, body { height: auto !important; overflow: visible !important; background: #ffffff !important; }
+
+  #root { display: none !important; }
+
+  #print-root { display: block; }
+
+  #print-root .print-article { color: #222120; max-width: none; margin: 0; padding: 0; }
+}

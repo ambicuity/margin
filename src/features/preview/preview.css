@@ -325,38 +325,4 @@
 .pv-bar__tpl:hover { background: rgba(127,127,127,0.14); }
 
 .pv-bar__menu { min-width: 200px; }
-
-/* PDF export prints the preview article only. */
-@media print {
-  @page { size: A4; margin: 18mm 20mm; }
-
-  html, body, #root { height: auto; overflow: visible; background: #ffffff; }
-
-  body * { visibility: hidden; }
-
-  [data-pv-article],
-  [data-pv-article] * { visibility: visible; }
-
-  [data-pv-article] { color: #222120; }
-
-  .preview__desk {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    overflow: visible;
-    background: none;
-  }
-
-  .preview__desk,
-  .pv-page {
-    padding: 0;
-    margin: 0;
-    box-shadow: none;
-    aspect-ratio: auto;
-    overflow: visible;
-  }
-
-  .pv-page__num,
-  .pv-bar { display: none; }
 }
