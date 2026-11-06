@@ -5,7 +5,8 @@ import {
 import { toggleInline, type InlineKind } from '../../editor/inlineFormat';
 import { makeLink, toggleCodeBlock } from '../../editor/blockFormat';
 import type { Behaviors } from './commandTypes';
-import { prefs, withEditor } from './commandContext';
+import { copyDocument } from '../export/copyDoc';
+import { activeId, prefs, withEditor } from './commandContext';
 import { insertImages } from './importFiles';
 
 const TABLE = '| Column | Column |\n|---|---|\n| Cell | Cell |';
@@ -14,6 +15,8 @@ const inline = (kind: InlineKind) => ({ run: withEditor((v) => v.dispatch(toggle
 const block = (str: string) => ({ run: withEditor((v) => insertBlock(v, str)) });
 
 export const EDIT_COMMANDS: Behaviors = {
+  copyAsHtml: { run: () => copyDocument('html'), disabled: () => activeId() === null },
+  copyAsRichText: { run: () => copyDocument('rich'), disabled: () => activeId() === null },
   toggleSpelling: { run: () => prefs().set({ spell: !prefs().spell }), checked: () => prefs().spell },
   toggleSmartQuotes: {
     run: () => prefs().set({ smartQuotes: !prefs().smartQuotes }),

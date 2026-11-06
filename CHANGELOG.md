@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Copy as HTML** (⌥⌘C) and **Copy as Rich Text** (⌥⇧⌘C): the selection, or the
+  whole document, as HTML source or as formatted text for Mail, Notes or Docs.
 - **Outline** (⌘3): headings by level, the current section highlighted, click
   to jump, drag or ⌥↑/⌥↓ to move a section with its subsections.
 - **Statistics** (⌘4): words, characters, sentences, paragraphs and reading

@@ -7,7 +7,11 @@ import type { RenderInput } from '../../lib/markdown/renderInput';
 import { useTextIndex } from '../library/textIndex';
 
 /** Content blocks (`/file.ext`) resolve against the whole library by file name. */
-export function buildRenderOptions(nodes: Node[], texts: Record<string, string>): RemarkMarginOptions {
+/**
+ * `images`: 'asset' for showing in the app; 'path' for HTML that leaves it
+ * (copy), where the app's internal asset URLs would not load.
+ */
+export function buildRenderOptions(nodes: Node[], texts: Record<string, string>, images: 'asset' | 'path' = 'asset'): RemarkMarginOptions {
   const backend = getBackend();
   const files = nodes.filter((n) => n.kind === 'file').map((n) => ({ id: n.id, name: n.name }));
   const byName = new Map(files.map((f) => [f.name.toLowerCase(), f]));
@@ -17,7 +21,8 @@ export function buildRenderOptions(nodes: Node[], texts: Record<string, string>)
     // Only files inside the library: a shared document can't pull in images from elsewhere on disk.
     imageUrl: (rel) => {
       const hit = byName.get(rel.toLowerCase()) ?? byId.get(rel.replace(/^\/+/, '').toLowerCase());
-      return hit ? backend.assetUrl(hit.id) : null;
+      if (!hit) return null;
+      return images === 'path' ? hit.id : backend.assetUrl(hit.id);
     },
     embed: (name) => {
       const hit = byName.get(name.toLowerCase());

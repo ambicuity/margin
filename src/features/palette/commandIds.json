@@ -160,6 +160,18 @@
       "accelerator": "CmdOrCtrl+Alt+F"
     },
     {
+      "id": "copyAsHtml",
+      "group": "edit",
+      "label": "Copy as HTML",
+      "accelerator": "CmdOrCtrl+Alt+C"
+    },
+    {
+      "id": "copyAsRichText",
+      "group": "edit",
+      "label": "Copy as Rich Text",
+      "accelerator": "CmdOrCtrl+Alt+Shift+C"
+    },
+    {
       "id": "toggleSpelling",
       "group": "edit",
       "label": "Check Spelling"
