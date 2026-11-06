@@ -139,3 +139,16 @@ test('library menus open just below their button and nothing shows through them'
   }, [box.x + box.width / 2, box.y + box.height / 2]);
   expect(topIsMenu).toBe(true);
 });
+
+test('the Commands hint fades while typing and returns when the pointer moves', async ({ page }) => {
+  const hint = page.getByRole('button', { name: '⇧⌘P Commands' });
+  await page.mouse.move(400, 400);
+  await expect(hint).toHaveCSS('opacity', '1');
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('End');
+  await page.keyboard.type('x');
+  await expect(hint).toHaveCSS('opacity', '0');
+  await page.mouse.move(420, 430);
+  await expect(hint).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Backspace');
+});

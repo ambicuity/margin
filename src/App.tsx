@@ -12,6 +12,7 @@ import { useView } from './stores/view';
 import { useBoot } from './app/useBoot';
 import { alignmentHaptic } from './app/haptics';
 import { useDisplayOptions } from './app/useDisplayOptions';
+import { useTypingQuiet } from './app/useTypingQuiet';
 import { useLibraryRequests, useSettingsSync } from './features/settings/windowBridge';
 import { useTheme } from './app/useTheme';
 import { usePanelWidths } from './app/usePanelWidths';
@@ -26,6 +27,7 @@ export function App() {
   useTheme();
   useDisplayOptions();
   useSettingsSync();
+  useTypingQuiet();
   useLibraryRequests();
   useQuitGuard();
   useWindowFileDrop();

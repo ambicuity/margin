@@ -43,7 +43,7 @@ export function StatusBar() {
   return (
     <div className="status-bar" style={{ height: STATUS_HEIGHT }}>
       <span className="status-bar__left">
-        <button type="button" className="status-bar__btn" onClick={() => openPop('palette')}>⇧⌘P Commands</button>
+        <button type="button" className="status-bar__btn status-bar__hint" onClick={() => openPop('palette')}>⇧⌘P Commands</button>
         <span className="status-bar__modes">{modes}</span>
       </span>
       {id !== null && (

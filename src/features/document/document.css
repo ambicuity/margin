@@ -467,6 +467,16 @@
   color: var(--ink);
 }
 
+/* Recede while writing: the Commands hint fades once you type and returns when
+   the pointer moves (src/app/useTypingQuiet.ts). Keyboard focus keeps it shown. */
+.status-bar__hint {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+:root[data-typing] .status-bar__hint:not(:focus-visible) {
+  opacity: 0;
+}
+
 .status-bar__modes {
   overflow: hidden;
   text-overflow: ellipsis;
