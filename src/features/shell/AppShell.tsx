@@ -13,12 +13,17 @@ export interface AppShellProps {
   zen?: boolean;
   onResizeSide(w: number): void;
   onResizeList(w: number): void;
+  /** A divider drag has just settled into a panel's default width. */
+  onDetent?(): void;
 }
 
-export const SIDEBAR_MIN_WIDTH = 180;
-export const SIDEBAR_MAX_WIDTH = 340;
-export const LIST_MIN_WIDTH = 240;
-export const LIST_MAX_WIDTH = 480;
+import {
+  LIST_DEFAULT_WIDTH, LIST_MAX_WIDTH, LIST_MIN_WIDTH, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
+} from './panelWidths';
+
+export { LIST_MAX_WIDTH, LIST_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './panelWidths';
+/** How close (px) a drag must come to the default width to settle on it. */
+const DETENT_RANGE = 6;
 
 type Panel = 'side' | 'list';
 
@@ -28,14 +33,22 @@ interface DragState {
   startW: number;
 }
 
-const LIMITS: Record<Panel, { min: number; max: number }> = {
-  side: { min: SIDEBAR_MIN_WIDTH, max: SIDEBAR_MAX_WIDTH },
-  list: { min: LIST_MIN_WIDTH, max: LIST_MAX_WIDTH },
+const LIMITS: Record<Panel, { min: number; max: number; rest: number }> = {
+  side: { min: SIDEBAR_MIN_WIDTH, max: SIDEBAR_MAX_WIDTH, rest: SIDEBAR_DEFAULT_WIDTH },
+  list: { min: LIST_MIN_WIDTH, max: LIST_MAX_WIDTH, rest: LIST_DEFAULT_WIDTH },
 };
 
 export function clampPanelWidth(panel: Panel, width: number): number {
   const { min, max } = LIMITS[panel];
   return Math.max(min, Math.min(max, width));
+}
+
+/** Clamps a dragged width and lets it settle on the panel's default width. */
+export function settlePanelWidth(panel: Panel, width: number): { width: number; isDetent: boolean } {
+  const { rest } = LIMITS[panel];
+  const clamped = clampPanelWidth(panel, width);
+  const isDetent = Math.abs(clamped - rest) <= DETENT_RANGE;
+  return { width: isDetent ? rest : clamped, isDetent };
 }
 
 function usePanelDrag(props: AppShellProps) {
@@ -46,11 +59,14 @@ function usePanelDrag(props: AppShellProps) {
   useEffect(() => {
     if (!drag) return undefined;
     const { panel, startX, startW } = drag;
+    let wasInDetent = settlePanelWidth(panel, startW).isDetent;
 
     const onMove = (ev: globalThis.MouseEvent) => {
-      const next = clampPanelWidth(panel, Math.round(startW + ev.clientX - startX));
-      if (panel === 'side') latest.current.onResizeSide(next);
-      else latest.current.onResizeList(next);
+      const { width, isDetent } = settlePanelWidth(panel, Math.round(startW + ev.clientX - startX));
+      if (isDetent && !wasInDetent) latest.current.onDetent?.();
+      wasInDetent = isDetent;
+      if (panel === 'side') latest.current.onResizeSide(width);
+      else latest.current.onResizeList(width);
     };
     const onUp = () => setDrag(null);
 

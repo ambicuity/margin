@@ -1,6 +1,7 @@
 // Transient UI state: panels, popovers, the context menu and the toast.
 
 import { create } from 'zustand';
+import { LIST_DEFAULT_WIDTH, SIDEBAR_DEFAULT_WIDTH } from '../features/shell/panelWidths';
 
 export type Layout = 'full' | 'split';
 export type PreviewKind = 'web' | 'pdf';
@@ -55,8 +56,8 @@ export const initialViewState: ViewState = {
   pop: null,
   ctx: null,
   toast: '',
-  sideW: 220,
-  listW: 300,
+  sideW: SIDEBAR_DEFAULT_WIDTH,
+  listW: LIST_DEFAULT_WIDTH,
   listFocus: false,
   zen: false,
   zenRestore: null,

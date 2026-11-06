@@ -10,6 +10,8 @@ import { ContextMenu } from './features/menus/ContextMenu';
 import { Toast } from './features/toast/Toast';
 import { useView } from './stores/view';
 import { useBoot } from './app/useBoot';
+import { alignmentHaptic } from './app/haptics';
+import { useDisplayOptions } from './app/useDisplayOptions';
 import { useTheme } from './app/useTheme';
 import { usePanelWidths } from './app/usePanelWidths';
 import { useQuitGuard } from './app/quitGuard';
@@ -21,6 +23,7 @@ import './app/app.css';
 
 export function App() {
   useTheme();
+  useDisplayOptions();
   useQuitGuard();
   useWindowFileDrop();
   const boot = useBoot();
@@ -56,6 +59,7 @@ function Workspace() {
         listOpen={listOpen}
         zen={zen}
         {...widths}
+        onDetent={alignmentHaptic}
       />
       <CommandPalette />
       <SettingsPanel />

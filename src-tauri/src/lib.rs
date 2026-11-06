@@ -1,4 +1,5 @@
 mod commands;
+mod display;
 mod menu;
 mod print;
 
@@ -50,6 +51,9 @@ pub fn run() {
             menu::set_menu_label,
             commands::quit_app,
             print::print_page,
+            display::reduce_transparency,
+            display::haptic_align,
+            display::system_accent,
             commands::read_authors,
             commands::write_authors,
         ])

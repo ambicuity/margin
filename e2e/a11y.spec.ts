@@ -94,3 +94,38 @@ test('Reduce Motion removes movement from sheets', async ({ page, browserName })
   await page.keyboard.press('Meta+,');
   expect(await sheetMoves()).toBe(false);
 });
+
+// Every macOS accent colour (hue, chroma as Margin caps it), applied the way
+// src/app/systemAccent.ts does. Contrast must hold for all of them.
+const SYSTEM_ACCENTS: [string, number, number][] = [
+  ['red', 25, 0.16], ['orange', 55, 0.16], ['yellow', 95, 0.16], ['green', 145, 0.16],
+  ['blue', 255, 0.16], ['purple', 305, 0.16], ['pink', 350, 0.16], ['graphite', 260, 0.005],
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`a11y: every system accent keeps contrast (${scheme})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'axe runs once, in Chromium');
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/');
+    await expect(page.locator('.cm-content')).toBeVisible();
+    const failures: string[] = [];
+    for (const [name, h, c] of SYSTEM_ACCENTS) {
+      await page.evaluate(([hue, chroma]) => {
+        const root = document.documentElement;
+        root.style.setProperty('--sys-accent-h', String(hue));
+        root.style.setProperty('--sys-accent-c', String(chroma));
+        root.dataset.systemAccent = 'true';
+      }, [h, c] as const);
+      for (const [screen, open] of [['main', async () => {}], ['palette', async () => {
+        await page.keyboard.press('Meta+Shift+p');
+        await expect(page.getByRole('combobox')).toBeVisible();
+      }]] as const) {
+        await open();
+        const violations = await audit(page, `${name} ${screen} ${scheme}`);
+        if (violations.some((v) => v.impact === 'critical' || v.impact === 'serious')) failures.push(`${name} ${screen}`);
+        if (screen === 'palette') await page.keyboard.press('Escape');
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+}

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { AppShell, type AppShellProps } from './AppShell';
+import { AppShell, settlePanelWidth, type AppShellProps } from './AppShell';
 
 function renderShell(overrides: Partial<AppShellProps> = {}) {
   const props: AppShellProps = {
@@ -122,5 +122,28 @@ describe('AppShell', () => {
     expect(leftmost({})).toBe('sidebar');
     expect(leftmost({ sidebarOpen: false })).toBe('list');
     expect(leftmost({ sidebarOpen: false, listOpen: false })).toBe('main');
+  });
+
+  test('the default width is a gentle detent', () => {
+    expect(settlePanelWidth('side', 224)).toEqual({ width: 220, isDetent: true });
+    expect(settlePanelWidth('side', 230)).toEqual({ width: 230, isDetent: false });
+    expect(settlePanelWidth('list', 297)).toEqual({ width: 300, isDetent: true });
+    expect(settlePanelWidth('side', 9999)).toEqual({ width: 340, isDetent: false });
+  });
+
+  test('dragging into the detent reports it once, not on every move inside it', () => {
+    const onDetent = vi.fn();
+    renderShell({ sideW: 260, onDetent });
+    const [sideDivider] = screen.getAllByRole('separator');
+    fireEvent.mouseDown(sideDivider!, { clientX: 260 });
+    fireEvent.mouseMove(window, { clientX: 240 });
+    expect(onDetent).not.toHaveBeenCalled();
+    fireEvent.mouseMove(window, { clientX: 223 });
+    fireEvent.mouseMove(window, { clientX: 219 });
+    expect(onDetent).toHaveBeenCalledTimes(1);
+    fireEvent.mouseMove(window, { clientX: 240 });
+    fireEvent.mouseMove(window, { clientX: 221 });
+    expect(onDetent).toHaveBeenCalledTimes(2);
+    fireEvent.mouseUp(window);
   });
 });

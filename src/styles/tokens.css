@@ -207,26 +207,42 @@
   }
 }
 
-/* Reduce Transparency: no blur, opaque surfaces. WebKit may not support this
-   query yet; native detection is planned (docs/design/plan.md, phase 4). */
-@media (prefers-reduced-transparency: reduce) {
-  :root,
-  :root[data-theme] {
-    --material-chrome: none;
-    --material-popover: none;
-    --material-control: none;
-  }
-  :root,
-  :root[data-theme="dark"] {
-    --panel: #2a2b2f;
-    --pop-glass: #2b2c30;
-    --bar: #1a1b1e;
-    --glass: #34353a;
-  }
-  :root[data-theme="light"] {
-    --panel: #f4f3ef;
-    --pop-glass: #fbfbf9;
-    --bar: #f6f5f1;
-    --glass: #ffffff;
-  }
+/* Reduce Transparency: no blur, opaque surfaces. Keyed off an attribute set by
+   src/app/useDisplayOptions.ts, which reads the macOS setting natively (WebKit
+   may not support the media query) and falls back to the query in a browser. */
+:root[data-reduce-transparency] {
+  --material-chrome: none;
+  --material-popover: none;
+  --material-control: none;
+}
+
+:root[data-reduce-transparency][data-theme="dark"] {
+  --panel: #2a2b2f;
+  --pop-glass: #2b2c30;
+  --bar: #1a1b1e;
+  --glass: #34353a;
+}
+
+:root[data-reduce-transparency][data-theme="light"] {
+  --panel: #f4f3ef;
+  --pop-glass: #fbfbf9;
+  --bar: #f6f5f1;
+  --glass: #ffffff;
+}
+
+/* System accent (src/app/systemAccent.ts): when the Mac has a chosen accent
+   colour rather than Multicolor, its hue and chroma replace Margin's amber.
+   Lightness stays Margin's per role, so contrast holds for any hue. */
+:root[data-system-accent][data-theme="dark"] {
+  --accent: oklch(0.74 var(--sys-accent-c) var(--sys-accent-h));
+  --accent-ink: var(--accent);
+  --accent-tint: oklch(0.74 var(--sys-accent-c) var(--sys-accent-h) / 0.2);
+  --drop: oklch(0.72 var(--sys-accent-c) var(--sys-accent-h) / 0.22);
+}
+
+:root[data-system-accent][data-theme="light"] {
+  --accent: oklch(0.64 var(--sys-accent-c) var(--sys-accent-h));
+  --accent-ink: oklch(0.5 var(--sys-accent-c) var(--sys-accent-h));
+  --accent-tint: oklch(0.64 var(--sys-accent-c) var(--sys-accent-h) / 0.16);
+  --drop: oklch(0.66 var(--sys-accent-c) var(--sys-accent-h) / 0.18);
 }

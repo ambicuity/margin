@@ -62,7 +62,7 @@ describe('design tokens', () => {
   it('tokens.css honours Increase Contrast and Reduce Transparency', () => {
     const tokens = readFileSync(resolve(SRC, 'styles/tokens.css'), 'utf8');
     expect(tokens).toMatch(/@media \(prefers-contrast: more\)/);
-    expect(tokens).toMatch(/@media \(prefers-reduced-transparency: reduce\)/);
+    expect(tokens).toMatch(/:root\[data-reduce-transparency\]/);
   });
 
   it('global.css applies Reduce Motion once for the whole app', () => {

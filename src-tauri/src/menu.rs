@@ -76,6 +76,25 @@ const SEPARATOR_AFTER: &[&str] = &[
     "previousTab",
 ];
 
+/// Options shown one level in, under the switch they belong to (Focus menu).
+const INDENTED_IDS: &[&str] = &[
+    "focusSentence",
+    "focusParagraph",
+    "syntaxAdj",
+    "syntaxNoun",
+    "syntaxAdv",
+    "syntaxVerb",
+    "syntaxConj",
+    "styleFillers",
+    "styleCliches",
+    "styleRedundancies",
+    "styleCustom",
+    "hideHuman",
+    "hideAi",
+    "hideReference",
+];
+const FOCUS_GROUP: &str = "focus";
+
 type Item = MenuItemKind<Wry>;
 
 #[derive(Deserialize)]
@@ -128,6 +147,8 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 /// Sets the menu on the app and forwards custom item activations as `menu:<id>` events.
 pub fn attach(app: &App) -> tauri::Result<()> {
     app.set_menu(build_menu(app.handle())?)?;
+    #[cfg(target_os = "macos")]
+    indent_focus_options();
     let known: HashSet<String> = menu_ids().into_iter().chain([QUIT_ID.to_string()]).collect();
     app.on_menu_event(move |handle, event| {
         let id = event.id().as_ref();
@@ -180,19 +201,63 @@ fn build_group(app: &AppHandle, group: &Group, all: &[Command]) -> tauri::Result
     submenu(app, &group.label, &items)
 }
 
-fn group_items(app: &AppHandle, cmds: &[&Command]) -> tauri::Result<Vec<Item>> {
-    let nested = cmds
-        .iter()
-        .map(|cmd| {
-            let item = command_item(app, cmd)?;
-            if SEPARATOR_AFTER.contains(&cmd.id.as_str()) {
-                Ok(vec![item, separator(app)?])
-            } else {
-                Ok(vec![item])
-            }
+/// The order of a group's own items: `Some(command)` or `None` for a separator.
+/// Both the builder and `indent_focus_options` read it, so positions agree.
+fn group_layout<'a>(cmds: &[&'a Command]) -> Vec<Option<&'a Command>> {
+    cmds.iter()
+        .flat_map(|cmd| {
+            let sep = SEPARATOR_AFTER.contains(&cmd.id.as_str()).then_some(None);
+            std::iter::once(Some(*cmd)).chain(sep)
         })
-        .collect::<tauri::Result<Vec<Vec<Item>>>>()?;
-    Ok(nested.concat())
+        .collect()
+}
+
+fn group_items(app: &AppHandle, cmds: &[&Command]) -> tauri::Result<Vec<Item>> {
+    group_layout(cmds)
+        .into_iter()
+        .map(|entry| match entry {
+            Some(cmd) => command_item(app, cmd),
+            None => separator(app),
+        })
+        .collect()
+}
+
+/// Positions, within a group's submenu, of the items drawn one level in.
+fn indented_positions(cmds: &[&Command]) -> Vec<usize> {
+    group_layout(cmds)
+        .iter()
+        .enumerate()
+        .filter_map(|(i, entry)| entry.filter(|c| INDENTED_IDS.contains(&c.id.as_str())).map(|_| i))
+        .collect()
+}
+
+/// Indents the Focus menu's options under their switches. Tauri menus have no
+/// indentation, so this sets `NSMenuItem.indentationLevel` on the installed
+/// menu. Must run on the main thread, after `set_menu`.
+#[cfg(target_os = "macos")]
+fn indent_focus_options() {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::NSApplication;
+    use objc2_foundation::NSString;
+
+    let Some(mtm) = MainThreadMarker::new() else {
+        log::warn!("Focus menu indentation skipped: not on the main thread");
+        return;
+    };
+    let reg = registry();
+    let Some(group) = reg.groups.iter().find(|g| g.id == FOCUS_GROUP) else { return };
+    let cmds: Vec<&Command> = reg.commands.iter().filter(|c| c.group == FOCUS_GROUP).collect();
+    let Some(bar) = NSApplication::sharedApplication(mtm).mainMenu() else { return };
+    let Some(focus) = bar.itemWithTitle(&NSString::from_str(&group.label)).and_then(|item| item.submenu()) else {
+        log::warn!("Focus menu indentation skipped: menu not found");
+        return;
+    };
+    for i in indented_positions(&cmds) {
+        match isize::try_from(i).ok().filter(|&i| i < focus.numberOfItems()) {
+            Some(index) => focus.itemAtIndex(index).iter().for_each(|item| item.setIndentationLevel(1)),
+            None => log::warn!("Focus menu indentation: no item at {i}"),
+        }
+    }
 }
 
 fn command_item(app: &AppHandle, cmd: &Command) -> tauri::Result<Item> {
@@ -302,6 +367,22 @@ mod tests {
                 ids.iter().any(|known| known == id),
                 "unknown id '{id}' in layout table"
             );
+        }
+    }
+
+    #[test]
+    fn focus_options_are_indented_and_switches_are_not() {
+        let reg = registry();
+        let cmds: Vec<&Command> = reg.commands.iter().filter(|c| c.group == FOCUS_GROUP).collect();
+        let layout = group_layout(&cmds);
+        let indented: Vec<&str> = indented_positions(&cmds)
+            .into_iter()
+            .map(|i| layout[i].expect("an indented position is a command").id.as_str())
+            .collect();
+        assert_eq!(indented.len(), INDENTED_IDS.len(), "every option id exists in the Focus group");
+        assert!(indented.contains(&"focusSentence") && indented.contains(&"hideReference"));
+        for switch in ["focusToggle", "toggleTypewriter", "toggleSyntax", "toggleStyleCheck", "toggleAuthors"] {
+            assert!(!indented.contains(&switch), "{switch} stays at the left edge");
         }
     }
 }
