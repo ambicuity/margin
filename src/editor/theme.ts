@@ -10,7 +10,8 @@ export interface ThemeOptions {
 
 export const LINE_HEIGHT = 1.75;
 export const COLUMN_CHAR_WIDTH = 0.6;
-export const EDITOR_PADDING = 'calc(12vh + 40px) clamp(18px, 6%, 48px) 34vh';
+/** Top: the prototype's 12vh + 40px, less the 56px header that sits above the editor here. */
+export const EDITOR_PADDING = 'calc(12vh - 16px) clamp(18px, 6%, 48px) 34vh';
 export const TYPEWRITER_PADDING = '45vh clamp(18px, 6%, 48px) 55vh';
 
 /** Column width in px: `fontSize * 0.6 * lineChars`, as the prototype computed it. */
@@ -82,6 +83,8 @@ function markRules(): Rules {
     },
     '.cm-wikilink': { color: 'var(--accent-ink)', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer' },
     '.cm-wikilink-bracket': { color: 'var(--faint)' },
+    // `[[name]]` also parses as a Markdown link; keep that styling off the brackets.
+    '.cm-wikilink-bracket *': { color: 'inherit', textDecoration: 'none' },
     '.cm-hashtag': { color: 'var(--accent-ink)' },
     '.cm-author-ai': { color: 'var(--author-ai)' },
     '.cm-author-reference': { color: 'var(--author-ref)' },

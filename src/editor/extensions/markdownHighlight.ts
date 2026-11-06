@@ -3,6 +3,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 import { Decoration, MatchDecorator, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+import { Prec } from '@codemirror/state';
 import { isInCode } from './syntax';
 
 export const markdownHighlightStyle = HighlightStyle.define([
@@ -55,5 +56,6 @@ const linkPlugin = ViewPlugin.fromClass(
 
 /** Syntax highlighting for markdown plus `cm-wikilink*` and `cm-hashtag` marks. */
 export function markdownHighlight(): Extension {
-  return [syntaxHighlighting(markdownHighlightStyle), linkPlugin];
+  // Prec.high: wikilink and hashtag marks wrap the syntax highlighting, so their styles win.
+  return [syntaxHighlighting(markdownHighlightStyle), Prec.high(linkPlugin)];
 }

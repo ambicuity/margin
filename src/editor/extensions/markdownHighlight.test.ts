@@ -32,4 +32,13 @@ describe('markdownHighlight', () => {
 
     expect(textsWithClass(view, cls)).toContain('bold');
   });
+
+  test('wikilink brackets wrap the Markdown link styling, so it can be switched off inside them', () => {
+    const view = makeView({ doc: 'see [[Earth]] now', extensions: ext() });
+    const brackets = Array.from(view.contentDOM.querySelectorAll('.cm-wikilink-bracket'));
+    expect(brackets.length).toBe(2);
+    for (const el of brackets) {
+      expect(el.parentElement?.classList.contains('cm-line')).toBe(true);
+    }
+  });
 });
