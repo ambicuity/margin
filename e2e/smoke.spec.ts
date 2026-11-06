@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
 test('loads offline with the welcome library', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Recents' })).toBeVisible();
   await expect(page.locator('.cm-content')).toContainText('Welcome to Margin');
+  // The app opens ready to type.
+  await expect(page.locator('.cm-content')).toBeFocused();
 });
 
 test('typing updates the word count and the preview renders headings', async ({ page }) => {

@@ -28,3 +28,13 @@ export async function newDocumentAndFocus(): Promise<string> {
   goToWhenReady(id, 0, 0);
   return id;
 }
+
+/** Puts keyboard focus in the editor once it has mounted (e.g. right after launch). */
+export function focusEditorWhenReady(tries = GOTO_RETRIES): void {
+  const handle = getEditorHandle();
+  if (handle?.view) {
+    handle.focus();
+    return;
+  }
+  if (tries > 0) nextFrame(() => focusEditorWhenReady(tries - 1));
+}
