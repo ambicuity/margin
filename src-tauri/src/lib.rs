@@ -1,3 +1,4 @@
+mod ai;
 mod commands;
 mod convert;
 mod display;
@@ -5,6 +6,7 @@ mod menu;
 mod print;
 mod settings_window;
 mod watch;
+mod writing_tools;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -17,6 +19,7 @@ pub fn run() {
         // margin:// links (src/lib/urlScheme.ts); the scheme is declared in tauri.conf.json.
         .plugin(tauri_plugin_deep_link::init())
         .manage(watch::LibraryWatcher::default())
+        .manage(ai::AiState::default())
         .setup(|app| {
             menu::attach(app)?;
             if cfg!(debug_assertions) {
@@ -62,6 +65,12 @@ pub fn run() {
             commands::quit_app,
             print::print_page,
             print::print_paper,
+            ai::ai_set_key,
+            ai::ai_has_key,
+            ai::ai_models,
+            ai::ai_run,
+            ai::ai_cancel,
+            writing_tools::show_writing_tools,
             display::reduce_transparency,
             display::haptic_align,
             display::system_accent,

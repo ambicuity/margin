@@ -45,6 +45,28 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
     await page.getByRole('button', { name: 'Save as Smart Folder' }).click();
     await expect(page.getByRole('dialog', { name: 'Save as Smart Folder' })).toBeVisible();
   }],
+  ['assistant', async (page) => {
+    await page.evaluate(async () => {
+      const { useSettings } = await import('/src/stores/settings.ts');
+      useSettings.getState().set({ aiProvider: 'anthropic', aiModel: 'claude-opus-5-5' });
+    });
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Meta+j');
+    await expect(page.getByRole('dialog', { name: 'Assistant' })).toBeVisible();
+  }],
+  ['assistant off', async (page) => {
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Meta+j');
+    await expect(page.getByRole('button', { name: 'Settings ▸ AI' })).toBeVisible();
+  }],
+  ['settings ai', async (page) => {
+    await page.evaluate(async () => {
+      const { useSettings } = await import('/src/stores/settings.ts');
+      useSettings.getState().set({ aiProvider: 'custom' });
+    });
+    await page.keyboard.press('Meta+,');
+    await expect(page.getByRole('textbox', { name: 'Service address' })).toBeVisible();
+  }],
   ['style pattern error', async (page) => {
     await page.keyboard.press('Meta+,');
     const words = page.getByRole('textbox', { name: /Style check words/ });

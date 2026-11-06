@@ -129,3 +129,19 @@ describe('isDarkAppearance', () => {
     expect(sanitizeSettings({ language: 'ru' } as never)).toEqual({});
   });
 });
+
+describe('AI settings', () => {
+  beforeEach(() => useSettings.setState({ ...DEFAULT_SETTINGS }));
+
+  it('accepts known services, https or local URLs and model names; rejects the rest', () => {
+    const set = useSettings.getState().set;
+    set({ aiProvider: 'anthropic', aiModel: 'claude-opus-5-5', aiBaseUrl: 'https://llm.example.com/v1' });
+    expect(useSettings.getState()).toMatchObject({ aiProvider: 'anthropic', aiModel: 'claude-opus-5-5', aiBaseUrl: 'https://llm.example.com/v1' });
+    set({ aiBaseUrl: 'http://localhost:11434/v1' });
+    expect(useSettings.getState().aiBaseUrl).toBe('http://localhost:11434/v1');
+    set({ aiProvider: 'skynet' as never, aiBaseUrl: 'http://evil.example/v1', aiModel: 'two words' });
+    expect(useSettings.getState()).toMatchObject({ aiProvider: 'anthropic', aiBaseUrl: 'http://localhost:11434/v1', aiModel: 'claude-opus-5-5' });
+    set({ aiBaseUrl: 'https://user@evil.example' });
+    expect(useSettings.getState().aiBaseUrl).toBe('http://localhost:11434/v1');
+  });
+});

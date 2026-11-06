@@ -1,0 +1,71 @@
+// One assistant run at a time: sends the request, collects the streamed
+// answer, and cancels it when a new run starts or the panel closes.
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { aiTransport, type AiConfig, type AiRun } from '../../lib/ai/client';
+import { buildRequest, type AssistantAction } from '../../lib/ai/prompts';
+
+export type RunStatus = 'idle' | 'running' | 'done' | 'error';
+
+export interface RunState {
+  status: RunStatus;
+  answer: string;
+  /** Shown instead of (or under) the answer. */
+  note: string;
+}
+
+const IDLE: RunState = { status: 'idle', answer: '', note: '' };
+
+export function useAssistantRun() {
+  const [state, setState] = useState<RunState>(IDLE);
+  const current = useRef<AiRun | null>(null);
+
+  /** Cancels the run in flight, if any, without waiting for the service. */
+  const cancelRun = useCallback((): boolean => {
+    const run = current.current;
+    if (!run) return false;
+    current.current = null;
+    run.cancel();
+    return true;
+  }, []);
+
+  const stop = useCallback(() => {
+    if (!cancelRun()) return;
+    setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: 'Stopped.' }));
+  }, [cancelRun]);
+
+  useEffect(() => () => void cancelRun(), [cancelRun]);
+
+  const start = useCallback((config: AiConfig, action: AssistantAction, text: string) => {
+    cancelRun();
+    setState({ status: 'running', answer: '', note: '' });
+    const { system, prompt } = buildRequest(action, text);
+    const run = aiTransport().run(config, system, prompt, (event) => {
+      if (current.current !== run) return;
+      if (event.kind === 'text') {
+        setState((s) => ({ ...s, answer: s.answer + event.text }));
+      } else if (event.kind === 'done') {
+        current.current = null;
+        setState((s) => ({
+          status: s.answer || !event.refused ? 'done' : 'error',
+          answer: s.answer,
+          note: event.refused ? 'The model declined this request.' : event.truncated ? 'The answer was cut short.' : '',
+        }));
+      } else if (event.kind === 'cancelled') {
+        current.current = null;
+        setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: 'Stopped.' }));
+      } else {
+        current.current = null;
+        setState((s) => ({ ...s, status: 'error', note: event.message }));
+      }
+    });
+    current.current = run;
+  }, [cancelRun]);
+
+  const reset = useCallback(() => {
+    cancelRun();
+    setState(IDLE);
+  }, [cancelRun]);
+
+  return { state, start, stop, reset };
+}

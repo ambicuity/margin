@@ -172,6 +172,23 @@
       "accelerator": "CmdOrCtrl+Alt+Shift+C"
     },
     {
+      "id": "assistant",
+      "group": "edit",
+      "label": "Assistant…",
+      "accelerator": "CmdOrCtrl+J"
+    },
+    {
+      "id": "writingTools",
+      "group": "edit",
+      "label": "Show Writing Tools"
+    },
+    {
+      "id": "listen",
+      "group": "edit",
+      "label": "Listen",
+      "accelerator": "CmdOrCtrl+Alt+L"
+    },
+    {
       "id": "toggleSpelling",
       "group": "edit",
       "label": "Check Spelling"

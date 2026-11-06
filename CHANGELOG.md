@@ -7,6 +7,12 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Assistant (⌘J)** with your own AI service: Anthropic (Claude), OpenAI, Gemini,
+  OpenRouter, Ollama, LM Studio or any OpenAI-compatible endpoint. Proofread,
+  Shorten, Simplify, Change Tone, Translate, Continue, Summarize or any
+  instruction; answers stream in, are previewed, and are marked as AI when
+  accepted. Keys live in the Keychain. **Listen** (⌥⌘L) reads aloud;
+  **Show Writing Tools** opens Apple's on-device Writing Tools.
 - **Templates Book, Report and Docs** with their own layout, not just a font, in
   the preview, PDF, HTML and Word. **PDF title page, header and page numbers**
   (Settings ▸ PDF), laid out for the Mac's paper size. Word export follows each
@@ -46,6 +52,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Undoing a paste over selected text left a Reference mark on the restored
+  text.
 - Menus opened from controls near the bottom of the window (the preview's
   template picker) ran off the window edge; they now open upwards.
 - Style Check missed words with accents or in other scripts (*café*, *größeres*);

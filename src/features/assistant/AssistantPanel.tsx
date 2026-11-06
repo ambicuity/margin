@@ -1,0 +1,171 @@
+// The assistant (⌘J): actions on the selection, or the whole document, using
+// the writer's own AI service. Without one it offers what runs on this Mac:
+// Apple's Writing Tools and Listen. Answers are previewed before they change
+// anything, and accepted text is marked as written by AI.
+
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { aiTransport } from '../../lib/ai/client';
+import { ACTIONS, TONES, TRANSLATE_TO, type AssistantAction, type Tone } from '../../lib/ai/prompts';
+import { useSettings } from '../../stores/settings';
+import { useView } from '../../stores/view';
+import { getEditorHandle } from '../document/editorRef';
+import { copyText } from '../palette/commandContext';
+import { openSettings } from '../settings/windowBridge';
+import { applyResult, type AssistTarget } from './applyResult';
+import { aiConfigOf, PROVIDER_NAMES } from './assistantConfig';
+import { toggleListen } from './onDevice';
+import { useAssistantRun } from './useAssistantRun';
+import './assistant.css';
+
+const flash = (msg: string): void => useView.getState().flash(msg);
+const wordCount = (text: string): number => (text.match(/\S+/g) ?? []).length;
+
+/** The selection, or the whole document when nothing is selected. */
+function captureTarget(): (AssistTarget & { whole: boolean }) | null {
+  const view = getEditorHandle()?.view;
+  if (!view) return null;
+  const { from, to } = view.state.selection.main;
+  if (from !== to) return { from, to, text: view.state.sliceDoc(from, to), whole: false };
+  return { from: 0, to: view.state.doc.length, text: view.state.doc.toString(), whole: true };
+}
+
+export async function openWritingTools(): Promise<void> {
+  if (!(await aiTransport().writingTools())) {
+    flash('Writing Tools need Apple Intelligence (macOS 15.1 or later, turned on in System Settings)');
+  }
+}
+
+function OnDevice({ close }: { close(): void }) {
+  return (
+    <div className="assistant__section">
+      <p className="assistant__hint">
+        On this Mac: Apple’s Writing Tools proofread and rewrite the selection, and Listen reads it aloud.
+      </p>
+      <div className="assistant__actions">
+        <button type="button" className="assistant__chip" onClick={() => { close(); void openWritingTools(); }}>Writing Tools</button>
+        <button type="button" className="assistant__chip" onClick={() => { close(); toggleListen(); }}>Listen</button>
+      </div>
+    </div>
+  );
+}
+
+function Actions({ run, disabled }: { run(action: AssistantAction): void; disabled: boolean }) {
+  const simple = ACTIONS.filter((a) => a.id !== 'tone' && a.id !== 'translate' && a.id !== 'ask');
+  return (
+    <div className="assistant__actions" role="group" aria-label="Actions">
+      {simple.map((a) => (
+        <button key={a.id} type="button" className="assistant__chip" disabled={disabled}
+          onClick={() => run({ id: a.id as 'proofread' })}>{a.label}</button>
+      ))}
+      <select className="assistant__chip assistant__select" aria-label="Change Tone" value="" disabled={disabled}
+        onChange={(e) => run({ id: 'tone', tone: e.target.value as Tone })}>
+        <option value="" disabled>Change Tone…</option>
+        {TONES.map((t) => <option key={t} value={t}>{t[0]!.toUpperCase() + t.slice(1)}</option>)}
+      </select>
+      <select className="assistant__chip assistant__select" aria-label="Translate" value="" disabled={disabled}
+        onChange={(e) => run({ id: 'translate', language: e.target.value })}>
+        <option value="" disabled>Translate…</option>
+        {TRANSLATE_TO.map((l) => <option key={l} value={l}>{l}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export function AssistantPanel() {
+  const open = useView((s) => s.pop === 'assistant');
+  const closePop = useView((s) => s.closePop);
+  const settings = useSettings();
+  const config = aiConfigOf(settings);
+  const { state, start, stop, reset } = useAssistantRun();
+  const [target, setTarget] = useState<ReturnType<typeof captureTarget>>(null);
+  const [lastAction, setLastAction] = useState<AssistantAction | null>(null);
+  const [question, setQuestion] = useState('');
+  const askRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) {
+      reset();
+      return;
+    }
+    setTarget(captureTarget());
+    setQuestion('');
+    setLastAction(null);
+    requestAnimationFrame(() => askRef.current?.focus());
+  }, [open, reset]);
+
+  if (!open) return null;
+  const close = (): void => {
+    stop();
+    closePop();
+    getEditorHandle()?.focus();
+  };
+  const run = (action: AssistantAction): void => {
+    if (!config || !target) return;
+    setLastAction(action);
+    start(config, action, target.text);
+  };
+  const mode = ACTIONS.find((a) => a.id === lastAction?.id)?.result ?? 'replace';
+  const accept = (how: 'replace' | 'insert'): void => {
+    const view = getEditorHandle()?.view;
+    if (!view || !target) return;
+    if (!applyResult(view, target, state.answer, how)) {
+      flash('The text changed while the assistant worked. Copy the answer instead.');
+      return;
+    }
+    close();
+  };
+  const onAskKey = (e: KeyboardEvent<HTMLInputElement>): void => {
+    if (e.key !== 'Enter' || !question.trim()) return;
+    e.preventDefault();
+    run({ id: 'ask', instruction: question });
+  };
+  const running = state.status === 'running';
+  const scope = target ? `${target.whole ? 'The whole document' : 'The selection'} · ${wordCount(target.text)} words` : 'No document is open';
+
+  return (
+    <div className="palette-backdrop" onMouseDown={close}>
+      <div className="assistant" role="dialog" aria-label="Assistant" onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
+        <header className="assistant__head">
+          <span className="assistant__title">Assistant</span>
+          <span className="assistant__scope">{scope}</span>
+        </header>
+        {config && target ? (
+          <>
+            <input ref={askRef} className="assistant__ask" aria-label="Ask about this text" value={question} spellCheck={false}
+              placeholder="Ask for anything: “make it rhyme”, “add a title”…" onChange={(e) => setQuestion(e.target.value)} onKeyDown={onAskKey} />
+            <Actions run={run} disabled={running} />
+            {state.status !== 'idle' && (
+              <section className="assistant__answer" aria-label="Answer">
+                <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? 'Writing…' : '')}</div>
+                {state.note && <p className={state.status === 'error' ? 'assistant__note assistant__note--error' : 'assistant__note'} role="status">{state.note}</p>}
+                <div className="assistant__actions">
+                  {running && <button type="button" className="assistant__chip" onClick={stop}>Stop</button>}
+                  {state.status === 'done' && state.answer && (
+                    <>
+                      <button type="button" className="assistant__chip assistant__chip--default" onClick={() => accept(mode)}>
+                        {mode === 'replace' ? 'Replace' : 'Insert'}
+                      </button>
+                      {mode === 'replace' && <button type="button" className="assistant__chip" onClick={() => accept('insert')}>Insert After</button>}
+                      <button type="button" className="assistant__chip" onClick={() => void copyText(state.answer, 'Copied the answer')}>Copy</button>
+                    </>
+                  )}
+                  {!running && lastAction && <button type="button" className="assistant__chip" onClick={() => run(lastAction)}>Try Again</button>}
+                </div>
+              </section>
+            )}
+            <p className="assistant__fine">{PROVIDER_NAMES[config.provider]} · {config.model || 'no model chosen'} · your text is sent to this service</p>
+          </>
+        ) : (
+          target && (
+            <p className="assistant__hint">
+              To use Claude, ChatGPT, Gemini or a model running on this Mac, add it in{' '}
+              <button type="button" className="assistant__link" onClick={() => { close(); openSettings(); }}>Settings ▸ AI</button>.
+            </p>
+          )
+        )}
+        <OnDevice close={close} />
+      </div>
+    </div>
+  );
+}

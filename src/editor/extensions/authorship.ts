@@ -61,7 +61,9 @@ function mark(set: DecorationSet, from: number, to: number, author: Author, leng
   return toSet(normalizeSpans([...kept, ...added], length));
 }
 
+/** Who wrote inserted text: pasted or dropped is Reference, the assistant's (`input.ai`) is AI, typed is Human. */
 function authorOfInsert(tr: Transaction): Author {
+  if (tr.isUserEvent('input.ai')) return 'ai';
   return tr.isUserEvent('input.paste') || tr.isUserEvent('input.drop') ? 'reference' : 'human';
 }
 
@@ -109,8 +111,9 @@ const authorshipHistory = invertedEffects.of((tr) => {
   if (!before) return [];
   const out: StateEffect<AuthorsInRange>[] = [];
   tr.changes.iterChangedRanges((fromA, toA) => {
-    const spans = toA > fromA ? spansWithin(before, fromA, toA) : [];
-    if (spans.length > 0) out.push(restoreAuthors.of({ from: fromA, to: toA, spans }));
+    // Recorded even when the range had no marks: undo must clear the mark that
+    // mapping would otherwise carry onto the restored text (paste over a selection).
+    if (toA > fromA) out.push(restoreAuthors.of({ from: fromA, to: toA, spans: spansWithin(before, fromA, toA) }));
   });
   for (const effect of tr.effects) {
     if (effect.is(markAuthor) || effect.is(restoreAuthors)) {

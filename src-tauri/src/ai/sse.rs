@@ -1,0 +1,153 @@
+//! Server-sent events from a streaming response, decoded into what Margin
+//! shows: text as it arrives, how the answer ended, or an error.
+
+use serde_json::Value;
+
+use super::providers::Protocol;
+
+/// Splits a byte stream into SSE `data:` payloads (one per event).
+#[derive(Default)]
+pub struct SseBuffer {
+    pending: String,
+}
+
+impl SseBuffer {
+    /// Adds a chunk; returns the data of every event it completed.
+    pub fn push(&mut self, chunk: &str) -> Vec<String> {
+        self.pending.push_str(&chunk.replace("\r\n", "\n"));
+        let mut events = Vec::new();
+        while let Some(end) = self.pending.find("\n\n") {
+            let block: String = self.pending.drain(..end + 2).collect();
+            let data: Vec<&str> = block
+                .lines()
+                .filter_map(|line| line.strip_prefix("data:"))
+                .map(|d| d.strip_prefix(' ').unwrap_or(d))
+                .collect();
+            if !data.is_empty() {
+                events.push(data.join("\n"));
+            }
+        }
+        events
+    }
+}
+
+/// What one event means for the writer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Delta {
+    Text(String),
+    /// The answer ended; `refused` when the model declined.
+    Finished { refused: bool, truncated: bool },
+    Error(String),
+    Nothing,
+}
+
+fn error_message(v: &Value) -> String {
+    v["error"]["message"].as_str().or_else(|| v["message"].as_str()).unwrap_or("The AI service reported an error").to_string()
+}
+
+fn anthropic(v: &Value) -> Delta {
+    match v["type"].as_str() {
+        Some("content_block_delta") if v["delta"]["type"] == "text_delta" => {
+            Delta::Text(v["delta"]["text"].as_str().unwrap_or("").to_string())
+        }
+        Some("message_delta") => match v["delta"]["stop_reason"].as_str() {
+            Some("refusal") => Delta::Finished { refused: true, truncated: false },
+            Some("max_tokens") => Delta::Finished { refused: false, truncated: true },
+            _ => Delta::Nothing,
+        },
+        Some("message_stop") => Delta::Finished { refused: false, truncated: false },
+        Some("error") => Delta::Error(error_message(v)),
+        _ => Delta::Nothing,
+    }
+}
+
+fn openai(v: &Value) -> Delta {
+    if v.get("error").is_some() {
+        return Delta::Error(error_message(v));
+    }
+    let choice = &v["choices"][0];
+    if let Some(text) = choice["delta"]["content"].as_str().filter(|t| !t.is_empty()) {
+        return Delta::Text(text.to_string());
+    }
+    match choice["finish_reason"].as_str() {
+        Some("content_filter") => Delta::Finished { refused: true, truncated: false },
+        Some("length") => Delta::Finished { refused: false, truncated: true },
+        _ => Delta::Nothing,
+    }
+}
+
+/// Decodes one event's data for `protocol`.
+pub fn decode(protocol: Protocol, data: &str) -> Delta {
+    if protocol == Protocol::OpenAi && data.trim() == "[DONE]" {
+        return Delta::Finished { refused: false, truncated: false };
+    }
+    match serde_json::from_str::<Value>(data) {
+        Ok(v) if protocol == Protocol::Anthropic => anthropic(&v),
+        Ok(v) => openai(&v),
+        Err(_) => Delta::Nothing,
+    }
+}
+
+/// A short, safe message for an HTTP error (never echoes request headers or the key).
+pub fn http_error(status: u16, body: &str) -> String {
+    let detail = serde_json::from_str::<Value>(body).ok().map(|v| error_message(&v));
+    let base = match status {
+        401 | 403 => "The API key wasn’t accepted. Check it in Settings ▸ AI.".to_string(),
+        404 => "The service doesn’t know that model. Choose another in Settings ▸ AI.".to_string(),
+        402 | 429 => "The service is rate-limiting this key or it has run out of credit. Try again shortly.".to_string(),
+        500..=599 => "The AI service is busy or unavailable. Try again in a moment.".to_string(),
+        _ => format!("The AI service returned an error ({status})."),
+    };
+    match detail {
+        Some(d) if !d.is_empty() && status != 401 && status != 403 => format!("{base} {}", truncate(&d, 300)),
+        _ => base,
+    }
+}
+
+fn truncate(s: &str, max: usize) -> String {
+    if s.chars().count() <= max { s.to_string() } else { s.chars().take(max).collect::<String>() + "…" }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn events_are_split_across_chunk_boundaries_and_crlf() {
+        let mut buf = SseBuffer::default();
+        assert!(buf.push("event: content_block_delta\r\ndata: {\"a\"").is_empty());
+        assert_eq!(buf.push(":1}\r\n\r\nevent: ping\n\n"), vec!["{\"a\":1}"]);
+        assert_eq!(buf.push("data: x\ndata: y\n\n"), vec!["x\ny"]);
+    }
+
+    #[test]
+    fn anthropic_text_end_refusal_and_errors() {
+        let text = r#"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hi"}}"#;
+        assert_eq!(decode(Protocol::Anthropic, text), Delta::Text("Hi".into()));
+        let thinking = r#"{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"…"}}"#;
+        assert_eq!(decode(Protocol::Anthropic, thinking), Delta::Nothing);
+        let refusal = r#"{"type":"message_delta","delta":{"stop_reason":"refusal"}}"#;
+        assert_eq!(decode(Protocol::Anthropic, refusal), Delta::Finished { refused: true, truncated: false });
+        assert_eq!(decode(Protocol::Anthropic, r#"{"type":"message_stop"}"#), Delta::Finished { refused: false, truncated: false });
+        let err = r#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#;
+        assert_eq!(decode(Protocol::Anthropic, err), Delta::Error("Overloaded".into()));
+    }
+
+    #[test]
+    fn openai_text_done_and_length() {
+        let text = r#"{"choices":[{"delta":{"content":"Yo"},"finish_reason":null}]}"#;
+        assert_eq!(decode(Protocol::OpenAi, text), Delta::Text("Yo".into()));
+        assert_eq!(decode(Protocol::OpenAi, "[DONE]"), Delta::Finished { refused: false, truncated: false });
+        let length = r#"{"choices":[{"delta":{},"finish_reason":"length"}]}"#;
+        assert_eq!(decode(Protocol::OpenAi, length), Delta::Finished { refused: false, truncated: true });
+        assert_eq!(decode(Protocol::OpenAi, "not json"), Delta::Nothing);
+    }
+
+    #[test]
+    fn http_errors_are_friendly_and_never_repeat_auth_details() {
+        assert!(http_error(401, r#"{"error":{"message":"invalid x-api-key sk-123"}}"#).starts_with("The API key wasn’t accepted"));
+        assert!(!http_error(401, r#"{"error":{"message":"invalid x-api-key sk-123"}}"#).contains("sk-123"));
+        assert!(http_error(529, "").contains("busy"));
+        assert!(http_error(400, r#"{"error":{"message":"prompt is too long"}}"#).contains("prompt is too long"));
+    }
+}

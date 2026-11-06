@@ -1,0 +1,104 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { history } from '@codemirror/commands';
+import type { EditorView } from '@codemirror/view';
+import { authorship, authorSpans } from '../../editor/extensions/authorship';
+import { makeView } from '../../editor/testView';
+import { setAiTransportForTests, type AiEvent, type AiTransport } from '../../lib/ai/client';
+import { DEFAULT_SETTINGS, useSettings } from '../../stores/settings';
+import { useView } from '../../stores/view';
+import { setEditorHandle } from '../document/editorRef';
+import { AssistantPanel } from './AssistantPanel';
+
+interface Sent { system: string; prompt: string; model: string }
+
+function fakeTransport(script: AiEvent[]) {
+  const sent: Sent[] = [];
+  const cancel = vi.fn();
+  let emit: (e: AiEvent) => void = () => undefined;
+  const transport: AiTransport = {
+    run: (config, system, prompt, onEvent) => {
+      sent.push({ system, prompt, model: config.model });
+      emit = onEvent;
+      queueMicrotask(() => script.forEach((e) => onEvent(e)));
+      return { done: Promise.resolve(), cancel };
+    },
+    models: async () => [],
+    setKey: async () => undefined,
+    hasKey: async () => true,
+    writingTools: async () => true,
+  };
+  return { transport, sent, cancel, emit: (e: AiEvent) => emit(e) };
+}
+
+describe('AssistantPanel', () => {
+  let view: EditorView;
+  beforeEach(() => {
+    view = makeView({ doc: 'Teh cat sat.', anchor: 0, head: 12, extensions: [history(), authorship(() => [])] });
+    setEditorHandle({ view, focus: () => undefined, getSelection: () => '', placeCaret: () => undefined } as never);
+    useSettings.setState({ ...DEFAULT_SETTINGS, aiProvider: 'anthropic' });
+    useView.setState({ pop: 'assistant' });
+  });
+  afterEach(() => {
+    setAiTransportForTests(null);
+    setEditorHandle(null);
+    useView.setState({ pop: null });
+  });
+
+  test('Proofread streams the answer; Replace puts it in, marked as AI', async () => {
+    const fake = fakeTransport([{ kind: 'text', text: 'The cat ' }, { kind: 'text', text: 'sat.' }, { kind: 'done', refused: false, truncated: false }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    expect(screen.getByText('The selection · 3 words')).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Proofread' })); });
+    expect(fake.sent[0]!.prompt).toContain('<text>\nTeh cat sat.\n</text>');
+    expect(fake.sent[0]!.model).toBe('claude-opus-5-5');
+    expect(screen.getByLabelText('Answer')).toHaveTextContent('The cat sat.');
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(view.state.doc.toString()).toBe('The cat sat.');
+    expect(authorSpans(view.state)).toEqual([{ from: 0, to: 12, author: 'ai' }]);
+    expect(useView.getState().pop).toBeNull();
+  });
+
+  test('Ask sends the writer’s own instruction', async () => {
+    const fake = fakeTransport([{ kind: 'done', refused: false, truncated: false }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    const ask = screen.getByRole('textbox', { name: 'Ask about this text' });
+    fireEvent.change(ask, { target: { value: 'Make it rhyme' } });
+    await act(async () => { fireEvent.keyDown(ask, { key: 'Enter' }); });
+    expect(fake.sent[0]!.prompt).toMatch(/^Make it rhyme/);
+  });
+
+  test('a refusal and an error are shown, and nothing changes', async () => {
+    const fake = fakeTransport([{ kind: 'done', refused: true, truncated: false }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Shorten' })); });
+    expect(screen.getByRole('status')).toHaveTextContent('The model declined this request.');
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
+    act(() => fake.emit({ kind: 'error', message: 'nope' }));
+    expect(view.state.doc.toString()).toBe('Teh cat sat.');
+  });
+
+  test('Stop cancels a running answer; closing cancels too', async () => {
+    const fake = fakeTransport([{ kind: 'text', text: 'Partial' }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Simplify' })); });
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(fake.cancel).toHaveBeenCalledTimes(1);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Simplify' })); });
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Assistant' }), { key: 'Escape' });
+    expect(fake.cancel).toHaveBeenCalledTimes(2);
+    expect(useView.getState().pop).toBeNull();
+  });
+
+  test('without a service: points to Settings ▸ AI and offers what runs on this Mac', () => {
+    useSettings.setState({ aiProvider: 'none' });
+    render(<AssistantPanel />);
+    expect(screen.getByRole('button', { name: 'Settings ▸ AI' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Writing Tools' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Listen' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Proofread' })).toBeNull();
+  });
+});

@@ -5,6 +5,7 @@ import { Segmented } from '../shared/Segmented';
 import { Toggle } from '../shared/Toggle';
 import { SEG_GROUPS, segPatch, segValue, TOGGLES, type SegGroup, type SettingsSection } from './settingsOptions';
 import { customName } from '../../lib/export/customTemplate';
+import { AiSettingsRows } from './AiSettingsRows';
 import { AutomationRow } from './AutomationRow';
 import { StyleWordsRow } from './StyleWordsRow';
 import './settings.css';
@@ -118,6 +119,9 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
       </Section>
       <Section id="library" title="Library">
         <LibraryRows {...library} />
+      </Section>
+      <Section id="ai" title="AI">
+        <AiSettingsRows />
       </Section>
       <Section id="automation" title="Automation">
         <AutomationRow />

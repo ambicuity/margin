@@ -2,7 +2,7 @@
 import type { Settings } from '../../stores/settings';
 
 /** Settings sections, in the order the sheet shows them. */
-export type SettingsSection = 'appearance' | 'writing' | 'pdf' | 'library' | 'automation';
+export type SettingsSection = 'appearance' | 'writing' | 'pdf' | 'library' | 'ai' | 'automation';
 
 export interface SegGroup {
   key: 'appearance' | 'editorFont' | 'lineChars' | 'template' | 'sort' | 'language';

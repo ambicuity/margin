@@ -88,4 +88,16 @@ describe('authorship', () => {
       expect(authorSpans(view.state)).toEqual([{ from: 0, to: 6, author: 'ai' }]);
     });
   });
+
+  test('paste over unmarked text, then undo: the restored text carries no Reference mark', () => {
+    const v = makeView({ doc: 'Hello wrold.', extensions: [history(), authorship(() => [])] });
+    v.dispatch({ changes: { from: 6, to: 11, insert: 'pasted longer text' }, userEvent: 'input.paste' });
+    expect(authorSpans(v.state)).toEqual([{ from: 6, to: 24, author: 'reference' }]);
+    undo(v);
+    expect(v.state.doc.toString()).toBe('Hello wrold.');
+    expect(authorSpans(v.state)).toEqual([]);
+    redo(v);
+    expect(authorSpans(v.state)).toEqual([{ from: 6, to: 24, author: 'reference' }]);
+  });
 });
+

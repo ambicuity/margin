@@ -1,0 +1,291 @@
+//! Bring-your-own-key writing assistant. The page sends the instruction and
+//! text; this side adds the key from the Keychain, calls the service, and
+//! streams the answer back over a channel. The page never sees a key.
+
+mod keys;
+mod providers;
+mod sse;
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use futures_util::StreamExt;
+use serde::Serialize;
+use tauri::ipc::Channel;
+use tokio::sync::Notify;
+
+use providers::{Endpoint, Protocol, ProviderConfig, ANTHROPIC_VERSION, FALLBACK_BETA};
+use sse::{Delta, SseBuffer};
+
+/// Longest text sent in one request (about 300 pages).
+const MAX_PROMPT_CHARS: usize = 1_000_000;
+const MAX_SYSTEM_CHARS: usize = 20_000;
+/// A stream that sends nothing for this long has stalled.
+const IDLE: Duration = Duration::from_secs(120);
+const CONNECT: Duration = Duration::from_secs(15);
+const LIST_TIMEOUT: Duration = Duration::from_secs(20);
+
+#[derive(Default)]
+pub struct AiState {
+    cancels: Mutex<HashMap<u32, Arc<Notify>>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum AiEvent {
+    Text { text: String },
+    Done { refused: bool, truncated: bool },
+    Error { message: String },
+    Cancelled,
+}
+
+fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .connect_timeout(CONNECT)
+        .user_agent(concat!("Margin/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+fn key_for(endpoint: &Endpoint) -> Result<Option<String>, String> {
+    let key = keys::load(&endpoint.key_account)?;
+    if endpoint.key_required && key.is_none() {
+        return Err("Add an API key in Settings ▸ AI first".into());
+    }
+    Ok(key)
+}
+
+fn authorize(req: reqwest::RequestBuilder, endpoint: &Endpoint, key: Option<&str>, model: Option<&str>) -> reqwest::RequestBuilder {
+    match endpoint.protocol {
+        Protocol::Anthropic => {
+            let req = req.header("x-api-key", key.unwrap_or_default()).header("anthropic-version", ANTHROPIC_VERSION);
+            if model.is_some_and(providers::uses_fallbacks) { req.header("anthropic-beta", FALLBACK_BETA) } else { req }
+        }
+        Protocol::OpenAi => match key {
+            Some(k) if !k.is_empty() => req.bearer_auth(k),
+            _ => req,
+        },
+    }
+}
+
+fn connection_error(e: &reqwest::Error, endpoint: &Endpoint) -> String {
+    if e.is_connect() && endpoint.base.starts_with("http://") {
+        "Couldn’t reach the local AI app. Is it running?".into()
+    } else if e.is_timeout() || e.is_connect() {
+        "Couldn’t reach the AI service. Check your internet connection.".into()
+    } else {
+        "The connection to the AI service failed.".into()
+    }
+}
+
+#[tauri::command]
+pub fn ai_set_key(config: ProviderConfig, key: String) -> Result<(), String> {
+    keys::store(&providers::resolve(&config)?.key_account, &key)
+}
+
+#[tauri::command]
+pub fn ai_has_key(config: ProviderConfig) -> Result<bool, String> {
+    Ok(keys::load(&providers::resolve(&config)?.key_account)?.is_some())
+}
+
+#[tauri::command]
+pub async fn ai_models(config: ProviderConfig) -> Result<Vec<String>, String> {
+    let endpoint = providers::resolve(&config)?;
+    let key = key_for(&endpoint)?;
+    let req = client()?.get(format!("{}/models", endpoint.base)).timeout(LIST_TIMEOUT);
+    let resp = authorize(req, &endpoint, key.as_deref(), None).send().await.map_err(|e| connection_error(&e, &endpoint))?;
+    let status = resp.status().as_u16();
+    let body = resp.text().await.map_err(|e| connection_error(&e, &endpoint))?;
+    if !(200..300).contains(&status) {
+        return Err(sse::http_error(status, &body));
+    }
+    let listing: serde_json::Value = serde_json::from_str(&body).map_err(|_| "The service sent a model list Margin can’t read".to_string())?;
+    Ok(providers::model_ids(&listing))
+}
+
+#[tauri::command]
+pub fn ai_cancel(state: tauri::State<'_, AiState>, request: u32) {
+    if let Some(cancel) = state.cancels.lock().unwrap_or_else(|e| e.into_inner()).get(&request) {
+        cancel.notify_one();
+    }
+}
+
+#[tauri::command]
+pub async fn ai_run(
+    state: tauri::State<'_, AiState>,
+    config: ProviderConfig,
+    system: String,
+    prompt: String,
+    request: u32,
+    on_event: Channel<AiEvent>,
+) -> Result<(), String> {
+    if prompt.chars().count() > MAX_PROMPT_CHARS || system.chars().count() > MAX_SYSTEM_CHARS {
+        return Err("That text is too long to send in one request. Select a part of it.".into());
+    }
+    let endpoint = providers::resolve(&config)?;
+    let model = providers::check_model(&config.model)?.to_string();
+    let key = key_for(&endpoint)?;
+    let cancel = Arc::new(Notify::new());
+    state.cancels.lock().unwrap_or_else(|e| e.into_inner()).insert(request, cancel.clone());
+    let forward = |event: AiEvent| on_event.send(event).map_err(|e| e.to_string());
+    let outcome = stream(&endpoint, key.as_deref(), &model, &system, &prompt, &cancel, &forward).await;
+    state.cancels.lock().unwrap_or_else(|e| e.into_inner()).remove(&request);
+    let event = match outcome {
+        Ok(event) => event,
+        Err(message) => AiEvent::Error { message },
+    };
+    on_event.send(event).map_err(|e| e.to_string())
+}
+
+/// Sends the request and forwards text until the answer ends; returns the final event.
+async fn stream(
+    endpoint: &Endpoint,
+    key: Option<&str>,
+    model: &str,
+    system: &str,
+    prompt: &str,
+    cancel: &Notify,
+    out: &(dyn Fn(AiEvent) -> Result<(), String> + Sync),
+) -> Result<AiEvent, String> {
+    let path = if endpoint.protocol == Protocol::Anthropic { "messages" } else { "chat/completions" };
+    let body = providers::request_body(endpoint.protocol, model, system, prompt);
+    let req = authorize(client()?.post(format!("{}/{path}", endpoint.base)).json(&body), endpoint, key, Some(model));
+    let resp = tokio::select! {
+        _ = cancel.notified() => return Ok(AiEvent::Cancelled),
+        sent = req.send() => sent.map_err(|e| connection_error(&e, endpoint))?,
+    };
+    let status = resp.status().as_u16();
+    if !(200..300).contains(&status) {
+        let body = resp.text().await.unwrap_or_default();
+        return Err(sse::http_error(status, &body));
+    }
+    let mut bytes = resp.bytes_stream();
+    let mut events = SseBuffer::default();
+    let mut carry: Vec<u8> = Vec::new();
+    loop {
+        let next = tokio::select! {
+            _ = cancel.notified() => return Ok(AiEvent::Cancelled),
+            next = tokio::time::timeout(IDLE, bytes.next()) => next,
+        };
+        let chunk = match next {
+            Err(_) => return Err("The AI service stopped responding.".into()),
+            Ok(None) => return Ok(AiEvent::Done { refused: false, truncated: false }),
+            Ok(Some(Err(e))) => return Err(connection_error(&e, endpoint)),
+            Ok(Some(Ok(chunk))) => chunk,
+        };
+        carry.extend_from_slice(&chunk);
+        let text = take_utf8(&mut carry);
+        for data in events.push(&text) {
+            match sse::decode(endpoint.protocol, &data) {
+                Delta::Text(t) => out(AiEvent::Text { text: t })?,
+                Delta::Finished { refused, truncated } => return Ok(AiEvent::Done { refused, truncated }),
+                Delta::Error(message) => return Err(message),
+                Delta::Nothing => {}
+            }
+        }
+    }
+}
+
+/// The complete UTF-8 prefix of `carry` (a character may be split across chunks).
+fn take_utf8(carry: &mut Vec<u8>) -> String {
+    let valid = match std::str::from_utf8(carry) {
+        Ok(_) => carry.len(),
+        Err(e) if e.error_len().is_none() => e.valid_up_to(),
+        Err(_) => {
+            let lossy = String::from_utf8_lossy(carry).into_owned();
+            carry.clear();
+            return lossy;
+        }
+    };
+    let rest = carry.split_off(valid);
+    String::from_utf8(std::mem::replace(carry, rest)).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// A one-shot HTTP server on this Mac: answers the first request with `head` then each of `chunks`.
+    async fn serve(head: &'static str, chunks: Vec<&'static [u8]>, pause: Duration) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0u8; 65_536];
+            let _ = socket.read(&mut buf).await;
+            socket.write_all(head.as_bytes()).await.unwrap();
+            for chunk in chunks {
+                tokio::time::sleep(pause).await;
+                if socket.write_all(chunk).await.is_err() { return; }
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn local(base: String, protocol: Protocol) -> Endpoint {
+        Endpoint { protocol, base, key_account: "test".into(), key_required: false }
+    }
+
+    async fn run(endpoint: &Endpoint, cancel: &Notify) -> (Vec<String>, Result<AiEvent, String>) {
+        let texts = std::sync::Mutex::new(Vec::new());
+        let out = |e: AiEvent| { if let AiEvent::Text { text } = e { texts.lock().unwrap().push(text); } Ok(()) };
+        let result = stream(endpoint, Some("k"), "claude-opus-5-5", "sys", "hi", cancel, &out).await;
+        (texts.into_inner().unwrap(), result)
+    }
+
+    const SSE_HEAD: &str = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
+
+    #[tokio::test]
+    async fn streams_anthropic_text_split_across_packets() {
+        let base = serve(SSE_HEAD, vec![
+            b"event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Caf\xc3",
+            b"\xa9 \"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ok\"}}\n\n",
+            b"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+        ], Duration::from_millis(5)).await;
+        let (texts, result) = run(&local(base, Protocol::Anthropic), &Notify::new()).await;
+        assert_eq!(texts.concat(), "Café ok");
+        assert!(matches!(result, Ok(AiEvent::Done { refused: false, truncated: false })));
+    }
+
+    #[tokio::test]
+    async fn an_http_error_becomes_a_friendly_message() {
+        let base = serve("HTTP/1.1 401 Unauthorized\r\ncontent-type: application/json\r\ncontent-length: 41\r\nconnection: close\r\n\r\n",
+            vec![b"{\"error\":{\"message\":\"bad key sk-secret\"}}"], Duration::ZERO).await;
+        let (_, result) = run(&local(base, Protocol::OpenAi), &Notify::new()).await;
+        let message = result.unwrap_err();
+        assert!(message.contains("API key"));
+        assert!(!message.contains("sk-secret"));
+    }
+
+    #[tokio::test]
+    async fn cancelling_stops_a_stream_in_progress() {
+        let base = serve(SSE_HEAD, vec![
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"one\"}}]}\n\n",
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"two\"}}]}\n\n",
+        ], Duration::from_millis(300)).await;
+        let cancel = Arc::new(Notify::new());
+        let trigger = cancel.clone();
+        tokio::spawn(async move { tokio::time::sleep(Duration::from_millis(450)).await; trigger.notify_one(); });
+        let (texts, result) = run(&local(base, Protocol::OpenAi), &cancel).await;
+        assert_eq!(texts, vec!["one"]);
+        assert!(matches!(result, Ok(AiEvent::Cancelled)));
+    }
+
+    #[tokio::test]
+    async fn a_local_app_that_is_not_running_is_named() {
+        let (_, result) = run(&local("http://127.0.0.1:9".into(), Protocol::OpenAi), &Notify::new()).await;
+        assert!(result.unwrap_err().contains("local AI app"));
+    }
+
+    #[test]
+    fn utf8_split_across_chunks_is_held_back() {
+        let bytes = "é".as_bytes();
+        let mut carry = vec![b'a', bytes[0]];
+        assert_eq!(take_utf8(&mut carry), "a");
+        carry.push(bytes[1]);
+        assert_eq!(take_utf8(&mut carry), "é");
+        assert!(carry.is_empty());
+    }
+}

@@ -18,6 +18,9 @@ export type StyleCategory = 'fillers' | 'cliches' | 'redundancies' | 'custom';
 export type Author = 'human' | 'ai' | 'reference';
 
 export const POS_CLASSES: readonly PosClass[] = ['adj', 'noun', 'adv', 'verb', 'conj'];
+export type AiProvider = 'none' | 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'ollama' | 'lmstudio' | 'custom';
+export const AI_PROVIDERS: readonly AiProvider[] = ['none', 'anthropic', 'openai', 'gemini', 'openrouter', 'ollama', 'lmstudio', 'custom'];
+
 export const STYLE_CATEGORIES: readonly StyleCategory[] = ['fillers', 'cliches', 'redundancies', 'custom'];
 export const AUTHORS: readonly Author[] = ['human', 'ai', 'reference'];
 export const CUSTOM_WORDS_MAX = 200;
@@ -53,6 +56,10 @@ export interface Settings {
   pdfTitlePage: boolean;
   pdfHeader: boolean;
   pdfPageNumbers: boolean;
+  /** AI assistant: the writer's own service ('none' until set up), its URL (custom only) and model. */
+  aiProvider: AiProvider;
+  aiBaseUrl: string;
+  aiModel: string;
   /** Secret that margin://write links must carry (Settings ▸ Automation); '' until created. */
   automationToken: string;
 }
@@ -84,10 +91,17 @@ export const DEFAULT_SETTINGS: Settings = {
   pdfTitlePage: false,
   pdfHeader: false,
   pdfPageNumbers: false,
+  aiProvider: 'none',
+  aiBaseUrl: '',
+  aiModel: '',
   automationToken: '',
 };
 
-type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template' | 'token';
+type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template' | 'token' | 'url' | 'model';
+
+/** An https address, or http to this Mac; checked again where it is used (src-tauri/src/ai/providers.rs). */
+const URL_RE = /^(?:https:\/\/[^\s/@]+|http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?)(?:\/[^\s]*)?$/i;
+const MODEL_RE = /^\S{1,200}$/;
 
 /** 128 random bits as hex (settings/automation.ts), or none yet. */
 const TOKEN_RE = /^(?:[0-9a-f]{32})?$/;
@@ -119,6 +133,9 @@ const RULES: { [K in keyof Settings]: Rule } = {
   pdfTitlePage: 'boolean',
   pdfHeader: 'boolean',
   pdfPageNumbers: 'boolean',
+  aiProvider: AI_PROVIDERS,
+  aiBaseUrl: 'url',
+  aiModel: 'model',
   automationToken: 'token',
 };
 
@@ -135,6 +152,8 @@ function clean(rule: Rule, value: unknown): { ok: boolean; value?: unknown } {
   if (rule === 'number') return { ok: typeof value === 'number' && Number.isFinite(value), value };
   if (rule === 'boolean') return { ok: typeof value === 'boolean', value };
   if (rule === 'words') return Array.isArray(value) ? { ok: true, value: cleanWords(value) } : { ok: false };
+  if (rule === 'url') return { ok: typeof value === 'string' && (value === '' || (value.length <= 300 && URL_RE.test(value))), value };
+  if (rule === 'model') return { ok: typeof value === 'string' && (value === '' || MODEL_RE.test(value)), value };
   if (rule === 'token') return { ok: typeof value === 'string' && TOKEN_RE.test(value), value };
   if (rule === 'template') return { ok: BUILTIN_TEMPLATES.includes(value) || (typeof value === 'string' && CUSTOM_TEMPLATE_RE.test(value)), value };
   if (Array.isArray(rule)) return { ok: rule.includes(value), value };

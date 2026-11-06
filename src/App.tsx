@@ -3,6 +3,7 @@ import { Sidebar } from './features/sidebar/Sidebar';
 import { LibraryList } from './features/library/LibraryList';
 import { DocumentPane } from './features/document/DocumentPane';
 import { CommandPalette } from './features/palette/CommandPalette';
+import { AssistantPanel } from './features/assistant/AssistantPanel';
 import { useAppCommands } from './features/palette/useAppCommands';
 import { SettingsPanel } from './features/settings/SettingsPanel';
 import { HistoryPanel } from './features/history/HistoryPanel';
@@ -73,6 +74,7 @@ function Workspace() {
         onDetent={alignmentHaptic}
       />
       <CommandPalette />
+      <AssistantPanel />
       <SettingsPanel />
       <HistoryPanel />
       <ContextMenu />

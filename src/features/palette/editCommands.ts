@@ -7,6 +7,9 @@ import { makeLink, toggleCodeBlock } from '../../editor/blockFormat';
 import type { Behaviors } from './commandTypes';
 import { formatTableAt } from '../../editor/extensions/tableEditing';
 import { copyDocument } from '../export/copyDoc';
+import { openWritingTools } from '../assistant/AssistantPanel';
+import { toggleListen } from '../assistant/onDevice';
+import { useView } from '../../stores/view';
 import { activeId, prefs, withEditor } from './commandContext';
 import { insertImages } from './importFiles';
 
@@ -18,6 +21,9 @@ const block = (str: string) => ({ run: withEditor((v) => insertBlock(v, str)) })
 export const EDIT_COMMANDS: Behaviors = {
   copyAsHtml: { run: () => copyDocument('html'), disabled: () => activeId() === null },
   copyAsRichText: { run: () => copyDocument('rich'), disabled: () => activeId() === null },
+  assistant: { run: () => useView.getState().openPop('assistant'), disabled: () => activeId() === null },
+  writingTools: { run: () => openWritingTools(), disabled: () => activeId() === null },
+  listen: { run: () => toggleListen(), disabled: () => activeId() === null },
   toggleSpelling: { run: () => prefs().set({ spell: !prefs().spell }), checked: () => prefs().spell },
   toggleSmartQuotes: {
     run: () => prefs().set({ smartQuotes: !prefs().smartQuotes }),
