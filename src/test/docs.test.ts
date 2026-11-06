@@ -13,7 +13,7 @@ describe('user guide', () => {
   it('every link between guide pages points to a page that exists', () => {
     const dir = resolve(__dirname, '../../docs/user-guide');
     const broken = readdirSync(dir).filter((f) => f.endsWith('.md')).flatMap((page) =>
-      [...readFileSync(resolve(dir, page), 'utf8').matchAll(/\]\(([\w-]+\.md)(#[^)]*)?\)/g)]
+      [...readFileSync(resolve(dir, page), 'utf8').matchAll(/\]\(((?:\.\.\/)?[\w/-]+\.md)(#[^)]*)?\)/g)]
         .map((m) => m[1]!)
         .filter((target) => !existsSync(resolve(dir, target)))
         .map((target) => `${page} → ${target}`));

@@ -24,6 +24,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 ## User guide
 
 Every feature is documented in [docs/user-guide](docs/user-guide/README.md).
+Open work, known gaps and release tasks are tracked in [docs/roadmap.md](docs/roadmap.md).
 The keyboard shortcut page is generated from the menu definitions:
 `npm run docs:shortcuts` (a test fails if it is out of date).
 
