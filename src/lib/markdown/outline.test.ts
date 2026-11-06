@@ -1,5 +1,16 @@
 import { describe, expect, test } from 'vitest';
+import type { Heading } from 'mdast';
+import { toString } from 'mdast-util-to-string';
 import { normalizeText, outline } from './outline';
+import { createBaseParser } from './parse';
+
+/** Headings as the full Markdown parser sees them: the reference the fast scanner must match. */
+function parsedHeadings(text: string): { level: number; text: string }[] {
+  const tree = createBaseParser().parse(normalizeText(text));
+  return tree.children
+    .filter((n): n is Heading => n.type === 'heading')
+    .map((h) => ({ level: h.depth, text: toString(h).trim() }));
+}
 
 describe('normalizeText', () => {
   test('strips a leading BOM and converts CRLF and CR to LF', () => {
@@ -60,5 +71,27 @@ describe('outline', () => {
     expect(outline(book)).toHaveLength(60);
     // The old full parse took ~500 ms; generous headroom for a busy parallel test run.
     expect(performance.now() - start).toBeLessThan(250);
+  });
+
+  test('includes underlined (setext) headings', () => {
+    const text = 'Title\n=====\n\nIntro text.\n\nSection\n-------\n\nBody.';
+    expect(outline(text)).toEqual([
+      { level: 1, text: 'Title', offset: 0, length: 11 },
+      { level: 2, text: 'Section', offset: 26, length: 15 },
+    ]);
+  });
+
+  test.each([
+    ['ATX and setext together', '# One\n\nTwo\n===\n\n## Three\n\nFour\n---\n'],
+    ['a divider after a blank line is not a heading', 'Text\n\n---\n\nMore'],
+    ['a list item followed by --- is not a heading', '- item\n---\n'],
+    ['a multi-line paragraph becomes one heading', 'First line\nsecond line\n===\n'],
+    ['underline inside a code fence', '```\nTitle\n===\n```\n'],
+    ['quote and indented underline', '> quoted\n---\n\nOk\n   ---\n'],
+    ['frontmatter is not a heading', '---\ntitle: x\n---\n\nReal\n===\n'],
+    ['inline markup in a setext heading', '*Em* and `code`\n---\n'],
+    ['an ATX heading line cannot be underlined', '# Head\n---\n'],
+  ])('matches the Markdown parser: %s', (_, text) => {
+    expect(outline(text).map(({ level, text: t }) => ({ level, text: t }))).toEqual(parsedHeadings(text));
   });
 });

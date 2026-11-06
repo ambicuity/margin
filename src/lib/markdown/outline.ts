@@ -68,24 +68,62 @@ function plainText(content: string): string {
   return toString(parser.parse(content)).trim();
 }
 
+const SETEXT_RE = /^ {0,3}(=+|-+)[ \t]*$/;
+/** Lines that start some other block, so they cannot be part of a paragraph. */
+const NOT_PARAGRAPH_RE = /^ {0,3}([-*+]\s|\d+[.)]\s|>|#{1,6}(\s|$)|(`{3,}|~{3,}))|^( {4}|\t)|^\s*$/;
+
+interface Paragraph {
+  offset: number;
+  lines: string[];
+}
+
+function atxEntry(line: string, offset: number): OutlineEntry | null {
+  const match = ATX_RE.exec(line);
+  if (!match) return null;
+  const indent = match[1]?.length ?? 0;
+  const hashes = match[2] ?? '';
+  const content = line.slice(indent + hashes.length).replace(/[ \t]+#+[ \t]*$/, '').replace(/^[ \t]+#+[ \t]*$/, '');
+  return { level: hashes.length, text: plainText(content), offset: offset + indent, length: line.trimEnd().length - indent };
+}
+
+/** `Title` followed by `===` or `---`: the whole paragraph above becomes the heading. */
+function setextEntry(paragraph: Paragraph, line: string, offset: number): OutlineEntry {
+  const level = line.trim().startsWith('=') ? 1 : 2;
+  const end = offset + line.trimEnd().length;
+  const start = paragraph.offset + (paragraph.lines[0]!.length - paragraph.lines[0]!.trimStart().length);
+  return { level, text: plainText(paragraph.lines.join('\n')), offset: start, length: end - start };
+}
+
 /**
- * Top-level `#` headings with offsets into the normalised text. One pass over
- * the lines; only heading lines are parsed, so this stays fast on long books.
+ * Top-level headings (`#` and underlined) with offsets into the normalised text.
+ * One pass over the lines; only heading lines are parsed, so long books stay fast.
  */
 export function outline(text: string): OutlineEntry[] {
   const isText = createBlockTracker();
   const entries: OutlineEntry[] = [];
+  let paragraph: Paragraph | null = null;
   let index = 0;
   for (const { text: line, offset } of lines(normalizeText(text))) {
     const ordinary = isText(line, index);
     index += 1;
-    const match = ordinary ? ATX_RE.exec(line) : null;
-    if (!match) continue;
-    const indent = match[1]?.length ?? 0;
-    const hashes = match[2] ?? '';
-    const content = line.slice(indent + hashes.length).replace(/[ \t]+#+[ \t]*$/, '').replace(/^[ \t]+#+[ \t]*$/, '');
-    const body = line.trimEnd();
-    entries.push({ level: hashes.length, text: plainText(content), offset: offset + indent, length: body.length - indent });
+    if (!ordinary) {
+      paragraph = null;
+      continue;
+    }
+    if (paragraph && SETEXT_RE.test(line)) {
+      entries.push(setextEntry(paragraph, line, offset));
+      paragraph = null;
+      continue;
+    }
+    const atx = atxEntry(line, offset);
+    if (atx) entries.push(atx);
+    // An indented, non-blank line continues an open paragraph rather than starting code.
+    const continues = paragraph !== null && /^\s/.test(line) && line.trim() !== '';
+    if (atx || (NOT_PARAGRAPH_RE.test(line) && !continues)) {
+      paragraph = null;
+      continue;
+    }
+    paragraph = paragraph ? { ...paragraph, lines: [...paragraph.lines, line.trim()] } : { offset, lines: [line.trim()] };
   }
   return entries;
 }
