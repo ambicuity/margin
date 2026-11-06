@@ -32,6 +32,16 @@ describe('CommandPalette', () => {
     expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('each row shows an icon for its kind, and commands one for their menu', () => {
+    render(<CommandPalette />);
+    act(() => useView.getState().openPop('palette'));
+    const icons = [...document.querySelectorAll('.palette__icon')].map((el) => el.getAttribute('data-icon'));
+    expect(icons).toContain('file');
+    expect(icons).toContain('cmd-file');
+    expect(icons).toContain('cmd-view');
+    expect(new Set(icons.filter((k) => k?.startsWith('cmd-'))).size).toBeGreaterThan(3);
+  });
+
   it('Enter runs the selected command and closes', async () => {
     render(<CommandPalette />);
     act(() => useView.getState().openPop('palette'));
@@ -61,7 +71,8 @@ describe('CommandPalette', () => {
     render(<CommandPalette />);
     act(() => useView.getState().openPop('palette'));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'rabbit' } });
-    const hit = optionLabels().find((l) => l.startsWith('¶'));
+    const hit = screen.getAllByRole('option')
+      .find((o) => o.querySelector('[data-icon="text"]'))?.textContent ?? undefined;
     expect(hit).toBeDefined();
     expect(hit!.toLowerCase()).toContain('rabbit');
     expect(hit).toMatch(/in .+/);

@@ -105,9 +105,9 @@ function chromeRules(): Rules {
     '.cm-tooltip': {
       background: 'var(--pop)',
       border: '1px solid var(--pop-border)',
-      borderRadius: '10px',
+      borderRadius: 'var(--r-md)',
       color: 'var(--ink)',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.25)',
+      boxShadow: 'var(--elev-3)',
       overflow: 'hidden',
     },
     '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'inherit', fontSize: '13px' },

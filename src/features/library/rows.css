@@ -29,6 +29,7 @@
 }
 
 .lib-row--active {
+  /* One selection signal: grey while the list is not focused, tinted when it is. */
   background: var(--sel-pill);
 }
 
@@ -37,16 +38,6 @@
 .lib-row--over,
 .lib-list:focus .lib-row--active {
   background: var(--drop);
-}
-
-.lib-row__bar {
-  position: absolute;
-  left: 3px;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  border-radius: var(--r-pill);
-  background: var(--accent);
 }
 
 .lib-row__file-icon {

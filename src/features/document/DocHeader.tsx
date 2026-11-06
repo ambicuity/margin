@@ -2,6 +2,8 @@
 // preview buttons. Absolutely positioned over the pane like the prototype.
 
 import { useRef } from 'react';
+import { stripExt } from '../../lib/text/names';
+import { nameOf } from '../../stores/paths';
 import { useEditor } from '../../stores/editor';
 import { useView } from '../../stores/view';
 import { IconButton } from '../shared/IconButton';
@@ -13,17 +15,22 @@ import { ViewMenu } from './ViewMenu';
 
 export const HEADER_HEIGHT = 56;
 
+/** "Back to Welcome" when there is somewhere to go, plain "Back" otherwise. */
+const navLabel = (verb: string, id: string | undefined): string => (id ? `${verb} to ${stripExt(nameOf(id))}` : verb);
+
 function HistoryButtons() {
-  const canBack = useEditor((s) => s.hist.length > 0);
-  const canForward = useEditor((s) => s.fwd.length > 0);
+  const backTo = useEditor((s) => s.hist[s.hist.length - 1]);
+  const forwardTo = useEditor((s) => s.fwd[0]);
   const back = useEditor((s) => s.back);
   const forward = useEditor((s) => s.forward);
+  const backLabel = navLabel('Back', backTo);
+  const forwardLabel = navLabel('Forward', forwardTo);
   return (
     <div className="doc-header__nav">
-      <IconButton className="doc-btn" label="Back" title="Back  ⌘[" disabled={!canBack} onClick={() => void back()}>
+      <IconButton className="doc-btn" label={backLabel} title={`${backLabel}  ⌘[`} disabled={!backTo} onClick={() => void back()}>
         <ChevronLeft />
       </IconButton>
-      <IconButton className="doc-btn" label="Forward" title="Forward  ⌘]" disabled={!canForward} onClick={() => void forward()}>
+      <IconButton className="doc-btn" label={forwardLabel} title={`${forwardLabel}  ⌘]`} disabled={!forwardTo} onClick={() => void forward()}>
         <ChevronRight />
       </IconButton>
     </div>

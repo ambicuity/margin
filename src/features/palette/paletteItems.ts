@@ -12,6 +12,8 @@ export interface PaletteItem {
   kind: PaletteKind;
   label: string;
   group: string;
+  /** Menu id for commands (commandIds.json), used for the row icon. */
+  groupId?: string;
   kbd: string;
   score: number;
   /** File id for files and text hits; command id for commands. */
@@ -67,7 +69,7 @@ function commandItems(input: PaletteInput): PaletteItem[] {
     .filter((c) => !HIDDEN_COMMANDS.has(c.id) && !c.disabled?.())
     .map((c) => ({
       key: `c:${c.id}`, kind: 'cmd', label: (c.dynamicLabel?.() ?? c.label).replace(/…$/, ''),
-      group: input.groupLabels[c.group] ?? c.group, kbd: c.kbd, score: 0, target: c.id,
+      group: input.groupLabels[c.group] ?? c.group, groupId: c.group, kbd: c.kbd, score: 0, target: c.id,
     }));
 }
 

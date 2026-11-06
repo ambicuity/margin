@@ -63,7 +63,7 @@ export const PlayIcon = () => (
 );
 
 export const FolderIcon = () => (
-  <svg width="16" height="13" viewBox="0 0 16 13" aria-hidden="true" style={{ color: 'oklch(0.7 0.13 240)' }}>
+  <svg width="16" height="13" viewBox="0 0 16 13" aria-hidden="true" style={{ color: 'var(--icon)' }}>
     <path d="M0.5 2.3A1.8 1.8 0 0 1 2.3 0.5h3.6c.5 0 .9.2 1.2.5l1 1.1h5.6a1.8 1.8 0 0 1 1.8 1.8v7.3a1.8 1.8 0 0 1-1.8 1.8H2.3A1.8 1.8 0 0 1 .5 11.2z" fill="currentColor" />
     <path d="M0.5 4.4h15" stroke="rgba(255,255,255,0.28)" strokeWidth="1" />
   </svg>

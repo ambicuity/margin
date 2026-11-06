@@ -9,6 +9,8 @@ import { useView } from '../../stores/view';
 import { formatVersionTime, historyRows, type HistoryRow } from './historyRows';
 import './history.css';
 import { useDialogFocus } from '../shared/useDialogFocus';
+import { EmptyState } from '../shared/EmptyState';
+import { ClockIcon } from '../shared/icons';
 
 const NO_VERSIONS: never[] = [];
 
@@ -48,6 +50,19 @@ function VersionList({ rows, selected, empty, onPick }: { rows: HistoryRow[]; se
       ) : null}
     </div>
   );
+}
+
+/** The selected version's text, or a designed empty state when the current version has none. */
+function VersionText({ text, isCurrent }: { text: string; isCurrent: boolean }) {
+  if (isCurrent && !text) {
+    return (
+      <div className="history__text history__text--empty" data-testid="history-text">
+        <EmptyState icon={<ClockIcon width={28} height={28} />} title="Nothing written yet"
+          detail="The current version has no text. Earlier versions appear on the left as you write." />
+      </div>
+    );
+  }
+  return <pre className="history__text" data-testid="history-text">{text}</pre>;
 }
 
 /** State and actions behind the panel, kept apart so the component stays small. */
@@ -101,7 +116,7 @@ export function HistoryPanel() {
         </div>
         <div className="history__body">
           <VersionList rows={rows} selected={selected} empty={versions.length === 0} onPick={setIndex} />
-          <pre className="history__text" data-testid="history-text">{text || (selected.ms === null ? 'Empty' : '')}</pre>
+          <VersionText text={text} isCurrent={selected.ms === null} />
         </div>
       </div>
     </div>

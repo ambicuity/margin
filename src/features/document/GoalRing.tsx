@@ -1,7 +1,7 @@
 // Progress ring for the word goal, with the prototype's dash arithmetic.
 
 const CIRCUMFERENCE = 34.56;
-const DONE_COLOR = 'oklch(0.7 0.15 150)';
+const DONE_COLOR = 'var(--success)';
 
 export const goalDash = (progress: number): string => `${(CIRCUMFERENCE * progress).toFixed(2)} ${CIRCUMFERENCE}`;
 

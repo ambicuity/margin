@@ -133,3 +133,11 @@
   user-select: text;
   -webkit-user-select: text;
 }
+
+.history__text--empty {
+  /* UI chrome, not document text: the system font, not the editor's mono. */
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

@@ -20,9 +20,9 @@
   min-height: 0;
   margin: 8px 0 8px 8px;
   border-radius: var(--r-panel);
+  /* No backdrop blur: the sidebar sits only on the flat window ground, where
+     blur changes nothing on screen but costs a full-height GPU pass. */
   background: var(--panel);
-  backdrop-filter: var(--material-chrome);
-  -webkit-backdrop-filter: var(--material-chrome);
   box-shadow: var(--elev-panel);
   overflow: hidden;
 }

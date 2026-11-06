@@ -5,7 +5,7 @@ import { useLibrary } from '../../stores/library';
 import { isDocument } from '../../stores/librarySelectors';
 import { useView } from '../../stores/view';
 import { useTextIndex } from '../library/textIndex';
-import { FileIcon } from '../shared/icons';
+import { iconKey, ItemIcon } from './paletteIcons';
 import { buildCommands, GROUP_LABELS, runCommand } from './commands';
 import { focusEditorWhenReady, goToWhenReady } from './goToWhenReady';
 import { buildPaletteItems, PALETTE_MODES, type PaletteItem, type PaletteMode } from './paletteItems';
@@ -41,11 +41,6 @@ function usePaletteItems(mode: PaletteMode | null, query: string): PaletteItem[]
   }, [mode, query, nodes, root, indexed, edited]);
 }
 
-function ItemIcon({ kind }: { kind: PaletteItem['kind'] }) {
-  if (kind === 'file') return <FileIcon />;
-  return <span>{kind === 'cmd' ? '⌘' : '¶'}</span>;
-}
-
 interface ListProps {
   items: PaletteItem[];
   selected: number;
@@ -61,7 +56,7 @@ function PaletteList({ items, selected, listRef, onHover, onPick }: ListProps) {
         <div key={item.key} id={`pal-${i}`} role="option" aria-selected={i === selected}
           className={i === selected ? 'palette__item palette__item--on' : 'palette__item'}
           onMouseMove={() => i !== selected && onHover(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(item)}>
-          <span className="palette__icon"><ItemIcon kind={item.kind} /></span>
+          <span className="palette__icon" data-icon={iconKey(item)}><ItemIcon item={item} /></span>
           <span className="palette__label">{item.label}</span>
           <span className="palette__group">{item.group}</span>
           {item.kbd ? <span className="palette__kbd">{item.kbd}</span> : null}

@@ -33,6 +33,16 @@ describe('DocHeader', () => {
     expect(useEditor.getState().activeId).toBe('Welcome.md');
   });
 
+  it('back and forward name the document they go to', async () => {
+    await useEditor.getState().open('Research/Earth.md');
+    render(<DocHeader />);
+    expect(screen.getByRole('button', { name: 'Back to Welcome' })).toHaveAttribute('title', 'Back to Welcome  ⌘[');
+    await act(async () => {
+      screen.getByRole('button', { name: /^Back/ }).click();
+    });
+    expect(screen.getByRole('button', { name: 'Forward to Earth' })).toBeEnabled();
+  });
+
   it('toggles the preview and opens the search popover', async () => {
     render(<DocHeader />);
     await act(async () => {

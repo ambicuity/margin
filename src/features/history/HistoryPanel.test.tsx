@@ -25,6 +25,15 @@ describe('HistoryPanel', () => {
     expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled();
   });
 
+  it('shows a designed empty state when the current version has no text', async () => {
+    await useEditor.getState().loadVersions(WELCOME);
+    act(() => useEditor.setState((s) => ({ texts: { ...s.texts, [WELCOME]: '' } })));
+    render(<HistoryPanel />);
+    act(() => useView.getState().openPop('history'));
+    expect(screen.getByText('Nothing written yet')).toBeInTheDocument();
+    expect(screen.queryByText('Empty')).toBeNull();
+  });
+
   it('lists versions after a snapshot and restores the selected one', async () => {
     await backend.snapshot(WELCOME, 'old words here');
     await useEditor.getState().loadVersions(WELCOME);

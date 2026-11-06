@@ -39,7 +39,6 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
       onContextMenu={onContextMenu}
       {...drag}
     >
-      {active && <span className="lib-row__bar" aria-hidden="true" />}
       <FileIcon className="lib-row__file-icon" />
       <div className="lib-row__body">
         <div className="lib-row__head">
