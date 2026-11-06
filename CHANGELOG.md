@@ -7,6 +7,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Shortcuts gallery** (user guide): Diary, Quick Capture, Read Later, Meeting
+  Note and Dictated Note recipes; **Copy Diary Link** in Settings ▸ Automation
+  copies a ready write link with your token.
 - **Assistant (⌘J)** with your own AI service: Anthropic (Claude), OpenAI, Gemini,
   OpenRouter, Ollama, LM Studio or any OpenAI-compatible endpoint. Proofread,
   Shorten, Simplify, Change Tone, Translate, Continue, Summarize or any

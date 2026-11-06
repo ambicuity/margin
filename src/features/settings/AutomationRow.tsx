@@ -13,6 +13,9 @@ export function newToken(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** A write link for a diary shortcut: the shortcut appends its URL-encoded text. */
+export const diaryLink = (token: string): string => `margin://write?path=Diary.md&token=${token}&text=`;
+
 export function AutomationRow() {
   const token = useSettings((s) => s.automationToken);
   const set = useSettings((s) => s.set);
@@ -21,8 +24,8 @@ export function AutomationRow() {
     setCopied(false);
     set({ automationToken: next });
   };
-  const copy = async (): Promise<void> => {
-    await copyText(token);
+  const copy = async (text: string): Promise<void> => {
+    await copyText(text);
     setCopied(true);
   };
   return (
@@ -39,7 +42,8 @@ export function AutomationRow() {
       <div className="prefs__actions">
         {token ? (
           <>
-            <button type="button" className="prefs__pill" onClick={() => void copy()}>Copy Token</button>
+            <button type="button" className="prefs__pill" onClick={() => void copy(token)}>Copy Token</button>
+            <button type="button" className="prefs__pill" onClick={() => void copy(diaryLink(token))}>Copy Diary Link</button>
             <button type="button" className="prefs__pill" onClick={() => replace(newToken())}>Reset Token</button>
             <button type="button" className="prefs__pill" onClick={() => replace('')}>Turn Off</button>
           </>
