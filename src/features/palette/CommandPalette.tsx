@@ -95,7 +95,10 @@ export function CommandPalette() {
   const selected = Math.min(index, Math.max(0, items.length - 1));
 
   useEffect(() => {
-    setQuery('');
+    // A margin://search link seeds the query once; normally the palette opens empty.
+    const seed = mode ? useView.getState().paletteSeed : '';
+    if (seed) useView.getState().set({ paletteSeed: '' });
+    setQuery(seed);
     setIndex(0);
     if (mode) inputRef.current?.focus();
   }, [mode]);

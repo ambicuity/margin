@@ -1,0 +1,85 @@
+// What a margin:// link does (src/lib/urlScheme.ts parses and validates it).
+// Links arrive through tauri-plugin-deep-link, also at a cold launch, and wait
+// until the library has loaded.
+
+import { useEffect } from 'react';
+import { getBackend } from '../lib/backend';
+import { parseMarginUrl, type MarginLink } from '../lib/urlScheme';
+import { uniqueName } from '../lib/text/names';
+import { useEditor } from '../stores/editor';
+import { useLibrary } from '../stores/library';
+import { useView } from '../stores/view';
+import { goToWhenReady } from '../features/palette/goToWhenReady';
+
+const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+const flash = (msg: string): void => useView.getState().flash(msg);
+
+async function bringForward(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().setFocus();
+}
+
+async function openDocument(id: string): Promise<void> {
+  useView.getState().set({ preview: false, pop: null });
+  await useEditor.getState().open(id);
+  goToWhenReady(id, 0, 0);
+}
+
+export async function handleMarginLink(link: MarginLink): Promise<void> {
+  if (link.action === 'search') {
+    useView.getState().set({ paletteSeed: link.query });
+    useView.getState().openPop('palette');
+  } else if (link.action === 'open') {
+    const node = useLibrary.getState().nodes.find((n) => n.kind === 'file' && n.id.toLowerCase() === link.path.toLowerCase());
+    if (!node) {
+      flash(`“${link.path}” isn’t in your library`);
+      return;
+    }
+    await openDocument(node.id);
+  } else {
+    const names = useLibrary.getState().nodes.filter((n) => n.parent === '').map((n) => n.name);
+    const backend = getBackend();
+    const node = await backend.createFile('', uniqueName(names, link.title ?? 'Untitled', '.md'));
+    await backend.writeFile(node.id, link.text);
+    await useLibrary.getState().refresh();
+    await openDocument(node.id);
+  }
+  await bringForward().catch((error: unknown) => console.warn('Could not bring Margin forward', error));
+}
+
+async function whenLibraryLoaded(): Promise<void> {
+  if (useLibrary.getState().loaded) return;
+  await new Promise<void>((resolve) => {
+    const stop = useLibrary.subscribe((s) => {
+      if (s.loaded) {
+        stop();
+        resolve();
+      }
+    });
+  });
+}
+
+async function handleUrls(urls: readonly string[]): Promise<void> {
+  await whenLibraryLoaded();
+  for (const url of urls) {
+    const link = parseMarginUrl(url);
+    if (link) await handleMarginLink(link);
+    else flash('Margin can’t open that link');
+  }
+}
+
+/** Handles margin:// links for as long as the app runs (call once, in App). */
+export function useUrlScheme(): void {
+  useEffect(() => {
+    if (!isTauri()) return undefined;
+    let stop: (() => void) | undefined;
+    void (async () => {
+      const { getCurrent, onOpenUrl } = await import('@tauri-apps/plugin-deep-link');
+      const atLaunch = await getCurrent();
+      if (atLaunch?.length) await handleUrls(atLaunch);
+      stop = await onOpenUrl((urls) => void handleUrls(urls));
+    })().catch((error: unknown) => console.error('Could not listen for margin:// links', error));
+    return () => stop?.();
+  }, []);
+}

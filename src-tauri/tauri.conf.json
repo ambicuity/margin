@@ -56,5 +56,14 @@
       "signingIdentity": "-"
     }
   },
-  "mainBinaryName": "Margin"
+  "mainBinaryName": "Margin",
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "margin"
+        ]
+      }
+    }
+  }
 }

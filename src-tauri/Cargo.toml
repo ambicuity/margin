@@ -34,6 +34,7 @@ regex = "1"
 notify-debouncer-mini = "0.7.0"
 tauri-plugin-clipboard-manager = "2"
 tempfile = "3"
+tauri-plugin-deep-link = "2"
 
 # Native printing with a job title (src/print.rs) and display settings
 # (src/display.rs). Versions match what wry uses.

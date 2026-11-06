@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_URL_TEXT, parseMarginUrl } from './urlScheme';
+
+describe('parseMarginUrl', () => {
+  it('new: a document with text and an optional title', () => {
+    expect(parseMarginUrl('margin://new?text=Hello%20world&title=Ideas')).toEqual({ action: 'new', text: 'Hello world', title: 'Ideas' });
+    expect(parseMarginUrl('margin://new')).toEqual({ action: 'new', text: '', title: null });
+  });
+
+  it('open: a library path, relative, with or without a leading slash', () => {
+    expect(parseMarginUrl('margin://open?path=Research%2FEarth.md')).toEqual({ action: 'open', path: 'Research/Earth.md' });
+    expect(parseMarginUrl('margin://open?path=/Welcome.md')).toEqual({ action: 'open', path: 'Welcome.md' });
+  });
+
+  it('search: opens the palette on a query', () => {
+    expect(parseMarginUrl('margin://search?q=rabbit')).toEqual({ action: 'search', query: 'rabbit' });
+  });
+
+  it('refuses anything else: other schemes, unknown actions, paths that leave the library', () => {
+    for (const bad of [
+      'https://example.com/new?text=x',
+      'margin://append?path=Welcome.md&text=x',
+      'margin://open?path=../secret.md',
+      'margin://open?path=Research/../../x.md',
+      'margin://open?path=.margin/meta.json',
+      'margin://open',
+      'margin://search',
+      'not a url',
+    ]) expect(parseMarginUrl(bad), bad).toBeNull();
+  });
+
+  it('caps the text a link can bring in, and keeps titles to a file name', () => {
+    expect(parseMarginUrl(`margin://new?text=${'a'.repeat(MAX_URL_TEXT + 1)}`)).toBeNull();
+    expect(parseMarginUrl('margin://new?title=a%2Fb%3Ac')).toEqual({ action: 'new', text: '', title: 'a-b-c' });
+  });
+});

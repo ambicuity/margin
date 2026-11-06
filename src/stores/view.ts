@@ -32,6 +32,8 @@ export interface ViewState {
   /** Distraction free: only the text, full screen. */
   zen: boolean;
   inspector: InspectorTab | null;
+  /** Text the command palette starts with the next time it opens (a margin://search link). */
+  paletteSeed: string;
   /** The panels as they were before distraction free, put back on exit. */
   zenRestore: Pick<ViewState, PanelKey | 'inspector'> | null;
 }
@@ -67,6 +69,7 @@ export const initialViewState: ViewState = {
   listFocus: false,
   zen: false,
   inspector: null,
+  paletteSeed: '',
   zenRestore: null,
 };
 
