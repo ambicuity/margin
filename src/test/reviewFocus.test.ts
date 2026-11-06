@@ -45,9 +45,11 @@ describe('a 100,000-character line with no newline', () => {
     expect(timed(() => focusRange(longLine, 50_000, 'paragraph'))).toBeLessThan(50);
   });
 
-  it('style check returns within 50 ms', () => {
+  it('style check never backtracks catastrophically', () => {
     styleIssues('warm up');
-    expect(timed(() => styleIssues(longLine))).toBeLessThan(50);
+    // ~5–8 ms alone. Catastrophic regex backtracking on 100,000 characters takes
+    // seconds; 250 ms catches that and tolerates a busy test runner (50 ms flaked).
+    expect(timed(() => styleIssues(longLine))).toBeLessThan(250);
   });
 
   it('word count, tags and wikilinks stay fast on adversarial input', () => {
