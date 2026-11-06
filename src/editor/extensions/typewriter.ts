@@ -1,4 +1,4 @@
-/** Typewriter mode: keep the caret's visual line at 42% of the scroller height. */
+/** Typewriter mode: once the text reaches it, keep the caret's line at 42% of the window. */
 import type { Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { hasEffect, settingsChanged } from './refresh';
@@ -25,17 +25,33 @@ function measureLineTop(view: EditorView): number {
   return view.lineBlockAt(head).top + view.documentTop;
 }
 
+/**
+ * The element that actually scrolls. The editor grows with its text inside a
+ * scrolling pane, so that is usually an ancestor rather than CodeMirror's scroller.
+ */
+export function scrollingElement(view: EditorView): HTMLElement {
+  if (view.scrollDOM.scrollHeight > view.scrollDOM.clientHeight + 1) return view.scrollDOM;
+  for (let el = view.dom.parentElement; el; el = el.parentElement) {
+    const overflow = getComputedStyle(el).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll') && el.scrollHeight > el.clientHeight + 1) return el;
+  }
+  return view.scrollDOM;
+}
+
 function scheduleScroll(view: EditorView): void {
   view.requestMeasure({
-    read: (v) =>
-      typewriterScrollTop({
+    read: (v) => {
+      const scroller = scrollingElement(v);
+      const top = typewriterScrollTop({
         lineScreenTop: measureLineTop(v),
-        scrollerScreenTop: v.scrollDOM.getBoundingClientRect().top,
-        scrollTop: v.scrollDOM.scrollTop,
-        clientHeight: v.scrollDOM.clientHeight,
-      }),
-    write: (top, v) => {
-      if (Math.abs(v.scrollDOM.scrollTop - top) >= 1) v.scrollDOM.scrollTop = top;
+        scrollerScreenTop: scroller.getBoundingClientRect().top,
+        scrollTop: scroller.scrollTop,
+        clientHeight: scroller.clientHeight,
+      });
+      return { scroller, top };
+    },
+    write: ({ scroller, top }) => {
+      if (Math.abs(scroller.scrollTop - top) >= 1) scroller.scrollTop = top;
     },
   });
 }

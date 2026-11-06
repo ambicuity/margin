@@ -12,7 +12,11 @@ export const LINE_HEIGHT = 1.75;
 export const COLUMN_CHAR_WIDTH = 0.6;
 /** Top: the prototype's 12vh + 40px, less the 56px header that sits above the editor here. */
 export const EDITOR_PADDING = 'calc(12vh - 16px) clamp(18px, 6%, 48px) 34vh';
-export const TYPEWRITER_PADDING = '45vh clamp(18px, 6%, 48px) 55vh';
+/**
+ * Typewriter starts at the top like normal; the tall bottom padding lets the last
+ * line scroll up to the middle, so centring begins once the text reaches it.
+ */
+export const TYPEWRITER_PADDING = 'calc(12vh - 16px) clamp(18px, 6%, 48px) 55vh';
 
 /** Column width in px: `fontSize * 0.6 * lineChars`, as the prototype computed it. */
 export function columnWidth(fontSize: number, lineChars: number): number {
