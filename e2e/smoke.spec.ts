@@ -66,3 +66,21 @@ test('clicking the empty space below a short document puts the caret in it', asy
   await page.keyboard.type('from a click');
   await expect(page.locator('.cm-content')).toContainText('from a click');
 });
+
+test('floating panels hide the text behind them even without background blur', async ({ page }) => {
+  // WebKit can leave separately composited layers (the blinking cursor, spelling marks)
+  // out of backdrop blur, so panels must be nearly opaque on their own.
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await page.keyboard.press('Meta+,');
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await expect(dialog).toBeVisible();
+    const alpha = await dialog.evaluate((el) => {
+      const m = getComputedStyle(el).backgroundColor.match(/rgba?\(([^)]+)\)/);
+      const parts = m ? m[1].split(',').map(Number) : [];
+      return parts.length === 4 ? parts[3] : 1;
+    });
+    expect(alpha, theme).toBeGreaterThanOrEqual(0.9);
+    await page.keyboard.press('Escape');
+  }
+});

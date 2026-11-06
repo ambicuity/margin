@@ -8,7 +8,7 @@
   --glass-edge: rgba(255,255,255,0.13);
   --glass-hi: rgba(255,255,255,0.14);
   --panel: rgba(46,47,53,0.55);
-  --pop-glass: rgba(38,39,44,0.74);
+  --pop-glass: rgba(38,39,44,0.94);
   --seg-on: rgba(255,255,255,0.17);
   --sel-pill: rgba(255,255,255,0.09);
   --wall: radial-gradient(110% 70% at 0% 0%, oklch(0.34 0.04 250) 0%, transparent 62%), radial-gradient(90% 60% at 100% 100%, oklch(0.3 0.035 50) 0%, transparent 60%), #1c1d20;
@@ -55,7 +55,7 @@
   --glass-edge: rgba(0,0,0,0.07);
   --glass-hi: rgba(255,255,255,0.95);
   --panel: rgba(255,255,255,0.5);
-  --pop-glass: rgba(251,251,249,0.76);
+  --pop-glass: rgba(251,251,249,0.95);
   --seg-on: rgba(255,255,255,1);
   --sel-pill: rgba(0,0,0,0.07);
   --wall: radial-gradient(110% 70% at 0% 0%, oklch(0.9 0.04 240) 0%, transparent 62%), radial-gradient(90% 60% at 100% 100%, oklch(0.93 0.035 60) 0%, transparent 60%), #f1f0ec;
