@@ -14,6 +14,7 @@ import { useTheme } from './app/useTheme';
 import { usePanelWidths } from './app/usePanelWidths';
 import { useQuitGuard } from './app/quitGuard';
 import { useRevalidateOnFocus } from './app/useRevalidateOnFocus';
+import { useWindowTitle } from './app/useWindowTitle';
 import './app/app.css';
 
 export function App() {
@@ -35,6 +36,7 @@ export function App() {
 function Workspace() {
   useAppCommands();
   useRevalidateOnFocus();
+  useWindowTitle();
   const sidebarOpen = useView((s) => s.sidebar);
   const listOpen = useView((s) => s.list);
   const widths = usePanelWidths();

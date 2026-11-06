@@ -52,15 +52,9 @@ describe('exportDoc', () => {
   });
 
   it('pdf: renders the document into the print container and opens the print panel', async () => {
-    let titleWhilePrinting = '';
-    const print = vi.fn(async () => {
-      titleWhilePrinting = document.title;
-    });
-    document.title = 'Margin';
+    const print = vi.fn(async () => undefined);
     setBackendForTests({ ...getBackend(), print });
     await exportDoc('pdf');
-    expect(titleWhilePrinting).toBe('Welcome');
-    expect(document.title).toBe('Margin');
     expect(print).toHaveBeenCalledOnce();
     const root = document.getElementById('print-root');
     expect(root?.querySelector('h1')?.textContent).toBe('Welcome to Margin');

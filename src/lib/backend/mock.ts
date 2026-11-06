@@ -165,6 +165,9 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     pickImport: async () => [],
     openExternal: async () => undefined,
     print: async () => window.print(),
+    setWindowTitle: async (title) => {
+      document.title = title;
+    },
     assetUrl: () => BLANK_GIF,
     seed: async () => reseed(s, seed),
   };

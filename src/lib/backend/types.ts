@@ -88,6 +88,8 @@ export interface Backend {
   openExternal(url: string): Promise<void>;
   /** Opens the system print panel for the current page (PDF export). */
   print(): Promise<void>;
+  /** Sets the window title (Window menu, Mission Control, and the name the print panel gives a PDF). */
+  setWindowTitle(title: string): Promise<void>;
   assetUrl(rel: string): string;
   /** Re-creates any welcome document that is missing; existing files are untouched. */
   seed(): Promise<void>;

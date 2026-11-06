@@ -6,6 +6,7 @@ import { invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { Backend, Hit, Meta, Node, TrashEntry, Version } from './types';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 interface RustNode {
   id: string;
@@ -123,6 +124,7 @@ export function createTauriBackend(): Backend {
       open({ multiple: true, filters: [{ name: 'Documents', extensions: IMPORT_EXTENSIONS }] }).then(toList),
     openExternal: (url) => openUrl(url),
     print: () => invoke<void>('print_page'),
+    setWindowTitle: (title) => getCurrentWindow().setTitle(title),
     assetUrl: (rel) => (root ? convertFileSrc(`${root}/${rel}`) : ''),
     seed: () => invoke<void>('seed'),
   };

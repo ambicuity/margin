@@ -69,16 +69,12 @@ const nextFrame = () =>
 async function printPdf(doc: Doc): Promise<void> {
   preparePrintRoot(renderBody(doc), useSettings.getState().template);
   await nextFrame();
-  // The print panel names the PDF (title and "Save As") after the page title.
-  const appTitle = document.title;
-  document.title = stripExt(doc.name);
   try {
+    // The print panel names the PDF after the window title, which follows the open document.
     await getBackend().print();
   } catch (error) {
     console.error('Could not open the print panel', error);
     flash('Couldn’t open the print panel');
-  } finally {
-    document.title = appTitle;
   }
 }
 
