@@ -20,6 +20,7 @@ describe('parseMarginUrl', () => {
     for (const bad of [
       'https://example.com/new?text=x',
       'margin://append?path=Welcome.md&text=x',
+      'margin://patch?path=Welcome.md&text=x',
       'margin://open?path=../secret.md',
       'margin://open?path=Research/../../x.md',
       'margin://open?path=.margin/meta.json',
@@ -33,4 +34,27 @@ describe('parseMarginUrl', () => {
     expect(parseMarginUrl(`margin://new?text=${'a'.repeat(MAX_URL_TEXT + 1)}`)).toBeNull();
     expect(parseMarginUrl('margin://new?title=a%2Fb%3Ac')).toEqual({ action: 'new', text: '', title: 'a-b-c' });
   });
+
+  it('write: a library document, text, a mode (append by default) and the token', () => {
+    expect(parseMarginUrl('margin://write?path=Diary.md&text=Hello&token=abc')).toEqual(
+      { action: 'write', path: 'Diary.md', text: 'Hello', mode: 'append', token: 'abc', open: false });
+    expect(parseMarginUrl('margin://write?path=Notes/Log&text=x&mode=prepend&token=t&open=1')).toEqual(
+      { action: 'write', path: 'Notes/Log.md', text: 'x', mode: 'prepend', token: 't', open: true });
+    expect(parseMarginUrl('margin://write?path=a.txt&text=&mode=replace&token=t')).toMatchObject({ path: 'a.txt', text: '', mode: 'replace' });
+  });
+
+  it('write: refuses unknown modes, non-text files, empty appends, paths that leave the library', () => {
+    for (const bad of [
+      'margin://write?path=Diary.md&text=x&mode=delete&token=t',
+      'margin://write?path=photo.png&text=x&token=t',
+      'margin://write?path=Diary.md&text=&token=t',
+      'margin://write?path=../x.md&text=x&token=t',
+      'margin://write?text=x&token=t',
+    ]) expect(parseMarginUrl(bad), bad).toBeNull();
+  });
+
+  it('write without a token still parses, so Margin can explain what is missing', () => {
+    expect(parseMarginUrl('margin://write?path=Diary.md&text=x')).toMatchObject({ action: 'write', token: '' });
+  });
 });
+

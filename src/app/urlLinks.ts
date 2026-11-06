@@ -10,6 +10,7 @@ import { useEditor } from '../stores/editor';
 import { useLibrary } from '../stores/library';
 import { useView } from '../stores/view';
 import { goToWhenReady } from '../features/palette/goToWhenReady';
+import { writeLink } from './writeLink';
 
 const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 const flash = (msg: string): void => useView.getState().flash(msg);
@@ -30,6 +31,10 @@ export async function handleMarginLink(link: MarginLink): Promise<void> {
   if (link.action === 'search') {
     useView.getState().set({ paletteSeed: link.query });
     useView.getState().openPop('palette');
+  } else if (link.action === 'write') {
+    const id = await writeLink(link);
+    if (!id || !link.open) return;
+    await openDocument(id);
   } else if (link.action === 'open') {
     const node = useLibrary.getState().nodes.find((n) => n.kind === 'file' && n.id.toLowerCase() === link.path.toLowerCase());
     if (!node) {

@@ -198,3 +198,19 @@
   user-select: text;
   -webkit-user-select: text;
 }
+
+.prefs__token {
+  font-family: var(--editor-font, 'IBM Plex Mono', monospace);
+  font-size: var(--fs-caption);
+  color: var(--ink);
+  user-select: all;
+  -webkit-user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.prefs__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

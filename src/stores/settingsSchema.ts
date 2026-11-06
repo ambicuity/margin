@@ -48,6 +48,8 @@ export interface Settings {
   /** Hide Authors: fade text written by these authors. */
   authorsHidden: boolean;
   hiddenAuthors: Author[];
+  /** Secret that margin://write links must carry (Settings ▸ Automation); '' until created. */
+  automationToken: string;
 }
 
 export const FONT_SIZE_MIN = 12;
@@ -74,9 +76,13 @@ export const DEFAULT_SETTINGS: Settings = {
   styleCustom: [],
   authorsHidden: false,
   hiddenAuthors: ['ai', 'reference'],
+  automationToken: '',
 };
 
-type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template';
+type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template' | 'token';
+
+/** 128 random bits as hex (settings/automation.ts), or none yet. */
+const TOKEN_RE = /^(?:[0-9a-f]{32})?$/;
 
 const BUILTIN_TEMPLATES: readonly unknown[] = ['modern', 'classic', 'manuscript'];
 /** Same limits as the templates folder (src-tauri/src/commands/templates.rs): a plain name. */
@@ -102,6 +108,7 @@ const RULES: { [K in keyof Settings]: Rule } = {
   styleCustom: 'words',
   authorsHidden: 'boolean',
   hiddenAuthors: { list: AUTHORS },
+  automationToken: 'token',
 };
 
 export const clampFontSize = (size: number): number =>
@@ -117,6 +124,7 @@ function clean(rule: Rule, value: unknown): { ok: boolean; value?: unknown } {
   if (rule === 'number') return { ok: typeof value === 'number' && Number.isFinite(value), value };
   if (rule === 'boolean') return { ok: typeof value === 'boolean', value };
   if (rule === 'words') return Array.isArray(value) ? { ok: true, value: cleanWords(value) } : { ok: false };
+  if (rule === 'token') return { ok: typeof value === 'string' && TOKEN_RE.test(value), value };
   if (rule === 'template') return { ok: BUILTIN_TEMPLATES.includes(value) || (typeof value === 'string' && CUSTOM_TEMPLATE_RE.test(value)), value };
   if (Array.isArray(rule)) return { ok: rule.includes(value), value };
   if (!Array.isArray(value)) return { ok: false };

@@ -7,6 +7,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **`margin://write`** appends, prepends or replaces text in a library document
+  (for Shortcuts such as a diary), guarded by a token from the new Settings ▸
+  Automation; an open document changes through the editor, so ⌘Z undoes it.
 - **Search language** in the library filter: `"phrases"`, `-exclusions`, `OR`,
   `name:`, `#tag`, `NEAR(a, b, n)` and `[ ]` / `[x]` tasks. **Saved searches** become
   Smart Folders in the sidebar, stored with the library.

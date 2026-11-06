@@ -5,6 +5,7 @@ import { Segmented } from '../shared/Segmented';
 import { Toggle } from '../shared/Toggle';
 import { SEG_GROUPS, segPatch, segValue, TOGGLES, type SegGroup, type SettingsSection } from './settingsOptions';
 import { customName } from '../../lib/export/customTemplate';
+import { AutomationRow } from './AutomationRow';
 import { StyleWordsRow } from './StyleWordsRow';
 import './settings.css';
 
@@ -114,6 +115,9 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
       </Section>
       <Section id="library" title="Library">
         <LibraryRows {...library} />
+      </Section>
+      <Section id="automation" title="Automation">
+        <AutomationRow />
       </Section>
       <p className="prefs__note">Settings are saved on this Mac.</p>
     </>
