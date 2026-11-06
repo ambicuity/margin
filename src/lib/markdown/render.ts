@@ -5,6 +5,7 @@ import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
 import { normalizeText } from './outline';
 import { createBaseParser } from './parse';
+import { rehypeSourceLines } from './rehypeSourceLines';
 import { remarkMargin, type RemarkMarginOptions } from './remarkMargin';
 import { marginSchema } from './schema';
 
@@ -12,11 +13,17 @@ import { marginSchema } from './schema';
  * Renders Markdown to sanitized HTML. Synchronous; strips a leading BOM and
  * normalises line endings so `data-pos` offsets refer to the LF text.
  */
-export function renderMarkdown(text: string, opts: RemarkMarginOptions): string {
+export interface RenderFlags {
+  /** Tag top-level blocks with `data-line` (live preview only, not exports). */
+  sourceLines?: boolean;
+}
+
+export function renderMarkdown(text: string, opts: RemarkMarginOptions, flags: RenderFlags = {}): string {
   const source = normalizeText(text);
   const processor = createBaseParser()
     .use(remarkMargin, opts)
     .use(remarkRehype, { allowDangerousHtml: false })
+    .use(rehypeSourceLines, flags.sourceLines === true) // `false` turns a unified plugin off
     .use(rehypeKatex, { output: 'mathml' })
     .use(rehypeHighlight)
     .use(rehypeSanitize, marginSchema)

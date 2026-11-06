@@ -23,5 +23,6 @@ export function optionsFromInput(input: RenderInput): RemarkMarginOptions {
 }
 
 export function renderInput(input: RenderInput): string {
-  return renderMarkdown(input.text, optionsFromInput(input));
+  // The live preview: tagged with source lines for Split view scroll sync.
+  return renderMarkdown(input.text, optionsFromInput(input), { sourceLines: true });
 }

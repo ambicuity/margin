@@ -170,3 +170,19 @@ describe('renderMarkdown: accessibility', () => {
     expect(html).toContain('aria-label="Tick it"');
   });
 });
+
+describe('renderMarkdown: source lines', () => {
+  test('tags each top-level block with its source line, for split-view scroll sync', () => {
+    const html = renderMarkdown('# Title\n\nFirst paragraph.\n\n- one\n- two\n\n> quoted\n', opts, { sourceLines: true });
+    expect(html).toMatch(/<h1 data-line="1"/);
+    expect(html).toMatch(/<p data-line="3"/);
+    expect(html).toMatch(/<ul data-line="5"/);
+    expect(html).toMatch(/<blockquote data-line="8"/);
+    // Only top-level blocks: nested list items carry no line.
+    expect(html).not.toMatch(/<li data-line/);
+  });
+
+  test('exports and plain renders carry no source lines', () => {
+    expect(render('# Title\n\nText')).not.toContain('data-line');
+  });
+});

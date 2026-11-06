@@ -11,6 +11,7 @@ import { useTextIndex } from '../library/textIndex';
 import { handlePreviewClick } from './previewClicks';
 import { PreviewArticle } from './PreviewArticle';
 import { PreviewBar } from './PreviewBar';
+import { useSplitScrollSync } from './scrollSync';
 import { usePreviewHtml } from './usePreviewHtml';
 import { pagesFrom, pageSignature, usePagination, useWidth } from './usePagination';
 import './preview.css';
@@ -50,6 +51,9 @@ export function Preview() {
   const desk = useRef<HTMLDivElement | null>(null);
   const width = useWidth(desk);
   const breaks = usePagination(desk, pageSignature(text, template, width), pdf && blocks.length > 0);
+  const isSplit = useView((s) => s.layout === 'split');
+  // Split view (web only; PDF pages are paginated): the preview follows the editor.
+  useSplitScrollSync(desk, isSplit && !pdf, blocks);
   const style: CSSProperties = { fontFamily: TEMPLATES[template].font, fontSize: TEMPLATES[template].size };
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     handlePreviewClick(e.target as HTMLElement, () => e.preventDefault());
