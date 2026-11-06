@@ -1,3 +1,4 @@
+import { history, redo, undo } from '@codemirror/commands';
 import { EditorSelection } from '@codemirror/state';
 import { makeView, textsWithClass } from '../testView';
 import { authorship, authorSpans, markAuthor, setAuthors } from './authorship';
@@ -41,5 +42,50 @@ describe('authorship', () => {
     view.dispatch({ effects: setAuthors.of([{ from: 4, to: 9, author: 'reference' }]) });
     view.dispatch({ changes: { from: 0, insert: '>> ' }, userEvent: 'input.type', selection: EditorSelection.cursor(3) });
     expect(authorSpans(view.state)).toEqual([{ from: 7, to: 12, author: 'reference' }]);
+  });
+
+  describe('undo history (roadmap #7)', () => {
+    const withHistory = () => [history(), ext()];
+
+    test('undoing a deletion brings the text back with its author', () => {
+      const view = makeView({ doc: 'Mine. Quoted words. More.', extensions: withHistory() });
+      view.dispatch({ effects: setAuthors.of([{ from: 6, to: 19, author: 'reference' }]) });
+      view.dispatch({ changes: { from: 6, to: 19 }, userEvent: 'delete.selection' });
+      expect(authorSpans(view.state)).toEqual([]);
+      undo(view);
+      expect(view.state.doc.toString()).toBe('Mine. Quoted words. More.');
+      expect(authorSpans(view.state)).toEqual([{ from: 6, to: 19, author: 'reference' }]);
+      redo(view);
+      expect(authorSpans(view.state)).toEqual([]);
+    });
+
+    test('undoing part of a deletion restores only what was deleted', () => {
+      const view = makeView({ doc: 'aaaa', extensions: withHistory() });
+      view.dispatch({ effects: setAuthors.of([{ from: 0, to: 4, author: 'ai' }]) });
+      view.dispatch({ changes: { from: 1, to: 3 }, userEvent: 'delete.selection' });
+      expect(authorSpans(view.state)).toEqual([{ from: 0, to: 2, author: 'ai' }]);
+      undo(view);
+      expect(authorSpans(view.state)).toEqual([{ from: 0, to: 4, author: 'ai' }]);
+    });
+
+    test('undo and redo a re-mark', () => {
+      const view = makeView({ doc: 'one two three', extensions: withHistory() });
+      view.dispatch({ effects: setAuthors.of([{ from: 4, to: 7, author: 'reference' }]) });
+      view.dispatch({ effects: markAuthor.of({ from: 0, to: 13, author: 'ai' }) });
+      expect(authorSpans(view.state)).toEqual([{ from: 0, to: 13, author: 'ai' }]);
+      undo(view);
+      expect(authorSpans(view.state)).toEqual([{ from: 4, to: 7, author: 'reference' }]);
+      redo(view);
+      expect(authorSpans(view.state)).toEqual([{ from: 0, to: 13, author: 'ai' }]);
+    });
+
+    test('undoing typing leaves the surrounding marks alone', () => {
+      const view = makeView({ doc: 'abcdef', extensions: withHistory() });
+      view.dispatch({ effects: setAuthors.of([{ from: 0, to: 6, author: 'ai' }]) });
+      view.dispatch({ changes: { from: 3, insert: 'XY' }, userEvent: 'input.type' });
+      undo(view);
+      expect(view.state.doc.toString()).toBe('abcdef');
+      expect(authorSpans(view.state)).toEqual([{ from: 0, to: 6, author: 'ai' }]);
+    });
   });
 });
