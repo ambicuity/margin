@@ -1,0 +1,22 @@
+/** Selects a range once the editor shows document `id` (it may still be mounting). */
+import { goTo } from '../../editor/commands';
+import { useEditor } from '../../stores/editor';
+import { getEditorHandle } from '../document/editorRef';
+
+export const GOTO_RETRIES = 10;
+
+const nextFrame = (cb: () => void): void => {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(cb);
+  else setTimeout(cb, 16);
+};
+
+export function goToWhenReady(id: string, from: number, length: number, tries = GOTO_RETRIES): void {
+  const v = getEditorHandle()?.view;
+  const s = useEditor.getState();
+  const ready = v && s.activeId === id && v.state.doc.toString() === (s.texts[id] ?? '').replace(/\r\n?/g, '\n');
+  if (v && ready) {
+    goTo(v, from, length);
+    return;
+  }
+  if (tries > 0) nextFrame(() => goToWhenReady(id, from, length, tries - 1));
+}

@@ -127,4 +127,10 @@ describe('createTauriBackend', () => {
       convertFileSrc('/Users/me/Documents/Margin/Research/alice.jpg'),
     );
   });
+  it('seed invokes the Rust seed command', async () => {
+    invoke.mockResolvedValueOnce(undefined);
+    const b = createTauriBackend();
+    await b.seed();
+    expect(invoke).toHaveBeenCalledWith('seed');
+  });
 });

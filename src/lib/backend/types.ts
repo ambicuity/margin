@@ -71,6 +71,8 @@ export interface Backend {
   pickImport(): Promise<string[]>;
   openExternal(url: string): Promise<void>;
   assetUrl(rel: string): string;
+  /** Re-creates any welcome document that is missing; existing files are untouched. */
+  seed(): Promise<void>;
 }
 
 export const DEFAULT_META: Meta = {

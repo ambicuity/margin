@@ -1,0 +1,75 @@
+/** File > Import… and Format > Insert Image… flows (desktop only). */
+import type { EditorView } from '@codemirror/view';
+import { insertBlock } from '../../editor/commands';
+import { getBackend } from '../../lib/backend';
+import { isSmartCwd } from '../../stores/librarySelectors';
+import { nameOf, parentOf } from '../../stores/paths';
+import { activeId, basename, flash, isTauri, lib, refreshLibrary } from './commandContext';
+
+export const IMAGE_RE = /\.(png|jpe?g|gif|webp)$/i;
+const DESKTOP_ONLY = 'Import needs the desktop app';
+
+function importTarget(): string {
+  const { cwd, nodes } = lib();
+  if (cwd === '' || (!isSmartCwd(cwd) && nodes.some((n) => n.id === cwd && n.kind === 'folder'))) return cwd;
+  const id = activeId();
+  return id ? parentOf(id) : '';
+}
+
+async function importOne(abs: string, parent: string): Promise<void> {
+  const backend = getBackend();
+  if (IMAGE_RE.test(abs)) {
+    await backend.importImage(abs, parent);
+    return;
+  }
+  const { readTextFile } = await import('@tauri-apps/plugin-fs');
+  const text = await readTextFile(abs);
+  const node = await backend.createFile(parent, basename(abs));
+  await backend.writeFile(node.id, text);
+}
+
+/** Copies picked documents and images into the current folder. */
+export async function importFiles(): Promise<void> {
+  if (!isTauri()) {
+    flash(DESKTOP_ONLY);
+    return;
+  }
+  const paths = await getBackend().pickImport();
+  if (!paths.length) return;
+  const parent = importTarget();
+  let imported = 0;
+  for (const abs of paths) {
+    try {
+      await importOne(abs, parent);
+      imported += 1;
+    } catch (error) {
+      console.error(`Could not import ${abs}`, error);
+      flash(`Couldn’t import “${basename(abs)}”`);
+    }
+  }
+  await refreshLibrary();
+  if (imported === 1) flash(`Imported “${basename(paths[0] ?? '')}”`);
+  else if (imported > 1) flash(`Imported ${imported} files`);
+}
+
+/** Picks images, copies them next to the active document and inserts `/name.ext` lines. */
+export async function insertImages(v: EditorView): Promise<void> {
+  if (!isTauri()) {
+    flash(DESKTOP_ONLY);
+    return;
+  }
+  const images = (await getBackend().pickImport()).filter((p) => IMAGE_RE.test(p));
+  if (!images.length) return;
+  const id = activeId();
+  const parent = id ? parentOf(id) : '';
+  for (const abs of images) {
+    try {
+      const rel = await getBackend().importImage(abs, parent);
+      insertBlock(v, `/${nameOf(rel)}`);
+    } catch (error) {
+      console.error(`Could not insert ${abs}`, error);
+      flash(`Couldn’t insert “${basename(abs)}”`);
+    }
+  }
+  await refreshLibrary();
+}

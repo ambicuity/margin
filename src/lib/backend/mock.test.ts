@@ -185,4 +185,15 @@ describe('createMockBackend', () => {
     const empty = createMockBackend();
     expect(await empty.listTree()).toEqual([]);
   });
+  it('seed re-adds missing seed files and leaves edited ones alone', async () => {
+    // Arrange
+    await b.writeFile('Welcome.md', 'changed');
+    const entry = await b.trashNode('Research/Earth.md');
+    // Act
+    await b.seed();
+    // Assert
+    expect(b.files.get('Welcome.md')).toBe('changed');
+    expect(await b.readFile('Research/Earth.md')).toBe(SEED['Research/Earth.md']);
+    expect((await b.listTrash()).map((t) => t.tid)).toContain(entry.tid);
+  });
 });

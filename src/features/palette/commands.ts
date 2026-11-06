@@ -1,0 +1,54 @@
+/** The single command table behind the native menu, palette, context menus and shortcuts. */
+import registry from './commandIds.json';
+import { kbdGlyphs } from './accelerators';
+import type { Behaviors, Command } from './commandTypes';
+import { flash } from './commandContext';
+import { EDIT_COMMANDS } from './editCommands';
+import { FILE_COMMANDS } from './fileCommands';
+import { VIEW_COMMANDS } from './viewCommands';
+
+export type { Command } from './commandTypes';
+
+interface RegistryEntry {
+  id: string;
+  group: string;
+  label: string;
+  accelerator?: string;
+}
+
+const BEHAVIORS: Behaviors = { ...FILE_COMMANDS, ...EDIT_COMMANDS, ...VIEW_COMMANDS };
+
+export const GROUP_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
+  registry.groups.map((g) => [g.id, g.label]),
+);
+
+const missing = () => flash('That command isn’t available yet');
+
+function toCommand(entry: RegistryEntry): Command {
+  const behavior = BEHAVIORS[entry.id] ?? { run: missing };
+  return { id: entry.id, group: entry.group, label: entry.label, kbd: kbdGlyphs(entry.accelerator), ...behavior };
+}
+
+let cache: Command[] | null = null;
+
+/** One Command per registry entry, in registry order. Behaviours read stores lazily. */
+export function buildCommands(): Command[] {
+  if (!cache) cache = (registry.commands as RegistryEntry[]).map(toCommand);
+  return cache;
+}
+
+export function findCommand(id: string): Command | undefined {
+  return buildCommands().find((c) => c.id === id);
+}
+
+/** Looks up and runs a command; disabled and unknown ids are ignored, failures flash. */
+export async function runCommand(id: string): Promise<void> {
+  const cmd = findCommand(id);
+  if (!cmd || cmd.disabled?.()) return;
+  try {
+    await cmd.run();
+  } catch (error) {
+    console.error(`Command ${id} failed`, error);
+    flash(`Couldn’t ${(cmd.dynamicLabel?.() ?? cmd.label).replace(/…$/, '').toLowerCase()}`);
+  }
+}

@@ -1,0 +1,14 @@
+/* Context menu: prototype glass sheet, 230px minimum, above everything. */
+
+.ctx-menu {
+  min-width: 230px;
+  z-index: 200;
+  border-radius: 13px;
+  font-size: 13px;
+}
+
+.ctx-menu__sep {
+  height: 1px;
+  margin: 5px 8px;
+  background: var(--line);
+}

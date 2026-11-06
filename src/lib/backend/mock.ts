@@ -65,6 +65,15 @@ function snapshot(versions: Map<string, VersionRecord[]>, rel: string, text: str
   return ms;
 }
 
+/** Re-adds every seed file that no longer exists; edited files keep their text. */
+function reseed(s: MockState, seed: Record<string, string>): void {
+  for (const [rel, text] of Object.entries(seed)) {
+    if (s.files.has(rel)) continue;
+    ensureFolders(s, rel);
+    s.files.set(rel, text);
+  }
+}
+
 function readVersion(versions: Map<string, VersionRecord[]>, rel: string, ms: number): string {
   const found = (versions.get(rel) ?? []).find((v) => v.ms === ms);
   if (!found) throw new Error('missing');
@@ -133,5 +142,6 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     pickImport: async () => [],
     openExternal: async () => undefined,
     assetUrl: () => BLANK_GIF,
+    seed: async () => reseed(s, seed),
   };
 }

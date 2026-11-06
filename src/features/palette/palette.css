@@ -1,0 +1,112 @@
+/* Command palette: prototype glass sheet at 14vh, 580px wide. */
+
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(0,0,0,0.1);
+}
+
+.palette {
+  position: absolute;
+  top: 14vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 580px;
+  max-width: calc(100vw - 40px);
+  padding: 6px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--pop-glass);
+  backdrop-filter: blur(40px) saturate(1.8);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  border: 0.5px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px rgba(0,0,0,0.06), 0 22px 60px rgba(0,0,0,0.24);
+}
+
+.palette__field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.palette__glass {
+  color: var(--muted);
+}
+
+.palette__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 19px;
+  caret-color: var(--accent);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.palette__list {
+  max-height: 52vh;
+  overflow: auto;
+  padding-top: 6px;
+}
+
+.palette__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  --palette-sub: var(--muted);
+}
+
+.palette__item--on {
+  background: var(--accent);
+  color: #fff;
+  --palette-sub: rgba(255,255,255,0.82);
+}
+
+.palette__icon {
+  width: 18px;
+  display: flex;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--palette-sub);
+}
+
+.palette__label {
+  flex: none;
+  max-width: 60%;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.palette__group {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--palette-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.palette__kbd {
+  font-size: 12px;
+  color: var(--palette-sub);
+  white-space: nowrap;
+}
+
+.palette__empty {
+  padding: 14px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
