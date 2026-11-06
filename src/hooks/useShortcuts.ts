@@ -19,12 +19,18 @@ interface Binding {
 const EDITOR_POPUP = '.cm-tooltip-autocomplete, .cm-panels';
 
 const TAURI_ONLY_IDS = new Set(['nextTab', 'previousTab', 'commandPalette']);
+/**
+ * Inside Tauri the web view has built-in ⌘B / ⌘I for rich text, which would
+ * swallow these keys before the menu sees them, so Format shortcuts are handled
+ * here as well (useAppCommands drops the duplicate if the menu also fires).
+ */
+const IN_PAGE_GROUPS = new Set(['format']);
 
 const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
-const ALL_BINDINGS: Binding[] = (registry.commands as { id: string; accelerator?: string }[])
+const ALL_BINDINGS: (Binding & { group: string })[] = (registry.commands as { id: string; group: string; accelerator?: string }[])
   .filter((c) => c.accelerator)
-  .map((c) => ({ id: c.id, chord: parseAccelerator(c.accelerator!) }));
+  .map((c) => ({ id: c.id, group: c.group, chord: parseAccelerator(c.accelerator!) }));
 
 /** Most specific chords first so ⇧⌘N is tried before ⌘N. */
 const byModifierCount = (a: Binding, b: Binding): number => {
@@ -33,7 +39,7 @@ const byModifierCount = (a: Binding, b: Binding): number => {
 };
 
 export function shortcutBindings(inTauri: boolean): Binding[] {
-  const list = inTauri ? ALL_BINDINGS.filter((b) => TAURI_ONLY_IDS.has(b.id)) : ALL_BINDINGS;
+  const list = inTauri ? ALL_BINDINGS.filter((b) => TAURI_ONLY_IDS.has(b.id) || IN_PAGE_GROUPS.has(b.group)) : ALL_BINDINGS;
   return [...list].sort(byModifierCount);
 }
 

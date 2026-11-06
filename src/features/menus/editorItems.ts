@@ -1,9 +1,9 @@
 /** Context menu for the editor text (prototype `ctxItems` editor branch). */
-import { insertLink, setHeading, toggleLines, wrapSelection } from '../../editor/commands';
+import { findCommand, runCommand } from '../palette/commands';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { getEditorHandle } from '../document/editorRef';
-import { copyText, withEditor } from '../palette/commandContext';
+import { copyText } from '../palette/commandContext';
 import { setSearchIntent } from '../palette/intents';
 import { SEP, type CtxEntry } from './menuTypes';
 
@@ -42,6 +42,12 @@ function findLabel(sel: string): string {
   return `Find “${shown}”`;
 }
 
+/** A context-menu row that runs the same command as the menu bar, with its shortcut. */
+function command(id: string): CtxEntry {
+  const cmd = findCommand(id);
+  return { label: cmd?.label ?? id, kbd: cmd?.kbd || undefined, run: () => runCommand(id) };
+}
+
 export function editorItems(): CtxEntry[] {
   const sel = getEditorHandle()?.getSelection() ?? '';
   const spell = useSettings.getState().spell;
@@ -49,14 +55,9 @@ export function editorItems(): CtxEntry[] {
     { label: 'Cut', kbd: '⌘X', disabled: !sel, run: cut },
     { label: 'Copy', kbd: '⌘C', disabled: !sel, run: copy },
     { label: 'Paste', kbd: '⌘V', run: paste }, SEP,
-    { label: 'Bold', kbd: '⌘B', run: withEditor((v) => wrapSelection(v, '**', '**')) },
-    { label: 'Italic', kbd: '⌘I', run: withEditor((v) => wrapSelection(v, '*', '*')) },
-    { label: 'Link', run: withEditor(insertLink) }, SEP,
-    { label: 'Heading 1', kbd: '⌥⌘1', run: withEditor((v) => setHeading(v, 1)) },
-    { label: 'Heading 2', kbd: '⌥⌘2', run: withEditor((v) => setHeading(v, 2)) },
-    { label: 'Bulleted List', run: withEditor((v) => toggleLines(v, 'ul')) },
-    { label: 'Task List', run: withEditor((v) => toggleLines(v, 'task')) },
-    { label: 'Quote', run: withEditor((v) => toggleLines(v, 'quote')) }, SEP,
+    command('bold'), command('italic'), command('link'), SEP,
+    command('heading1'), command('heading2'),
+    command('bulletList'), command('taskList'), command('quote'), SEP,
     { label: findLabel(sel), kbd: '⌘F', run: () => {
       setSearchIntent(sel ? { query: sel.split('\n')[0] ?? '' } : {});
       useView.getState().openPop('search');

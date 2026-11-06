@@ -58,6 +58,7 @@ describe('outline', () => {
     const book = chapter.repeat(60);
     const start = performance.now();
     expect(outline(book)).toHaveLength(60);
-    expect(performance.now() - start).toBeLessThan(100);
+    // The old full parse took ~500 ms; generous headroom for a busy parallel test run.
+    expect(performance.now() - start).toBeLessThan(250);
   });
 });

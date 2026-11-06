@@ -217,32 +217,38 @@
     {
       "id": "strikethrough",
       "group": "format",
-      "label": "Strikethrough"
+      "label": "Strikethrough",
+      "accelerator": "CmdOrCtrl+Shift+X"
     },
     {
       "id": "inlineCode",
       "group": "format",
-      "label": "Inline Code"
+      "label": "Inline Code",
+      "accelerator": "CmdOrCtrl+Shift+C"
     },
     {
       "id": "link",
       "group": "format",
-      "label": "Link"
+      "label": "Link",
+      "accelerator": "CmdOrCtrl+K"
     },
     {
       "id": "bulletList",
       "group": "format",
-      "label": "Bulleted List"
+      "label": "Bulleted List",
+      "accelerator": "CmdOrCtrl+Shift+8"
     },
     {
       "id": "numberedList",
       "group": "format",
-      "label": "Numbered List"
+      "label": "Numbered List",
+      "accelerator": "CmdOrCtrl+Shift+7"
     },
     {
       "id": "taskList",
       "group": "format",
-      "label": "Task List"
+      "label": "Task List",
+      "accelerator": "CmdOrCtrl+Shift+9"
     },
     {
       "id": "quote",

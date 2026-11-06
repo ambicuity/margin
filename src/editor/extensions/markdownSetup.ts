@@ -1,13 +1,15 @@
 /** Core markdown editing setup: language, keymaps, bracket pairs, history, wrapping. */
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
 import { indentUnit } from '@codemirror/language';
-import { EditorSelection, type Extension } from '@codemirror/state';
+import { EditorSelection, Prec, type Extension } from '@codemirror/state';
 import { drawSelection, EditorView, keymap, type Command } from '@codemirror/view';
 import { indentLines, moveLine } from '../commands';
 import { smartQuotes } from './smartQuotes';
 import { clickBelowText } from './clickBelowText';
+import { withoutAppShortcuts } from '../reservedKeys';
+import { nativeFormatting } from './nativeFormatting';
 
 export interface MarkdownSetupOptions {
   smartQuotes: () => boolean;
@@ -80,14 +82,17 @@ export function markdownSetup(opts: MarkdownSetupOptions): Extension[] {
     smartQuotes(opts.smartQuotes),
     editingKeymap,
     EditorView.inputHandler.of(wrapTypedPair),
-    markdown({ base: markdownLanguage, addKeymap: true }),
+    markdown({ base: markdownLanguage, addKeymap: false }),
+    // Same high precedence markdown({ addKeymap: true }) would use: list continuation on Return.
+    Prec.high(keymap.of(withoutAppShortcuts(markdownKeymap))),
     markdownLanguage.data.of({ closeBrackets: { brackets: AUTO_CLOSE_BRACKETS } }),
     closeBrackets(),
     history(),
     drawSelection(),
     EditorView.lineWrapping,
     indentUnit.of(INDENT_UNIT),
-    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
+    keymap.of(withoutAppShortcuts([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap])),
     clickBelowText(),
+    nativeFormatting(),
   ];
 }

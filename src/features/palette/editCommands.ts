@@ -1,14 +1,16 @@
 /** Edit toggles and Format menu commands (through the live editor view). */
 import {
-  insertBlock, insertLink, setHeading, toggleLines, wrapSelection, type ListKind,
+  insertBlock, setHeading, toggleLines, type ListKind,
 } from '../../editor/commands';
+import { toggleInline, type InlineKind } from '../../editor/inlineFormat';
+import { makeLink, toggleCodeBlock } from '../../editor/blockFormat';
 import type { Behaviors } from './commandTypes';
 import { prefs, withEditor } from './commandContext';
 import { insertImages } from './importFiles';
 
 const TABLE = '| Column | Column |\n|---|---|\n| Cell | Cell |';
 const lines = (kind: ListKind) => ({ run: withEditor((v) => toggleLines(v, kind)) });
-const wrap = (l: string, r: string) => ({ run: withEditor((v) => wrapSelection(v, l, r)) });
+const inline = (kind: InlineKind) => ({ run: withEditor((v) => v.dispatch(toggleInline(v.state, kind))) });
 const block = (str: string) => ({ run: withEditor((v) => insertBlock(v, str)) });
 
 export const EDIT_COMMANDS: Behaviors = {
@@ -20,16 +22,16 @@ export const EDIT_COMMANDS: Behaviors = {
   heading1: { run: withEditor((v) => setHeading(v, 1)) },
   heading2: { run: withEditor((v) => setHeading(v, 2)) },
   heading3: { run: withEditor((v) => setHeading(v, 3)) },
-  bold: wrap('**', '**'),
-  italic: wrap('*', '*'),
-  strikethrough: wrap('~~', '~~'),
-  inlineCode: wrap('`', '`'),
-  link: { run: withEditor((v) => insertLink(v)) },
+  bold: inline('bold'),
+  italic: inline('italic'),
+  strikethrough: inline('strike'),
+  inlineCode: inline('code'),
+  link: { run: withEditor((v) => v.dispatch(makeLink(v.state))) },
   bulletList: lines('ul'),
   numberedList: lines('ol'),
   taskList: lines('task'),
   quote: lines('quote'),
-  codeBlock: block('```\ncode\n```'),
+  codeBlock: { run: withEditor((v) => v.dispatch(toggleCodeBlock(v.state))) },
   divider: block('---'),
   insertTable: block(TABLE),
   insertImage: { run: withEditor(insertImages) },
