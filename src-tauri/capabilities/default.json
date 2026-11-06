@@ -15,6 +15,8 @@
     "opener:default",
     "opener:allow-reveal-item-in-dir",
     "store:default",
-    "fs:allow-read-text-file"
+    "fs:allow-read-text-file",
+    "core:window:allow-show",
+    "core:window:allow-set-focus"
   ]
 }

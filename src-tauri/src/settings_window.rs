@@ -13,6 +13,8 @@ const HEIGHT: f64 = 640.0;
 #[tauri::command]
 pub fn open_settings(app: AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(LABEL) {
+        // Also the safety net if the page never showed itself (see below).
+        window.show().ok();
         window.unminimize().ok();
         return window.set_focus().map_err(|e| format!("Can’t show Settings: {e}"));
     }
@@ -23,6 +25,9 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
         .minimizable(false)
         .maximizable(false)
         .center()
+        // Hidden until the page has rendered (SettingsWindow.tsx calls show), so
+        // a dark Mac never sees a white window first.
+        .visible(false)
         .build()
         .map(|_| ())
         .map_err(|e| format!("Can’t open Settings: {e}"))

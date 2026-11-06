@@ -2,6 +2,7 @@
  *  non-modal, changes apply at once, closed with ⌘W or its close button. It
  *  shares the sections with the in-window sheet and talks to the main window
  *  through windowBridge.ts. */
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { useEffect, useState } from 'react';
 import { getBackend } from '../../lib/backend';
 import { useSettings } from '../../stores/settings';
@@ -31,6 +32,14 @@ export function SettingsWindow() {
   useEffect(() => {
     useSettings.getState().hydrate().finally(() => setReady(true));
   }, []);
+  useEffect(() => {
+    if (!isReady) return;
+    // The window is created hidden; show it once the content is rendered.
+    // Not via requestAnimationFrame: WebKit does not run it in a hidden window.
+    const win = getCurrentWebviewWindow();
+    win.show().then(() => win.setFocus())
+      .catch((error: unknown) => console.error('Could not show the Settings window', error));
+  }, [isReady]);
 
   const changeRoot = async (): Promise<void> => {
     const picked = await pickLibraryFolder();
