@@ -21,6 +21,12 @@ npx playwright test    # offline smoke test against the dev server
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
+## User guide
+
+Every feature is documented in [docs/user-guide](docs/user-guide/README.md).
+The keyboard shortcut page is generated from the menu definitions:
+`npm run docs:shortcuts` (a test fails if it is out of date).
+
 ## Build the app
 
 ```bash

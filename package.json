@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "docs:shortcuts": "node scripts/shortcuts-doc.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
