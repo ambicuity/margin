@@ -55,7 +55,7 @@ describe('exportDoc', () => {
     const print = vi.fn(async () => undefined);
     setBackendForTests({ ...getBackend(), print });
     await exportDoc('pdf');
-    expect(print).toHaveBeenCalledOnce();
+    expect(print).toHaveBeenCalledWith('Welcome');
     const root = document.getElementById('print-root');
     expect(root?.querySelector('h1')?.textContent).toBe('Welcome to Margin');
     expect(useView.getState().preview).toBe(false);

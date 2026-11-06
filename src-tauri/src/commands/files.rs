@@ -40,7 +40,8 @@ pub fn read_file_stamped(root: &Path, rel: &str) -> Result<(String, u64), String
     Ok((text, stamp))
 }
 
-/// Writes `text` unconditionally, creating missing parent folders.
+/// Writes `text` unconditionally, creating missing parent folders (tests and fixtures).
+#[cfg(test)]
 pub fn write_file(root: &Path, rel: &str, text: &str) -> Result<u64, String> {
     write_checked(root, rel, text, None)
 }

@@ -87,7 +87,7 @@ export interface Backend {
   pickImport(): Promise<string[]>;
   openExternal(url: string): Promise<void>;
   /** Opens the system print panel for the current page (PDF export). */
-  print(): Promise<void>;
+  print(title?: string): Promise<void>;
   /** Sets the window title (Window menu, Mission Control, and the name the print panel gives a PDF). */
   setWindowTitle(title: string): Promise<void>;
   /** Native macOS full screen for the window. */

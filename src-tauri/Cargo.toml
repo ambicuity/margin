@@ -32,5 +32,12 @@ dirs = "6"
 chrono = "0.4"
 regex = "1"
 
+# Native printing with a job title (see src/print.rs). Versions match what wry uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+objc2-app-kit = { version = "0.3", features = ["NSPrintOperation", "NSPrintInfo", "NSWindow", "NSView", "NSResponder"] }
+objc2-web-kit = { version = "0.3", features = ["WKWebView", "objc2-app-kit"] }
+
 [dev-dependencies]
 tempfile = "3"

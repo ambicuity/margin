@@ -1,5 +1,6 @@
 mod commands;
 mod menu;
+mod print;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -48,7 +49,7 @@ pub fn run() {
             menu::set_menu_checked,
             menu::set_menu_label,
             commands::quit_app,
-            commands::print_page,
+            print::print_page,
             commands::read_authors,
             commands::write_authors,
         ])

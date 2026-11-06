@@ -123,7 +123,7 @@ export function createTauriBackend(): Backend {
     pickImport: () =>
       open({ multiple: true, filters: [{ name: 'Documents', extensions: IMPORT_EXTENSIONS }] }).then(toList),
     openExternal: (url) => openUrl(url),
-    print: () => invoke<void>('print_page'),
+    print: (title) => invoke<void>('print_page', { title: title ?? null }),
     setWindowTitle: (title) => getCurrentWindow().setTitle(title),
     setFullscreen: (on) => getCurrentWindow().setFullscreen(on),
     readAuthors: (rel) => invoke<string | null>('read_authors', { rel }),

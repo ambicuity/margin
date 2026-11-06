@@ -2,14 +2,16 @@
 //! are copied verbatim from `Margin v2.dc.html` (`TXT`).
 
 use std::fs;
+
+use super::atomic::write_atomic;
 use std::path::Path;
 
 const WELCOME: &str = r####"# Welcome to Margin
 
-Margin is a quiet place to write. Plain text in, beautiful pages out. Everything lives on this Mac: On My Mac, Documents and Desktop.
+Margin is a quiet place to write. Plain text in, beautiful pages out. Everything lives on this Mac, as ordinary files in your library folder.
 
 ## Focus
-Press ⌘D to dim everything but the sentence you are writing. Pick Paragraph in the view menu to widen the light.
+Press ⌘D to dim everything but the sentence you are writing. The Focus menu has Paragraph and Typewriter too. ⇧⌘↩ hides everything but your text.
 
 ## Start
 Don’t worry about format. Write plain text first, then press ⌘R to see it typeset. Choose Split in the preview bar to write and read side by side.
@@ -18,7 +20,7 @@ Don’t worry about format. Write plain text first, then press ⌘R to see it ty
 Folders, Recents and hashtags live in the sidebar; write a tag like #draft anywhere in a file. Drag a file onto a folder to move it, or onto Favorites to pin it. Click the title above to rename, tag or move this file.
 
 ## Write
-Lists keep going when you press Return; press Return on an empty item to end the list. Tab indents, ⇧Tab outdents, ⌥↑ and ⌥↓ move lines.
+⌘B bold, ⌘I italic, ⌘K link: press again to remove. Lists keep going when you press Return; press Return on an empty item to end the list. Tab indents, ⇧Tab outdents, ⌥↑ and ⌥↓ move lines.
 
 - [x] Try a task list
 - [ ] Click a box in preview to tick it
@@ -29,13 +31,13 @@ Lists keep going when you press Return; press Return on an empty item to end the
 > Select a word and type * to make it italic.
 
 ## Search
-Press ⌘F to jump between headings or find any word in the document.
+Press ⌘F to jump between headings or find any word in the document. ⇧⌘P searches commands, documents and text everywhere.
 
 ## Clean
-Turn on Style check (⌘K) to strike fillers and flag repeated words. Syntax (⌘J) colors adjectives, nouns, adverbs, verbs and conjunctions.
+The Focus menu checks your style (⌥⇧⌘D: fillers, clichés, redundancies, your own words) and colors parts of speech (⇧⌘D). Hide Authors (⇧⌘A) fades text you pasted, leaving only your own words.
 
 ## Shape
-Pick a template in the preview bar, then export to HTML, Markdown, Word or PDF (⌘E).
+Pick a template in the preview bar, then export from the File menu: HTML, Markdown, Word, or PDF (⌘P).
 
 ## Embed
 Put a file name on its own line to embed it: an image, a table, another document. See [[Content blocks]].
@@ -171,6 +173,39 @@ const FILES: [(&str, &str); 13] = [
     ("Desktop/Ideas.txt", IDEAS),
 ];
 
+/// Earlier versions of sample documents, by FNV-1a 64 fingerprint of their exact text.
+/// A sample still identical to one of these was never edited, so it is safe to bring up to date.
+const PREVIOUS_SAMPLES: &[(&str, u64)] = &[
+    ("Welcome.md", 0xc515_6c72_330e_eb52),
+    ("Content blocks.md", 0xaae7_5a67_6ea6_45dd),
+    ("Alice in Wonderland/1.3 Down down down.md", 0x1a72_30a8_9f2f_e221),
+];
+
+fn fingerprint(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// Replaces samples the user never edited with their current text (old shortcuts,
+/// a missing image). Anything that differs from a known earlier version is left alone.
+pub fn refresh_unedited_samples(root: &Path) -> Result<usize, String> {
+    let mut updated = 0;
+    for (rel, old) in PREVIOUS_SAMPLES {
+        let path = root.join(rel);
+        let Ok(bytes) = fs::read(&path) else { continue };
+        if fingerprint(&bytes) != *old {
+            continue;
+        }
+        let Some((_, text)) = FILES.iter().find(|(r, _)| r == rel) else { continue };
+        write_atomic(&path, text.as_bytes()).map_err(|e| format!("Can’t update {rel}: {e}"))?;
+        updated += 1;
+    }
+    let image = root.join(SAMPLE_IMAGE);
+    if updated > 0 && !image.exists() {
+        fs::write(&image, SAMPLE_IMAGE_BYTES).map_err(|e| format!("Can’t write {SAMPLE_IMAGE}: {e}"))?;
+    }
+    Ok(updated)
+}
+
 /// The image the "Content blocks" sample embeds with `/margin.png`.
 const SAMPLE_IMAGE: &str = "margin.png";
 const SAMPLE_IMAGE_BYTES: &[u8] = include_bytes!("../../icons/128x128@2x.png");
@@ -213,5 +248,22 @@ mod tests {
         let welcome = std::fs::read_to_string(root.join("Welcome.md")).unwrap();
         assert!(welcome.starts_with("# Welcome to Margin"));
         assert!(welcome.contains("Press ⌘D"));
+        assert!(!welcome.contains("⌘J") && !welcome.contains("⌘E"), "no stale shortcuts");
+    }
+
+    #[test]
+    fn refreshes_only_samples_the_user_never_edited() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let original = include_str!("../../tests/fixtures/welcome-v0.md");
+        fs::write(root.join("Welcome.md"), original).unwrap();
+        fs::write(root.join("Content blocks.md"), "My own notes now.").unwrap();
+
+        assert_eq!(refresh_unedited_samples(root).unwrap(), 1);
+
+        let welcome = fs::read_to_string(root.join("Welcome.md")).unwrap();
+        assert!(welcome.contains("⇧⌘↩"), "old Welcome replaced by the current one");
+        assert_eq!(fs::read_to_string(root.join("Content blocks.md")).unwrap(), "My own notes now.");
+        assert_eq!(refresh_unedited_samples(root).unwrap(), 0, "runs once");
     }
 }

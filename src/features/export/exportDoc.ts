@@ -70,8 +70,8 @@ async function printPdf(doc: Doc): Promise<void> {
   preparePrintRoot(renderBody(doc), useSettings.getState().template);
   await nextFrame();
   try {
-    // The print panel names the PDF after the window title, which follows the open document.
-    await getBackend().print();
+    // The document name becomes the print job's name: Save as PDF suggests "<name>.pdf".
+    await getBackend().print(stripExt(doc.name));
   } catch (error) {
     console.error('Could not open the print panel', error);
     flash('Couldn’t open the print panel');

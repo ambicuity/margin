@@ -102,6 +102,9 @@ fn to_string(path: PathBuf) -> String {
 pub fn get_root(app: AppHandle) -> Result<String, String> {
     let root = current_root(&app)?;
     allow_images(&app, &root);
+    if let Err(err) = seed::refresh_unedited_samples(&root) {
+        log::warn!("{err}");
+    }
     Ok(to_string(root))
 }
 
@@ -248,12 +251,6 @@ pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
-/// Opens the macOS print panel for the webview (Save as PDF lives there).
-/// WKWebView ignores `window.print()`, so PDF export comes through here.
-#[tauri::command]
-pub fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
-    window.print().map_err(|e| format!("Can’t open the print panel: {e}"))
-}
 
 #[tauri::command]
 pub fn read_authors(app: AppHandle, rel: String) -> Result<Option<String>, String> {
