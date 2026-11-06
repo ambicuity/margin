@@ -9,6 +9,7 @@ import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { joinPath, parentOf } from '../../stores/paths';
 import { useView } from '../../stores/view';
+import { importOfficeDocument, OFFICE_RE } from '../palette/importDocument';
 import { getEditorHandle } from './editorRef';
 
 const IMAGE_RE = /\.(jpe?g|png|gif|webp)$/i;
@@ -90,6 +91,7 @@ function insertEmbeds(id: string, names: string[], at?: number): void {
 async function handleOne(file: File, parent: string, images: string[], opened: string[]): Promise<void> {
   if (IMAGE_RE.test(file.name)) images.push(await saveImage(file, parent));
   else if (TEXT_RE.test(file.name)) opened.push(await importText(file, parent));
+  else if (OFFICE_RE.test(file.name)) opened.push(await importOfficeDocument(file.name, new Uint8Array(await file.arrayBuffer()), parent));
   else useView.getState().flash(`Margin can’t open “${file.name}”`);
 }
 

@@ -1,4 +1,5 @@
 mod commands;
+mod convert;
 mod display;
 mod menu;
 mod print;
@@ -59,6 +60,7 @@ pub fn run() {
             display::haptic_align,
             display::system_accent,
             settings_window::open_settings,
+            convert::office_to_html,
             commands::read_authors,
             commands::write_authors,
         ])

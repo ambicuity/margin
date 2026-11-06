@@ -104,7 +104,7 @@ describe('createTauriBackend', () => {
     expect(await b.pickImport()).toEqual(['/a.md', '/b.png']);
     expect(open).toHaveBeenLastCalledWith({
       multiple: true,
-      filters: [{ name: 'Documents', extensions: ['md', 'markdown', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp'] }],
+      filters: [{ name: 'Documents', extensions: ['md', 'markdown', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'docx', 'doc', 'rtf', 'odt'] }],
     });
     await b.openExternal('https://example.com');
     expect(openUrl).toHaveBeenCalledWith('https://example.com');

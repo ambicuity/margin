@@ -37,7 +37,8 @@ export interface RustMeta {
   list_w: number;
 }
 
-const IMPORT_EXTENSIONS = ['md', 'markdown', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp'];
+// Word, RTF and OpenDocument are converted to Markdown (features/palette/importDocument.ts).
+const IMPORT_EXTENSIONS = ['md', 'markdown', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'docx', 'doc', 'rtf', 'odt'];
 
 const fromRustNode = (n: RustNode): Node => ({
   id: n.id,

@@ -19,6 +19,7 @@
     "core:window:allow-show",
     "core:window:allow-set-focus",
     "clipboard-manager:allow-write-text",
-    "clipboard-manager:allow-write-html"
+    "clipboard-manager:allow-write-html",
+    "fs:allow-read-file"
   ]
 }

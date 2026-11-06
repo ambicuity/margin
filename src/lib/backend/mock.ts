@@ -159,7 +159,14 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     writeMeta: async (next) => {
       Object.assign(meta, cloneMeta(next));
     },
-    saveBytes: async () => undefined,
+    // Like the desktop app: bytes saved inside the library become a library file
+    // (its text is not kept; only images are saved this way).
+    saveBytes: async (absPath) => {
+      if (!absPath.startsWith(`${root}/`)) return;
+      const rel = absPath.slice(root.length + 1);
+      ensureFolders(s, rel);
+      s.files.set(rel, '');
+    },
     pickFolder: async () => null,
     pickSavePath: async () => null,
     pickImport: async () => [],

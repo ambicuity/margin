@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Word import**: File ▸ Import… and drag-and-drop convert .docx, .doc, RTF
+  and .odt to Markdown, with a .docx's images saved beside the new document.
 - **Copy as HTML** (⌥⌘C) and **Copy as Rich Text** (⌥⇧⌘C): the selection, or the
   whole document, as HTML source or as formatted text for Mail, Notes or Docs.
 - **Outline** (⌘3): headings by level, the current section highlighted, click

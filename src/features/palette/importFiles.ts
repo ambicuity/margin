@@ -5,6 +5,7 @@ import { getBackend } from '../../lib/backend';
 import { isSmartCwd } from '../../stores/librarySelectors';
 import { nameOf, parentOf } from '../../stores/paths';
 import { activeId, basename, flash, isTauri, lib, refreshLibrary } from './commandContext';
+import { importOfficeDocument, OFFICE_RE } from './importDocument';
 
 export const IMAGE_RE = /\.(png|jpe?g|gif|webp)$/i;
 const DESKTOP_ONLY = 'Import needs the desktop app';
@@ -20,6 +21,11 @@ async function importOne(abs: string, parent: string): Promise<void> {
   const backend = getBackend();
   if (IMAGE_RE.test(abs)) {
     await backend.importImage(abs, parent);
+    return;
+  }
+  if (OFFICE_RE.test(abs)) {
+    const { readFile } = await import('@tauri-apps/plugin-fs');
+    await importOfficeDocument(basename(abs), await readFile(abs), parent);
     return;
   }
   const { readTextFile } = await import('@tauri-apps/plugin-fs');
