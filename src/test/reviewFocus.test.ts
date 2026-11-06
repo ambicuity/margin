@@ -32,13 +32,19 @@ describe('Windows line endings and a UTF-8 BOM read like the LF file', () => {
   });
 });
 
+/** Renders a 100,000-character line six times; on a loaded machine that passes 5 s. */
+const SLOW_TEST_MS = 30_000;
+
 describe('a 100,000-character line with no newline', () => {
   const longLine = 'word '.repeat(20_000);
-  const timed = (fn: () => unknown): number => {
-    const start = performance.now();
-    fn();
-    return performance.now() - start;
-  };
+  // Best of three: these budgets catch super-linear work, not a busy machine
+  // (single timings failed when two test runs shared the CPU).
+  const timed = (fn: () => unknown): number =>
+    Math.min(...[0, 1, 2].map(() => {
+      const start = performance.now();
+      fn();
+      return performance.now() - start;
+    }));
 
   it('focus range returns within 50 ms', () => {
     expect(timed(() => focusRange(longLine, 50_000, 'sentence'))).toBeLessThan(50);
@@ -66,14 +72,14 @@ describe('a 100,000-character line with no newline', () => {
     // (doubling the input roughly doubles it; quadratic would quadruple it),
     // best of three to damp machine load. Wall time alone flaked under a busy
     // test runner (~270 ms alone, over 1 s in parallel).
-    const best = (text: string): number => Math.min(...[0, 1, 2].map(() => timed(() => renderMarkdown(text, opts))));
+    const best = (text: string): number => timed(() => renderMarkdown(text, opts));
     const half = best('[['.repeat(25_000));
     const full = best(brackets);
     expect(full / half).toBeLessThan(3);
     expect(full).toBeLessThan(5000);
     expect(timed(() => makeView({ doc: brackets, extensions: [markdown({ base: markdownLanguage }), markdownHighlight()] })))
       .toBeLessThan(1000);
-  });
+  }, SLOW_TEST_MS);
 });
 
 describe('hashtags inside code and URLs are not tags anywhere', () => {

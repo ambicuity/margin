@@ -88,6 +88,9 @@ describe('posTagsInRange', () => {
   });
 });
 
+/** Loading a language's tagger imports a large dictionary; on a busy machine that passes 5 s. */
+const TAGGER_LOAD_MS = 30_000;
+
 describe('part-of-speech tagging per language', () => {
   const classes = (text: string, lang: Parameters<typeof posTagsInRange>[3]) =>
     Object.fromEntries(posTagsInRange(text, 0, text.length, lang).map((t) => [text.slice(t.from, t.to), t.cls]));
@@ -100,14 +103,14 @@ describe('part-of-speech tagging per language', () => {
     const tags = classes(text, 'de');
     expect(tags).toMatchObject({ alte: 'adj', Mann: 'noun', liest: 'verb', Buch: 'noun', aber: 'conj', müde: 'adj' });
     expect(tags.er).toBeUndefined(); // a pronoun, not a noun
-  });
+  }, TAGGER_LOAD_MS);
 
   it('Spanish and Italian tag the common classes', async () => {
     await loadTagger('es');
     await loadTagger('it');
     expect(classes('El viejo hombre camina lentamente.', 'es')).toMatchObject({ viejo: 'adj', hombre: 'noun', camina: 'verb', lentamente: 'adv' });
     expect(classes('Il vecchio uomo cammina lentamente.', 'it')).toMatchObject({ vecchio: 'adj', uomo: 'noun', cammina: 'verb', lentamente: 'adv' });
-  });
+  }, TAGGER_LOAD_MS);
 
   it('English needs no loading', () => {
     expect(classes('The quick fox runs.', 'en')).toMatchObject({ quick: 'adj', fox: 'noun', runs: 'verb' });
