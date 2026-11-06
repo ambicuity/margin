@@ -92,6 +92,9 @@ export interface Backend {
   setWindowTitle(title: string): Promise<void>;
   /** Native macOS full screen for the window. */
   setFullscreen(on: boolean): Promise<void>;
+  /** The authorship sidecar saved for a document (see lib/authors/spans.ts), or null. */
+  readAuthors(rel: string): Promise<string | null>;
+  writeAuthors(rel: string, json: string): Promise<void>;
   assetUrl(rel: string): string;
   /** Re-creates any welcome document that is missing; existing files are untouched. */
   seed(): Promise<void>;

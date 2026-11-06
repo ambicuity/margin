@@ -11,6 +11,10 @@ export const MarginEditor = forwardRef<MarginEditorHandle, MarginEditorProps>(fu
 
   useImperativeHandle(ref, () => handle, [handle]);
 
-  const className = props.typewriter ? 'margin-editor margin-editor--typewriter' : 'margin-editor';
+  const className = [
+    'margin-editor',
+    props.typewriter ? 'margin-editor--typewriter' : '',
+    ...props.hiddenAuthors.map((a) => `margin-editor--hide-${a}`),
+  ].filter(Boolean).join(' ');
   return <div ref={parent} className={className} data-testid="margin-editor" />;
 });

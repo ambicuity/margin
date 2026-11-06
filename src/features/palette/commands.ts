@@ -5,6 +5,7 @@ import type { Behaviors, Command } from './commandTypes';
 import { flash } from './commandContext';
 import { EDIT_COMMANDS } from './editCommands';
 import { FILE_COMMANDS } from './fileCommands';
+import { MODE_COMMANDS } from './modeCommands';
 import { VIEW_COMMANDS } from './viewCommands';
 
 export type { Command } from './commandTypes';
@@ -16,7 +17,7 @@ interface RegistryEntry {
   accelerator?: string;
 }
 
-const BEHAVIORS: Behaviors = { ...FILE_COMMANDS, ...EDIT_COMMANDS, ...VIEW_COMMANDS };
+const BEHAVIORS: Behaviors = { ...FILE_COMMANDS, ...EDIT_COMMANDS, ...VIEW_COMMANDS, ...MODE_COMMANDS };
 
 export const GROUP_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
   registry.groups.map((g) => [g.id, g.label]),

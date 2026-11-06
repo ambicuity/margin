@@ -6,7 +6,7 @@ import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { GoalRing } from './GoalRing';
 import { useActiveDoc } from './useActiveDoc';
-import { syntaxLabel } from './ViewMenu';
+import { activeModes } from '../modes/modes';
 
 export const STATUS_HEIGHT = 30;
 
@@ -18,15 +18,20 @@ export function wordLabel(words: number, goal: number): string {
   return `${words} words · ${readingMinutes(words)} min read`;
 }
 
+/** e.g. "Focus · Syntax · Style check" for the groups that are on. */
+export function modeLabel(groups: { label: string; isOn: boolean }[]): string {
+  return groups.filter((g) => g.isOn).map((g) => g.label).join(' · ');
+}
+
 function useModeLabel(): string {
-  const focus = useView((s) => s.focus);
-  const syntax = useSettings((s) => s.syntax);
-  const styleCheck = useSettings((s) => s.styleCheck);
-  const labels: string[] = [];
-  if (focus !== 'off') labels.push(`Focus: ${focus}`);
-  if (syntax !== 'off') labels.push(`Syntax: ${syntaxLabel(syntax).toLowerCase()}`);
-  if (styleCheck) labels.push('Style check');
-  return labels.join(' · ');
+  const settings = useSettings();
+  const modes = activeModes(settings);
+  return modeLabel([
+    { label: `Focus: ${modes.focus}`, isOn: modes.focus !== 'off' },
+    { label: 'Syntax', isOn: modes.syntax.length > 0 },
+    { label: 'Style check', isOn: modes.style.length > 0 },
+    { label: 'Authors hidden', isOn: modes.hiddenAuthors.length > 0 },
+  ]);
 }
 
 export function StatusBar() {

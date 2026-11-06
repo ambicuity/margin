@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { useEditor } from '../stores/editor';
 import { useLibrary } from '../stores/library';
+import { useAuthors } from '../stores/authors';
 
 export const QUIT_EVENT = 'menu:quit';
 const UNSAVED_PROMPT = 'Some changes couldn’t be saved. Quit anyway?';
@@ -11,6 +12,7 @@ const UNSAVED_PROMPT = 'Some changes couldn’t be saved. Quit anyway?';
 /** Saves every document and the library metadata; false if a document failed to save. */
 export async function saveEverything(): Promise<boolean> {
   const isSaved = await useEditor.getState().flushAll();
+  await useAuthors.getState().flush();
   if (useLibrary.getState().loaded) {
     await useLibrary.getState().saveMeta().catch((error: unknown) => {
       console.warn('Could not save library metadata on quit', error);

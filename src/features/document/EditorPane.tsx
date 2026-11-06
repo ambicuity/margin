@@ -1,6 +1,6 @@
 // The CodeMirror editor wired to the stores, plus the missing-file notice.
 
-import { useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { MarginEditor, type MarginEditorHandle } from '../../editor';
 import { resolveWikilink } from '../../lib/text/wikilinks';
 import { useEditor } from '../../stores/editor';
@@ -10,6 +10,9 @@ import { Backlinks } from './Backlinks';
 import { getEditorHandle, setEditorHandle } from './editorRef';
 import { importDroppedFiles } from './fileDrop';
 import { useFileRefs } from './useActiveDoc';
+import type { AuthorSpan } from '../../lib/authors/spans';
+import { useAuthors } from '../../stores/authors';
+import { activeModes } from '../modes/modes';
 
 function MissingNotice() {
   const missing = useEditor((s) => s.activeId !== null && s.missing.includes(s.activeId));
@@ -48,11 +51,18 @@ function focusFromBlankArea(e: ReactMouseEvent<HTMLDivElement>): void {
   v.focus();
 }
 
+const onAuthorsChange = (docId: string, spans: AuthorSpan[]): void => useAuthors.getState().changed(docId, spans);
+
 export function EditorPane() {
   const activeId = useEditor((s) => s.activeId);
   const value = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
-  const focus = useView((s) => s.focus);
   const settings = useSettings();
+  const modes = useMemo(() => activeModes(settings), [settings]);
+  const style = useMemo(() => ({ kinds: modes.style, custom: settings.styleCustom }), [modes.style, settings.styleCustom]);
+  const authors = useAuthors((s) => (activeId === null ? null : s.loaded[activeId] ?? null));
+  useEffect(() => {
+    if (activeId !== null) void useAuthors.getState().load(activeId);
+  }, [activeId]);
   const files = useFileRefs();
   const callbacks = useEditorCallbacks(files);
   const ref = useRef<MarginEditorHandle | null>(null);
@@ -73,9 +83,12 @@ export function EditorPane() {
           ref={ref}
           docId={activeId}
           value={value}
-          focus={focus}
-          syntax={settings.syntax}
-          styleCheck={settings.styleCheck}
+          focus={modes.focus}
+          syntax={modes.syntax}
+          style={style}
+          hiddenAuthors={modes.hiddenAuthors}
+          authors={authors}
+          onAuthorsChange={onAuthorsChange}
           typewriter={settings.typewriter}
           smartQuotes={settings.smartQuotes}
           spell={settings.spell}

@@ -1,61 +1,55 @@
-// The view-options menu: focus mode, part-of-speech syntax, style check, appearance.
+// The header's view menu: the same four groups as the macOS Focus menu, plus appearance.
 
-import { useRef } from 'react';
-import { isDarkAppearance, useSettings, type SyntaxMode } from '../../stores/settings';
-import { useView, type FocusMode } from '../../stores/view';
+import { Fragment, useRef } from 'react';
+import { kbdGlyphs } from '../palette/accelerators';
+import registry from '../palette/commandIds.json';
+import { isDarkAppearance, useSettings } from '../../stores/settings';
+import { useView } from '../../stores/view';
+import { activeModes, MODE_GROUPS, type ModeGroup } from '../modes/modes';
 import { IconButton } from '../shared/IconButton';
 import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
 import { anchorOf } from './anchor';
 import { ChevronDown, LinesIcon } from './icons';
 
-const FOCUS_OPTIONS: { value: FocusMode; label: string; kbd?: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'sentence', label: 'Sentence', kbd: '⌘D' },
-  { value: 'paragraph', label: 'Paragraph' },
-];
+const ACCELERATORS = new Map((registry.commands as { id: string; accelerator?: string }[]).map((c) => [c.id, c.accelerator]));
+const SYNTAX_SWATCH: Record<string, string> = { syntaxAdj: 'adj', syntaxNoun: 'noun', syntaxAdv: 'adv', syntaxVerb: 'verb', syntaxConj: 'conj' };
 
-export const SYNTAX_OPTIONS: { value: SyntaxMode; label: string; kbd?: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'adj', label: 'Adjectives' },
-  { value: 'noun', label: 'Nouns' },
-  { value: 'adv', label: 'Adverbs' },
-  { value: 'verb', label: 'Verbs' },
-  { value: 'conj', label: 'Conjunctions' },
-  { value: 'all', label: 'All', kbd: '⌘J' },
-];
-
-export const syntaxLabel = (mode: SyntaxMode): string =>
-  SYNTAX_OPTIONS.find((o) => o.value === mode)?.label ?? mode;
-
-function ViewMenuItems({ close }: { close(): void }) {
-  const focus = useView((s) => s.focus);
-  const setFocus = useView((s) => s.setFocus);
-  const syntax = useSettings((s) => s.syntax);
-  const styleCheck = useSettings((s) => s.styleCheck);
-  const appearance = useSettings((s) => s.appearance);
+function GroupItems({ group, close }: { group: ModeGroup; close(): void }) {
+  const settings = useSettings();
   const set = useSettings((s) => s.set);
-  const dark = isDarkAppearance(appearance);
-  const pick = (fn: () => void) => () => {
-    fn();
+  const pick = (patch: Parameters<typeof set>[0]) => () => {
+    set(patch);
     close();
   };
   return (
     <>
-      <div className="popover__heading">Focus</div>
-      {FOCUS_OPTIONS.map((o) => (
-        <MenuItem key={o.value} label={o.label} kbd={o.kbd} checked={focus === o.value} onSelect={pick(() => setFocus(o.value))} />
-      ))}
-      <div className="popover__sep" />
-      <div className="popover__heading">Syntax</div>
-      {SYNTAX_OPTIONS.map((o) => (
-        <div key={o.value} className="view-menu__syn" data-syn={o.value}>
-          <MenuItem label={o.label} kbd={o.kbd} checked={syntax === o.value} onSelect={pick(() => set({ syntax: o.value }))} />
+      <MenuItem label={group.toggleId === 'toggleAuthors' ? group.label : `Enable ${group.label}`} kbd={kbdGlyphs(ACCELERATORS.get(group.toggleId))}
+        checked={group.isOn(settings)} onSelect={pick(group.toggle(settings))} />
+      {group.options.map((o) => (
+        <div key={o.id} className={group.isOn(settings) ? 'view-menu__opt' : 'view-menu__opt view-menu__opt--idle'}
+          data-syn={SYNTAX_SWATCH[o.id]}>
+          <MenuItem label={o.label} checked={o.isSelected(settings)} onSelect={pick(o.choose(settings))} />
         </div>
       ))}
-      <div className="popover__sep" />
-      <MenuItem label="Style check" kbd="⌘K" checked={styleCheck} onSelect={pick(() => set({ styleCheck: !styleCheck }))} />
-      <MenuItem label="Dark appearance" kbd="⇧⌘L" checked={dark} onSelect={pick(() => set({ appearance: dark ? 'light' : 'dark' }))} />
+    </>
+  );
+}
+
+function ViewMenuItems({ close }: { close(): void }) {
+  const appearance = useSettings((s) => s.appearance);
+  const set = useSettings((s) => s.set);
+  const dark = isDarkAppearance(appearance);
+  return (
+    <>
+      {MODE_GROUPS.map((group) => (
+        <Fragment key={group.key}>
+          <GroupItems group={group} close={close} />
+          <div className="popover__sep" />
+        </Fragment>
+      ))}
+      <MenuItem label="Dark appearance" kbd="⇧⌘L" checked={dark}
+        onSelect={() => { set({ appearance: dark ? 'light' : 'dark' }); close(); }} />
     </>
   );
 }
@@ -64,15 +58,17 @@ export function ViewMenu() {
   const pop = useView((s) => s.pop);
   const openPop = useView((s) => s.openPop);
   const closePop = useView((s) => s.closePop);
-  const anyMode = useView((s) => s.focus !== 'off');
-  const anySetting = useSettings((s) => s.syntax !== 'off' || s.styleCheck);
+  const anyMode = useSettings((s) => {
+    const m = activeModes(s);
+    return m.focus !== 'off' || m.syntax.length > 0 || m.style.length > 0 || m.hiddenAuthors.length > 0;
+  });
   const anchor = useRef<HTMLDivElement | null>(null);
   const open = pop === 'view';
   return (
     <div ref={anchor} className="view-menu">
       <IconButton className="doc-btn doc-btn--wide" label="View options" aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? closePop() : openPop('view'))}>
         <LinesIcon />
-        <span className={anyMode || anySetting ? 'view-menu__dot view-menu__dot--on' : 'view-menu__dot'} />
+        <span className={anyMode ? 'view-menu__dot view-menu__dot--on' : 'view-menu__dot'} />
         <ChevronDown />
       </IconButton>
       {open && (

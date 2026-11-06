@@ -34,10 +34,9 @@ describe('StatusBar', () => {
   it('lists the active modes', async () => {
     render(<StatusBar />);
     await act(async () => {
-      useView.getState().setFocus('sentence');
-      useSettings.getState().set({ syntax: 'all', styleCheck: true });
+      useSettings.getState().set({ focusOn: true, focusUnit: 'sentence', syntaxOn: true, styleCheck: true });
     });
-    expect(screen.getByText('Focus: sentence · Syntax: all · Style check')).toBeInTheDocument();
+    expect(screen.getByText('Focus: sentence · Syntax · Style check')).toBeInTheDocument();
   });
 
   it('opens the palette and the title popover', async () => {

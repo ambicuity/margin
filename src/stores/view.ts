@@ -4,7 +4,6 @@ import { create } from 'zustand';
 
 export type Layout = 'full' | 'split';
 export type PreviewKind = 'web' | 'pdf';
-export type FocusMode = 'off' | 'sentence' | 'paragraph';
 export type PanelKey = 'sidebar' | 'list' | 'preview';
 
 export interface CtxMenu {
@@ -20,7 +19,6 @@ export interface ViewState {
   preview: boolean;
   layout: Layout;
   pkind: PreviewKind;
-  focus: FocusMode;
   pop: string | null;
   ctx: CtxMenu | null;
   toast: string;
@@ -41,7 +39,6 @@ export interface ViewActions {
   openCtx(ctx: CtxMenu): void;
   closeCtx(): void;
   flash(msg: string): void;
-  setFocus(mode: FocusMode): void;
   setLayout(layout: Layout): void;
   setPkind(kind: PreviewKind): void;
   setZen(on: boolean): void;
@@ -55,7 +52,6 @@ export const initialViewState: ViewState = {
   preview: false,
   layout: 'full',
   pkind: 'web',
-  focus: 'off',
   pop: null,
   ctx: null,
   toast: '',
@@ -84,7 +80,6 @@ export const useView = create<ViewState & ViewActions>()((update, get) => ({
       update({ toast: '' });
     }, TOAST_MS);
   },
-  setFocus: (mode) => update({ focus: mode }),
   setLayout: (layout) => update({ layout }),
   setPkind: (kind) => update({ pkind: kind }),
   setZen: (on) => {

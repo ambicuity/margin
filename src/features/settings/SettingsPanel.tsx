@@ -9,6 +9,7 @@ import { changeLibraryRoot, restoreSampleDocuments } from './libraryRoot';
 import { SEG_GROUPS, segPatch, segValue, TOGGLES } from './settingsOptions';
 import './settings.css';
 import { useDialogFocus } from '../shared/useDialogFocus';
+import { StyleWordsRow } from './StyleWordsRow';
 
 function SegmentRows() {
   const settings = useSettings();
@@ -99,6 +100,7 @@ export function SettingsPanel() {
           <SegmentRows />
           <FontSizeRow />
           <ToggleRows />
+          <StyleWordsRow />
           <LibraryRow />
           <div className="prefs__foot">
             <span className="prefs__sub">Settings are saved on this Mac.</span>

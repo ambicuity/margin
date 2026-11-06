@@ -40,6 +40,8 @@
   --syn-adv: oklch(0.75 0.13 315);
   --syn-verb: oklch(0.75 0.13 155);
   --syn-conj: oklch(0.75 0.13 80);
+  --author-ai: oklch(0.72 0.03 250);
+  --author-ref: oklch(0.74 0.07 70);
 
   /* PAPER = { ...LIGHT, ink, muted, line, stripeA, stripeB } (same in both themes) */
   --paper-ink: #222120;
@@ -87,4 +89,6 @@
   --syn-adv: oklch(0.56 0.13 315);
   --syn-verb: oklch(0.56 0.13 155);
   --syn-conj: oklch(0.56 0.13 80);
+  --author-ai: oklch(0.52 0.04 250);
+  --author-ref: oklch(0.52 0.08 60);
 }

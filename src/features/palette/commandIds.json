@@ -1,88 +1,486 @@
 {
   "groups": [
-    { "id": "margin", "label": "Margin" },
-    { "id": "file", "label": "File" },
-    { "id": "edit", "label": "Edit" },
-    { "id": "format", "label": "Format" },
-    { "id": "view", "label": "View" },
-    { "id": "focus", "label": "Focus" },
-    { "id": "go", "label": "Go" },
-    { "id": "help", "label": "Help" }
+    {
+      "id": "margin",
+      "label": "Margin"
+    },
+    {
+      "id": "file",
+      "label": "File"
+    },
+    {
+      "id": "edit",
+      "label": "Edit"
+    },
+    {
+      "id": "format",
+      "label": "Format"
+    },
+    {
+      "id": "view",
+      "label": "View"
+    },
+    {
+      "id": "focus",
+      "label": "Focus"
+    },
+    {
+      "id": "go",
+      "label": "Go"
+    },
+    {
+      "id": "help",
+      "label": "Help"
+    }
   ],
   "commands": [
-    { "id": "about", "group": "margin", "label": "About Margin" },
-    { "id": "settings", "group": "margin", "label": "Settings…", "accelerator": "CmdOrCtrl+," },
-    { "id": "restoreSamples", "group": "margin", "label": "Restore Sample Documents" },
-
-    { "id": "newDoc", "group": "file", "label": "New Document", "accelerator": "CmdOrCtrl+N" },
-    { "id": "newFolder", "group": "file", "label": "New Folder", "accelerator": "CmdOrCtrl+Shift+N" },
-    { "id": "import", "group": "file", "label": "Import…" },
-    { "id": "openQuickly", "group": "file", "label": "Open Quickly…", "accelerator": "CmdOrCtrl+O" },
-    { "id": "save", "group": "file", "label": "Save", "accelerator": "CmdOrCtrl+S" },
-    { "id": "versionHistory", "group": "file", "label": "Version History…" },
-    { "id": "setWordGoal", "group": "file", "label": "Set Word Goal…" },
-    { "id": "newTab", "group": "file", "label": "New Tab", "accelerator": "CmdOrCtrl+T" },
-    { "id": "closeTab", "group": "file", "label": "Close Tab", "accelerator": "CmdOrCtrl+W" },
-    { "id": "rename", "group": "file", "label": "Rename…" },
-    { "id": "moveTo", "group": "file", "label": "Move To…" },
-    { "id": "toggleFavorite", "group": "file", "label": "Add to Favorites" },
-    { "id": "revealInFinder", "group": "file", "label": "Reveal in Finder" },
-    { "id": "exportHtml", "group": "file", "label": "Export HTML" },
-    { "id": "exportMarkdown", "group": "file", "label": "Export Markdown" },
-    { "id": "exportWord", "group": "file", "label": "Export Word" },
-    { "id": "exportPdf", "group": "file", "label": "Export PDF…", "accelerator": "CmdOrCtrl+P" },
-    { "id": "moveToTrash", "group": "file", "label": "Move to Trash" },
-
-    { "id": "find", "group": "edit", "label": "Find…", "accelerator": "CmdOrCtrl+F" },
-    { "id": "findReplace", "group": "edit", "label": "Find and Replace…", "accelerator": "CmdOrCtrl+Alt+F" },
-    { "id": "toggleSpelling", "group": "edit", "label": "Check Spelling" },
-    { "id": "toggleSmartQuotes", "group": "edit", "label": "Smart Quotes" },
-
-    { "id": "heading1", "group": "format", "label": "Heading 1", "accelerator": "CmdOrCtrl+Alt+1" },
-    { "id": "heading2", "group": "format", "label": "Heading 2", "accelerator": "CmdOrCtrl+Alt+2" },
-    { "id": "heading3", "group": "format", "label": "Heading 3", "accelerator": "CmdOrCtrl+Alt+3" },
-    { "id": "bold", "group": "format", "label": "Bold", "accelerator": "CmdOrCtrl+B" },
-    { "id": "italic", "group": "format", "label": "Italic", "accelerator": "CmdOrCtrl+I" },
-    { "id": "strikethrough", "group": "format", "label": "Strikethrough" },
-    { "id": "inlineCode", "group": "format", "label": "Inline Code" },
-    { "id": "link", "group": "format", "label": "Link" },
-    { "id": "bulletList", "group": "format", "label": "Bulleted List" },
-    { "id": "numberedList", "group": "format", "label": "Numbered List" },
-    { "id": "taskList", "group": "format", "label": "Task List" },
-    { "id": "quote", "group": "format", "label": "Quote" },
-    { "id": "codeBlock", "group": "format", "label": "Code Block" },
-    { "id": "divider", "group": "format", "label": "Divider" },
-    { "id": "insertTable", "group": "format", "label": "Insert Table" },
-    { "id": "insertImage", "group": "format", "label": "Insert Image…" },
-
-    { "id": "toggleSidebar", "group": "view", "label": "Sidebar", "accelerator": "CmdOrCtrl+1" },
-    { "id": "toggleLibrary", "group": "view", "label": "Library", "accelerator": "CmdOrCtrl+2" },
-    { "id": "togglePreview", "group": "view", "label": "Preview", "accelerator": "CmdOrCtrl+R" },
-    { "id": "splitPreview", "group": "view", "label": "Split Preview" },
-    { "id": "toggleSyntax", "group": "view", "label": "Syntax Highlight", "accelerator": "CmdOrCtrl+J" },
-    { "id": "toggleStyleCheck", "group": "view", "label": "Style Check", "accelerator": "CmdOrCtrl+K" },
-    { "id": "toggleTypewriter", "group": "view", "label": "Typewriter Mode", "accelerator": "CmdOrCtrl+Shift+T" },
-    { "id": "toggleDistractionFree", "group": "view", "label": "Distraction Free", "accelerator": "CmdOrCtrl+Shift+Enter" },
-    { "id": "toggleDark", "group": "view", "label": "Dark Mode", "accelerator": "CmdOrCtrl+Shift+L" },
-    { "id": "commandPalette", "group": "view", "label": "Command Palette", "accelerator": "CmdOrCtrl+Shift+P" },
-    { "id": "biggerText", "group": "view", "label": "Bigger", "accelerator": "CmdOrCtrl+=" },
-    { "id": "smallerText", "group": "view", "label": "Smaller", "accelerator": "CmdOrCtrl+-" },
-    { "id": "actualSize", "group": "view", "label": "Actual Size", "accelerator": "CmdOrCtrl+0" },
-
-    { "id": "focusOff", "group": "focus", "label": "Off" },
-    { "id": "focusSentence", "group": "focus", "label": "Sentence", "accelerator": "CmdOrCtrl+D" },
-    { "id": "focusParagraph", "group": "focus", "label": "Paragraph" },
-
-    { "id": "back", "group": "go", "label": "Back", "accelerator": "CmdOrCtrl+[" },
-    { "id": "forward", "group": "go", "label": "Forward", "accelerator": "CmdOrCtrl+]" },
-    { "id": "enclosingFolder", "group": "go", "label": "Enclosing Folder" },
-    { "id": "nextTab", "group": "go", "label": "Next Tab", "accelerator": "Ctrl+Tab" },
-    { "id": "previousTab", "group": "go", "label": "Previous Tab", "accelerator": "Ctrl+Shift+Tab" },
-    { "id": "focusLibrary", "group": "go", "label": "Focus Library" },
-    { "id": "goRecents", "group": "go", "label": "Recents" },
-    { "id": "goTrash", "group": "go", "label": "Trash" },
-    { "id": "goRoot", "group": "go", "label": "Library Root" },
-
-    { "id": "welcomeGuide", "group": "help", "label": "Welcome Guide" }
+    {
+      "id": "about",
+      "group": "margin",
+      "label": "About Margin"
+    },
+    {
+      "id": "settings",
+      "group": "margin",
+      "label": "Settings…",
+      "accelerator": "CmdOrCtrl+,"
+    },
+    {
+      "id": "restoreSamples",
+      "group": "margin",
+      "label": "Restore Sample Documents"
+    },
+    {
+      "id": "newDoc",
+      "group": "file",
+      "label": "New Document",
+      "accelerator": "CmdOrCtrl+N"
+    },
+    {
+      "id": "newFolder",
+      "group": "file",
+      "label": "New Folder",
+      "accelerator": "CmdOrCtrl+Shift+N"
+    },
+    {
+      "id": "import",
+      "group": "file",
+      "label": "Import…"
+    },
+    {
+      "id": "openQuickly",
+      "group": "file",
+      "label": "Open Quickly…",
+      "accelerator": "CmdOrCtrl+O"
+    },
+    {
+      "id": "save",
+      "group": "file",
+      "label": "Save",
+      "accelerator": "CmdOrCtrl+S"
+    },
+    {
+      "id": "versionHistory",
+      "group": "file",
+      "label": "Version History…"
+    },
+    {
+      "id": "setWordGoal",
+      "group": "file",
+      "label": "Set Word Goal…"
+    },
+    {
+      "id": "newTab",
+      "group": "file",
+      "label": "New Tab",
+      "accelerator": "CmdOrCtrl+T"
+    },
+    {
+      "id": "closeTab",
+      "group": "file",
+      "label": "Close Tab",
+      "accelerator": "CmdOrCtrl+W"
+    },
+    {
+      "id": "rename",
+      "group": "file",
+      "label": "Rename…"
+    },
+    {
+      "id": "moveTo",
+      "group": "file",
+      "label": "Move To…"
+    },
+    {
+      "id": "toggleFavorite",
+      "group": "file",
+      "label": "Add to Favorites"
+    },
+    {
+      "id": "revealInFinder",
+      "group": "file",
+      "label": "Reveal in Finder"
+    },
+    {
+      "id": "exportHtml",
+      "group": "file",
+      "label": "Export HTML"
+    },
+    {
+      "id": "exportMarkdown",
+      "group": "file",
+      "label": "Export Markdown"
+    },
+    {
+      "id": "exportWord",
+      "group": "file",
+      "label": "Export Word"
+    },
+    {
+      "id": "exportPdf",
+      "group": "file",
+      "label": "Export PDF…",
+      "accelerator": "CmdOrCtrl+P"
+    },
+    {
+      "id": "moveToTrash",
+      "group": "file",
+      "label": "Move to Trash"
+    },
+    {
+      "id": "find",
+      "group": "edit",
+      "label": "Find…",
+      "accelerator": "CmdOrCtrl+F"
+    },
+    {
+      "id": "findReplace",
+      "group": "edit",
+      "label": "Find and Replace…",
+      "accelerator": "CmdOrCtrl+Alt+F"
+    },
+    {
+      "id": "toggleSpelling",
+      "group": "edit",
+      "label": "Check Spelling"
+    },
+    {
+      "id": "toggleSmartQuotes",
+      "group": "edit",
+      "label": "Smart Quotes"
+    },
+    {
+      "id": "markHuman",
+      "group": "edit",
+      "label": "Mark as Human"
+    },
+    {
+      "id": "markAi",
+      "group": "edit",
+      "label": "Mark as AI"
+    },
+    {
+      "id": "markReference",
+      "group": "edit",
+      "label": "Mark as Reference"
+    },
+    {
+      "id": "heading1",
+      "group": "format",
+      "label": "Heading 1",
+      "accelerator": "CmdOrCtrl+Alt+1"
+    },
+    {
+      "id": "heading2",
+      "group": "format",
+      "label": "Heading 2",
+      "accelerator": "CmdOrCtrl+Alt+2"
+    },
+    {
+      "id": "heading3",
+      "group": "format",
+      "label": "Heading 3",
+      "accelerator": "CmdOrCtrl+Alt+3"
+    },
+    {
+      "id": "bold",
+      "group": "format",
+      "label": "Bold",
+      "accelerator": "CmdOrCtrl+B"
+    },
+    {
+      "id": "italic",
+      "group": "format",
+      "label": "Italic",
+      "accelerator": "CmdOrCtrl+I"
+    },
+    {
+      "id": "strikethrough",
+      "group": "format",
+      "label": "Strikethrough"
+    },
+    {
+      "id": "inlineCode",
+      "group": "format",
+      "label": "Inline Code"
+    },
+    {
+      "id": "link",
+      "group": "format",
+      "label": "Link"
+    },
+    {
+      "id": "bulletList",
+      "group": "format",
+      "label": "Bulleted List"
+    },
+    {
+      "id": "numberedList",
+      "group": "format",
+      "label": "Numbered List"
+    },
+    {
+      "id": "taskList",
+      "group": "format",
+      "label": "Task List"
+    },
+    {
+      "id": "quote",
+      "group": "format",
+      "label": "Quote"
+    },
+    {
+      "id": "codeBlock",
+      "group": "format",
+      "label": "Code Block"
+    },
+    {
+      "id": "divider",
+      "group": "format",
+      "label": "Divider"
+    },
+    {
+      "id": "insertTable",
+      "group": "format",
+      "label": "Insert Table"
+    },
+    {
+      "id": "insertImage",
+      "group": "format",
+      "label": "Insert Image…"
+    },
+    {
+      "id": "toggleSidebar",
+      "group": "view",
+      "label": "Sidebar",
+      "accelerator": "CmdOrCtrl+1"
+    },
+    {
+      "id": "toggleLibrary",
+      "group": "view",
+      "label": "Library",
+      "accelerator": "CmdOrCtrl+2"
+    },
+    {
+      "id": "togglePreview",
+      "group": "view",
+      "label": "Preview",
+      "accelerator": "CmdOrCtrl+R"
+    },
+    {
+      "id": "splitPreview",
+      "group": "view",
+      "label": "Split Preview"
+    },
+    {
+      "id": "toggleDistractionFree",
+      "group": "view",
+      "label": "Distraction Free",
+      "accelerator": "CmdOrCtrl+Shift+Enter"
+    },
+    {
+      "id": "toggleDark",
+      "group": "view",
+      "label": "Dark Mode",
+      "accelerator": "CmdOrCtrl+Shift+L"
+    },
+    {
+      "id": "commandPalette",
+      "group": "view",
+      "label": "Command Palette",
+      "accelerator": "CmdOrCtrl+Shift+P"
+    },
+    {
+      "id": "biggerText",
+      "group": "view",
+      "label": "Bigger",
+      "accelerator": "CmdOrCtrl+="
+    },
+    {
+      "id": "smallerText",
+      "group": "view",
+      "label": "Smaller",
+      "accelerator": "CmdOrCtrl+-"
+    },
+    {
+      "id": "actualSize",
+      "group": "view",
+      "label": "Actual Size",
+      "accelerator": "CmdOrCtrl+0"
+    },
+    {
+      "id": "focusToggle",
+      "group": "focus",
+      "label": "Enable Focus Mode",
+      "accelerator": "CmdOrCtrl+D"
+    },
+    {
+      "id": "focusSentence",
+      "group": "focus",
+      "label": "Sentence"
+    },
+    {
+      "id": "focusParagraph",
+      "group": "focus",
+      "label": "Paragraph"
+    },
+    {
+      "id": "toggleTypewriter",
+      "group": "focus",
+      "label": "Typewriter",
+      "accelerator": "CmdOrCtrl+Shift+T"
+    },
+    {
+      "id": "toggleSyntax",
+      "group": "focus",
+      "label": "Show Syntax",
+      "accelerator": "CmdOrCtrl+Shift+D"
+    },
+    {
+      "id": "syntaxAdj",
+      "group": "focus",
+      "label": "Adjectives"
+    },
+    {
+      "id": "syntaxNoun",
+      "group": "focus",
+      "label": "Nouns"
+    },
+    {
+      "id": "syntaxAdv",
+      "group": "focus",
+      "label": "Adverbs"
+    },
+    {
+      "id": "syntaxVerb",
+      "group": "focus",
+      "label": "Verbs"
+    },
+    {
+      "id": "syntaxConj",
+      "group": "focus",
+      "label": "Conjunctions"
+    },
+    {
+      "id": "toggleStyleCheck",
+      "group": "focus",
+      "label": "Enable Style Check",
+      "accelerator": "CmdOrCtrl+Alt+Shift+D"
+    },
+    {
+      "id": "styleFillers",
+      "group": "focus",
+      "label": "Fillers"
+    },
+    {
+      "id": "styleCliches",
+      "group": "focus",
+      "label": "Clichés"
+    },
+    {
+      "id": "styleRedundancies",
+      "group": "focus",
+      "label": "Redundancies"
+    },
+    {
+      "id": "styleCustom",
+      "group": "focus",
+      "label": "Custom"
+    },
+    {
+      "id": "toggleAuthors",
+      "group": "focus",
+      "label": "Hide Authors",
+      "accelerator": "CmdOrCtrl+Shift+A"
+    },
+    {
+      "id": "hideHuman",
+      "group": "focus",
+      "label": "Human"
+    },
+    {
+      "id": "hideAi",
+      "group": "focus",
+      "label": "AI"
+    },
+    {
+      "id": "hideReference",
+      "group": "focus",
+      "label": "Reference"
+    },
+    {
+      "id": "back",
+      "group": "go",
+      "label": "Back",
+      "accelerator": "CmdOrCtrl+["
+    },
+    {
+      "id": "forward",
+      "group": "go",
+      "label": "Forward",
+      "accelerator": "CmdOrCtrl+]"
+    },
+    {
+      "id": "enclosingFolder",
+      "group": "go",
+      "label": "Enclosing Folder"
+    },
+    {
+      "id": "nextTab",
+      "group": "go",
+      "label": "Next Tab",
+      "accelerator": "Ctrl+Tab"
+    },
+    {
+      "id": "previousTab",
+      "group": "go",
+      "label": "Previous Tab",
+      "accelerator": "Ctrl+Shift+Tab"
+    },
+    {
+      "id": "focusLibrary",
+      "group": "go",
+      "label": "Focus Library"
+    },
+    {
+      "id": "goRecents",
+      "group": "go",
+      "label": "Recents"
+    },
+    {
+      "id": "goTrash",
+      "group": "go",
+      "label": "Trash"
+    },
+    {
+      "id": "goRoot",
+      "group": "go",
+      "label": "Library Root"
+    },
+    {
+      "id": "welcomeGuide",
+      "group": "help",
+      "label": "Welcome Guide"
+    }
   ]
 }

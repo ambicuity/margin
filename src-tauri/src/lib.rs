@@ -49,6 +49,8 @@ pub fn run() {
             menu::set_menu_label,
             commands::quit_app,
             commands::print_page,
+            commands::read_authors,
+            commands::write_authors,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

@@ -155,4 +155,15 @@ describe('styleIssues: performance (Review Focus 3)', () => {
     expect(issues.length).toBeGreaterThan(0);
     expect(elapsed).toBeLessThan(50);
   });
+
+  test('flags the writer’s custom words and phrases, case-insensitively', () => {
+    const issues = styleIssues('The Synergy of a deep dive is clear.', { custom: ['synergy', 'deep dive'] });
+    expect(issues.filter((i) => i.kind === 'custom').map((i) => i.word)).toEqual(['Synergy', 'deep dive']);
+  });
+
+  test('reports only the requested kinds', () => {
+    const text = 'It is very very basically a fact.';
+    expect(styleIssues(text, { kinds: ['repeat'] }).every((i) => i.kind === 'repeat')).toBe(true);
+    expect(styleIssues(text, { kinds: [] })).toEqual([]);
+  });
 });

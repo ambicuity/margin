@@ -96,11 +96,17 @@
   background: var(--accent);
 }
 
-.view-menu__syn {
+.view-menu__opt {
+  padding-left: 14px;
+}
+
+.view-menu__opt--idle { opacity: 0.55; }
+
+.view-menu__opt[data-syn] {
   position: relative;
 }
 
-.view-menu__syn::after {
+.view-menu__opt[data-syn]::after {
   content: '';
   position: absolute;
   right: 44px;
@@ -112,12 +118,11 @@
   pointer-events: none;
 }
 
-.view-menu__syn[data-syn="adj"]::after { background: var(--syn-adj); }
-.view-menu__syn[data-syn="noun"]::after { background: var(--syn-noun); }
-.view-menu__syn[data-syn="adv"]::after { background: var(--syn-adv); }
-.view-menu__syn[data-syn="verb"]::after { background: var(--syn-verb); }
-.view-menu__syn[data-syn="conj"]::after { background: var(--syn-conj); }
-.view-menu__syn[data-syn="all"]::after { background: var(--ink); }
+.view-menu__opt[data-syn="adj"]::after { background: var(--syn-adj); }
+.view-menu__opt[data-syn="noun"]::after { background: var(--syn-noun); }
+.view-menu__opt[data-syn="adv"]::after { background: var(--syn-adv); }
+.view-menu__opt[data-syn="verb"]::after { background: var(--syn-verb); }
+.view-menu__opt[data-syn="conj"]::after { background: var(--syn-conj); }
 
 .doc-menu {
   min-width: 220px;

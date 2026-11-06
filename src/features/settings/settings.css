@@ -132,3 +132,24 @@
   gap: 8px;
   padding-top: 16px;
 }
+
+.prefs__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.prefs__words {
+  width: 100%;
+  resize: vertical;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 0.5px solid var(--glass-edge);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  user-select: text;
+  -webkit-user-select: text;
+}

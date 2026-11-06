@@ -166,6 +166,10 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     openExternal: async () => undefined,
     print: async () => window.print(),
     setFullscreen: async () => undefined,
+    readAuthors: async (rel) => s.authors.get(rel) ?? null,
+    writeAuthors: async (rel, json) => {
+      s.authors.set(rel, json);
+    },
     setWindowTitle: async (title) => {
       document.title = title;
     },

@@ -8,7 +8,7 @@
 import rulesJson from './rules.json';
 import { maskCode, snapToParagraphs } from './codeMask';
 
-export type IssueKind = 'filler' | 'repeat' | 'cliche' | 'weak' | 'redundant';
+export type IssueKind = 'filler' | 'repeat' | 'cliche' | 'weak' | 'redundant' | 'custom';
 
 export interface Issue {
   from: number;
@@ -29,6 +29,10 @@ export interface StyleOptions {
   rules?: Rules;
   from?: number;
   to?: number;
+  /** The writer's own words and phrases to flag (kind 'custom'). */
+  custom?: readonly string[];
+  /** Only report these kinds; all kinds when omitted. */
+  kinds?: readonly IssueKind[];
 }
 
 export const DEFAULT_RULES: Rules = rulesJson as Rules;
@@ -83,6 +87,21 @@ function getCompiled(rules: Rules): CompiledRules {
   const compiled = compileRules(rules);
   compiledCache.set(rules, compiled);
   return compiled;
+}
+
+const customCache = new Map<string, PhraseList>();
+
+/** One compiled list per distinct custom word set (the writer rarely has more than one). */
+function customPhrases(words: readonly string[] | undefined): PhraseList | null {
+  if (!words?.length) return null;
+  const key = words.join('\u0000');
+  let list = customCache.get(key);
+  if (!list) {
+    customCache.clear();
+    list = { kind: 'custom', regex: compilePhrases([...words]) };
+    customCache.set(key, list);
+  }
+  return list;
 }
 
 // Precompile the shipped rules at module load.
@@ -140,9 +159,12 @@ export function styleIssues(text: string, opts: StyleOptions = {}): Issue[] {
   const hasRange = opts.from !== undefined || opts.to !== undefined;
   const range = hasRange ? snapToParagraphs(text, opts.from ?? 0, opts.to ?? text.length) : { from: 0, to: text.length };
 
+  const wants = (kind: IssueKind): boolean => !opts.kinds || opts.kinds.includes(kind);
+  const custom = customPhrases(opts.custom);
+  const lists = custom ? [...compiled.phrases, custom] : compiled.phrases;
   const issues: Issue[] = [];
-  for (const list of compiled.phrases) scanPhrases(masked, range.from, range.to, list, issues);
-  scanRepeats(masked, range.from, range.to, compiled, issues);
+  for (const list of lists) if (wants(list.kind)) scanPhrases(masked, range.from, range.to, list, issues);
+  if (wants('repeat')) scanRepeats(masked, range.from, range.to, compiled, issues);
   issues.sort((a, b) => a.from - b.from || a.to - b.to);
 
   if (!hasRange) return issues;

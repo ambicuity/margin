@@ -25,6 +25,8 @@ function fontStack(font: string): string {
 type Rules = Record<string, Record<string, string>>;
 
 const accentUnderline = { textDecorationColor: 'var(--accent)' };
+/** Hide Authors: text by a hidden author fades almost out of sight. */
+const hiddenAuthor = { opacity: '0.18', transition: 'opacity .25s' };
 
 /** Layout, typography, caret and selection: the parts that depend on the options. */
 function layoutRules(opts: ThemeOptions): Rules {
@@ -71,6 +73,7 @@ function markRules(): Rules {
     '.cm-pos-verb': { color: 'var(--syn-verb)' },
     '.cm-pos-conj': { color: 'var(--syn-conj)' },
     '.cm-style-filler': { textDecoration: 'line-through', opacity: '0.5', ...accentUnderline },
+    '.cm-style-custom': { textDecoration: 'underline wavy', textUnderlineOffset: '4px', ...accentUnderline },
     '.cm-style-repeat': { textDecoration: 'underline dotted', textUnderlineOffset: '5px', ...accentUnderline },
     '.cm-style-cliche, .cm-style-weak, .cm-style-redundant': {
       textDecoration: 'underline wavy',
@@ -80,6 +83,11 @@ function markRules(): Rules {
     '.cm-wikilink': { color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer' },
     '.cm-wikilink-bracket': { color: 'var(--faint)' },
     '.cm-hashtag': { color: 'var(--accent)' },
+    '.cm-author-ai': { color: 'var(--author-ai)' },
+    '.cm-author-reference': { color: 'var(--author-ref)' },
+    '.margin-editor--hide-ai & .cm-author-ai': hiddenAuthor,
+    '.margin-editor--hide-reference & .cm-author-reference': hiddenAuthor,
+    '.margin-editor--hide-human & .cm-author-human': hiddenAuthor,
   };
 }
 
@@ -109,6 +117,18 @@ function chromeRules(): Rules {
 }
 
 /** The `EditorView.theme` for the given font, size and line width. */
+const themeCache = new Map<string, Extension>();
+
+/**
+ * Each EditorView.theme() call injects a new stylesheet, so one theme is kept
+ * per distinct option set instead of building a fresh one on every settings change.
+ */
 export function marginTheme(opts: ThemeOptions): Extension {
-  return EditorView.theme({ ...layoutRules(opts), ...markRules(), ...chromeRules() });
+  const key = `${opts.font}|${opts.fontSize}|${opts.lineChars}`;
+  let theme = themeCache.get(key);
+  if (!theme) {
+    theme = EditorView.theme({ ...layoutRules(opts), ...markRules(), ...chromeRules() });
+    themeCache.set(key, theme);
+  }
+  return theme;
 }

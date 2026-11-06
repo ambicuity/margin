@@ -7,7 +7,10 @@ import { markdownHighlight } from './extensions/markdownHighlight';
 import { markdownSetup } from './extensions/markdownSetup';
 import { posHighlight, type SyntaxSetting } from './extensions/posHighlight';
 import { settingsChanged } from './extensions/refresh';
-import { styleCheckDeco } from './extensions/styleCheckDeco';
+import { styleCheckDeco, type StyleSetting } from './extensions/styleCheckDeco';
+import { authorship, authorsChanged, authorSpans, setAuthors } from './extensions/authorship';
+import type { AuthorSpan } from '../lib/authors/spans';
+import type { Author } from '../stores/settingsSchema';
 import { typewriter } from './extensions/typewriter';
 import { wikilinkClick } from './extensions/wikilinkClick';
 import { wikilinkComplete } from './extensions/wikilinkComplete';
@@ -20,7 +23,12 @@ export interface EditorViewProps {
   onCaret(pos: number): void;
   focus: FocusModeSetting;
   syntax: SyntaxSetting;
-  styleCheck: boolean;
+  style: StyleSetting;
+  /** Authors whose text is faded. */
+  hiddenAuthors: readonly Author[];
+  /** Saved authorship for `docId`, once loaded (null until then). */
+  authors: { docId: string; spans: AuthorSpan[] } | null;
+  onAuthorsChange?(docId: string, spans: AuthorSpan[]): void;
   typewriter: boolean;
   smartQuotes: boolean;
   spell: boolean;
@@ -98,7 +106,8 @@ function buildExtensions(refs: Refs): Extension[] {
     focusMode(() => p().focus),
     typewriter(() => p().typewriter),
     posHighlight(() => p().syntax),
-    styleCheckDeco(() => p().styleCheck),
+    styleCheckDeco(() => p().style),
+    authorship(() => p().hiddenAuthors),
     wikilinkComplete(
       () => p().files,
       () => refs.docId.current,
@@ -113,6 +122,9 @@ function buildExtensions(refs: Refs): Extension[] {
         p().onChange(text);
       }
       if (update.selectionSet || update.docChanged) p().onCaret(update.state.selection.main.head);
+      const isLoad = update.transactions.some((tr) => tr.effects.some((e) => e.is(setAuthors)));
+      const docId = refs.docId.current;
+      if (authorsChanged(update) && !isLoad && docId !== null) p().onAuthorsChange?.(docId, authorSpans(update.state));
     }),
   ];
 }
@@ -143,6 +155,14 @@ function switchDocument(view: EditorView, cache: Map<string, CachedDoc>, refs: R
   refs.emitted.current = value;
   reconfigureSettings(view, refs);
   if (canRestore) view.scrollDOM.scrollTop = cached.scrollTop;
+  else applyAuthors(view, refs);
+}
+
+/** Puts the saved authorship on the document it belongs to (it loads after the text). */
+function applyAuthors(view: EditorView, refs: Refs): void {
+  const authors = (refs.props.current as EditorViewProps).authors;
+  if (!authors || authors.docId !== refs.docId.current) return;
+  view.dispatch({ effects: setAuthors.of(authors.spans) });
 }
 
 function syncValue(view: EditorView, refs: Refs, value: string): void {
@@ -217,8 +237,12 @@ export function useEditorView(parent: RefObject<HTMLDivElement | null>, props: E
   }, [props.value, refs]);
 
   useEffect(() => {
+    if (viewRef.current) applyAuthors(viewRef.current, refs);
+  }, [props.authors, refs]);
+
+  useEffect(() => {
     if (viewRef.current) reconfigureSettings(viewRef.current, refs);
-  }, [props.font, props.fontSize, props.lineChars, props.spell, props.focus, props.syntax, props.styleCheck,
+  }, [props.font, props.fontSize, props.lineChars, props.spell, props.focus, props.syntax, props.style, props.hiddenAuthors,
     props.typewriter, props.smartQuotes, props.files, refs]);
 
   return handle;

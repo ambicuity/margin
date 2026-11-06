@@ -1,0 +1,137 @@
+// The shape of user settings, their defaults, and validation of persisted values
+// (including migration from older saved formats).
+
+import type { PosClass } from '../lib/style/pos';
+
+export type Appearance = 'light' | 'dark' | 'system';
+export type EditorFont = 'IBM Plex Mono' | 'JetBrains Mono' | 'Courier Prime';
+export type LineChars = 56 | 66 | 80;
+export type Template = 'modern' | 'classic' | 'manuscript';
+export type SortKey = 'modified' | 'created' | 'name';
+export type FocusUnit = 'sentence' | 'paragraph';
+export type StyleCategory = 'fillers' | 'cliches' | 'redundancies' | 'custom';
+export type Author = 'human' | 'ai' | 'reference';
+
+export const POS_CLASSES: readonly PosClass[] = ['adj', 'noun', 'adv', 'verb', 'conj'];
+export const STYLE_CATEGORIES: readonly StyleCategory[] = ['fillers', 'cliches', 'redundancies', 'custom'];
+export const AUTHORS: readonly Author[] = ['human', 'ai', 'reference'];
+export const CUSTOM_WORDS_MAX = 200;
+
+export interface Settings {
+  appearance: Appearance;
+  editorFont: EditorFont;
+  fontSize: number;
+  lineChars: LineChars;
+  template: Template;
+  sort: SortKey;
+  smartQuotes: boolean;
+  spell: boolean;
+  /** Focus mode: dim everything but the current sentence or paragraph. */
+  focusOn: boolean;
+  focusUnit: FocusUnit;
+  typewriter: boolean;
+  /** Show Syntax: colour these parts of speech. */
+  syntaxOn: boolean;
+  syntaxKinds: PosClass[];
+  /** Style check: flag these categories; `custom` uses `styleCustom`. */
+  styleCheck: boolean;
+  styleKinds: StyleCategory[];
+  styleCustom: string[];
+  /** Hide Authors: fade text written by these authors. */
+  authorsHidden: boolean;
+  hiddenAuthors: Author[];
+}
+
+export const FONT_SIZE_MIN = 12;
+export const FONT_SIZE_MAX = 28;
+export const FONT_SIZE_DEFAULT = 17;
+
+export const DEFAULT_SETTINGS: Settings = {
+  appearance: 'dark',
+  editorFont: 'IBM Plex Mono',
+  fontSize: FONT_SIZE_DEFAULT,
+  lineChars: 66,
+  template: 'modern',
+  sort: 'modified',
+  smartQuotes: true,
+  spell: false,
+  focusOn: false,
+  focusUnit: 'sentence',
+  typewriter: false,
+  syntaxOn: false,
+  syntaxKinds: [...POS_CLASSES],
+  styleCheck: false,
+  styleKinds: [...STYLE_CATEGORIES],
+  styleCustom: [],
+  authorsHidden: false,
+  hiddenAuthors: ['ai', 'reference'],
+};
+
+type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words';
+
+const RULES: { [K in keyof Settings]: Rule } = {
+  appearance: ['light', 'dark', 'system'],
+  editorFont: ['IBM Plex Mono', 'JetBrains Mono', 'Courier Prime'],
+  fontSize: 'number',
+  lineChars: [56, 66, 80],
+  template: ['modern', 'classic', 'manuscript'],
+  sort: ['modified', 'created', 'name'],
+  smartQuotes: 'boolean',
+  spell: 'boolean',
+  focusOn: 'boolean',
+  focusUnit: ['sentence', 'paragraph'],
+  typewriter: 'boolean',
+  syntaxOn: 'boolean',
+  syntaxKinds: { list: POS_CLASSES },
+  styleCheck: 'boolean',
+  styleKinds: { list: STYLE_CATEGORIES },
+  styleCustom: 'words',
+  authorsHidden: 'boolean',
+  hiddenAuthors: { list: AUTHORS },
+};
+
+export const clampFontSize = (size: number): number =>
+  Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, Math.round(size)));
+
+/** Trimmed, unique, non-empty words or phrases, capped in number and length. */
+export function cleanWords(words: readonly unknown[]): string[] {
+  const out = words.filter((w): w is string => typeof w === 'string').map((w) => w.trim().slice(0, 60)).filter(Boolean);
+  return [...new Set(out)].slice(0, CUSTOM_WORDS_MAX);
+}
+
+function clean(rule: Rule, value: unknown): { ok: boolean; value?: unknown } {
+  if (rule === 'number') return { ok: typeof value === 'number' && Number.isFinite(value), value };
+  if (rule === 'boolean') return { ok: typeof value === 'boolean', value };
+  if (rule === 'words') return Array.isArray(value) ? { ok: true, value: cleanWords(value) } : { ok: false };
+  if (Array.isArray(rule)) return { ok: rule.includes(value), value };
+  if (!Array.isArray(value)) return { ok: false };
+  const allowed = (rule as { list: readonly unknown[] }).list;
+  return { ok: true, value: allowed.filter((a) => value.includes(a)) };
+}
+
+/** Older builds stored one `syntax` value ('off' | 'all' | a single class) and a session-only focus. */
+function migrate(input: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...input };
+  const syntax = input['syntax'];
+  if (typeof syntax === 'string' && !('syntaxOn' in input)) {
+    out['syntaxOn'] = syntax !== 'off';
+    if (syntax !== 'off' && syntax !== 'all') out['syntaxKinds'] = [syntax];
+  }
+  return out;
+}
+
+/** Keeps only known keys with valid values; clamps the font size; migrates old formats. */
+export function sanitizeSettings(input: Partial<Settings> | Record<string, unknown>): Partial<Settings> {
+  const source = migrate(input as Record<string, unknown>);
+  const out: Partial<Settings> = {};
+  for (const key of Object.keys(RULES) as (keyof Settings)[]) {
+    if (!(key in source)) continue;
+    const result = clean(RULES[key], source[key]);
+    if (!result.ok) continue;
+    Object.assign(out, { [key]: key === 'fontSize' ? clampFontSize(result.value as number) : result.value });
+  }
+  return out;
+}
+
+export const pickSettings = (state: Settings): Settings =>
+  Object.fromEntries((Object.keys(RULES) as (keyof Settings)[]).map((k) => [k, state[k]])) as unknown as Settings;

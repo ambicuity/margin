@@ -3,6 +3,7 @@
 //! delegate so every module stays unit-testable without Tauri.
 
 pub mod atomic;
+pub mod authors;
 pub mod files;
 pub mod meta;
 pub mod root;
@@ -252,4 +253,14 @@ pub fn quit_app(app: AppHandle) {
 #[tauri::command]
 pub fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
     window.print().map_err(|e| format!("Can’t open the print panel: {e}"))
+}
+
+#[tauri::command]
+pub fn read_authors(app: AppHandle, rel: String) -> Result<Option<String>, String> {
+    authors::read_authors(&current_root(&app)?, &rel)
+}
+
+#[tauri::command]
+pub fn write_authors(app: AppHandle, rel: String, json: String) -> Result<(), String> {
+    authors::write_authors(&current_root(&app)?, &rel, &json)
 }

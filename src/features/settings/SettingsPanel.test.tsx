@@ -32,7 +32,7 @@ describe('SettingsPanel', () => {
     fireEvent.click(screen.getByRole('switch', { name: /Typewriter mode/ }));
     expect(useSettings.getState().typewriter).toBe(true);
     fireEvent.click(screen.getByRole('switch', { name: /Syntax highlight/ }));
-    expect(useSettings.getState().syntax).toBe('all');
+    expect(useSettings.getState().syntaxOn).toBe(true);
   });
 
   it('font size buttons bump the size', () => {
@@ -64,5 +64,14 @@ describe('SettingsPanel', () => {
     act(() => useView.getState().openPop('prefs'));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(useView.getState().pop).toBeNull();
+  });
+
+  it('saves custom style words when the field loses focus', () => {
+    render(<SettingsPanel />);
+    act(() => useView.getState().openPop('prefs'));
+    const field = screen.getByLabelText(/Style check words/);
+    fireEvent.change(field, { target: { value: 'synergy,  deep dive\nsynergy' } });
+    fireEvent.blur(field);
+    expect(useSettings.getState().styleCustom).toEqual(['synergy', 'deep dive']);
   });
 });

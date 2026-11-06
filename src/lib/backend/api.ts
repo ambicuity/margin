@@ -126,6 +126,8 @@ export function createTauriBackend(): Backend {
     print: () => invoke<void>('print_page'),
     setWindowTitle: (title) => getCurrentWindow().setTitle(title),
     setFullscreen: (on) => getCurrentWindow().setFullscreen(on),
+    readAuthors: (rel) => invoke<string | null>('read_authors', { rel }),
+    writeAuthors: (rel, json) => invoke<void>('write_authors', { rel, json }),
     assetUrl: (rel) => (root ? convertFileSrc(`${root}/${rel}`) : ''),
     seed: () => invoke<void>('seed'),
   };

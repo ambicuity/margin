@@ -37,11 +37,8 @@ async function setMode(page: Page, mode: string): Promise<void> {
     const { useSettings } = await import('/src/stores/settings.ts');
     const { useView } = await import('/src/stores/view.ts');
     if (m === 'preview') useView.getState().set({ preview: true, layout: 'split' });
-    if (m === 'style') useSettings.getState().set({ styleCheck: true, syntax: 'all' });
-    if (m === 'focus') {
-      useView.getState().setFocus('sentence');
-      useSettings.getState().set({ typewriter: true });
-    }
+    if (m === 'style') useSettings.getState().set({ styleCheck: true, syntaxOn: true });
+    if (m === 'focus') useSettings.getState().set({ focusOn: true, focusUnit: 'sentence', typewriter: true });
   }, mode);
 }
 

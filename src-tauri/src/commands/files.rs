@@ -6,6 +6,7 @@ use std::time::UNIX_EPOCH;
 
 use super::tree::{Node, node_for};
 use super::atomic::write_atomic;
+use super::authors::move_authors;
 use super::versions::move_history;
 use super::{join_rel, name_of, parent_of, resolve, valid_name};
 
@@ -127,6 +128,9 @@ pub fn rename(root: &Path, rel: &str, new_name: &str) -> Result<Node, String> {
 /// The document moved already; losing its history must not fail the rename.
 fn keep_history(root: &Path, old_rel: &str, new_rel: &str) {
     if let Err(err) = move_history(root, old_rel, new_rel) {
+        log::warn!("{err}");
+    }
+    if let Err(err) = move_authors(root, old_rel, new_rel) {
         log::warn!("{err}");
     }
 }

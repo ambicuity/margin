@@ -16,10 +16,6 @@ function togglePanel(key: 'sidebar' | 'list' | 'preview') {
   return { run: () => view().toggle(key), checked: () => view()[key] };
 }
 
-function setting(key: 'styleCheck' | 'typewriter') {
-  return { run: () => prefs().set({ [key]: !prefs()[key] }), checked: () => prefs()[key] };
-}
-
 /** Only the text, full screen. Esc or ⇧⌘↩ brings the panels back as they were. */
 export async function setDistractionFree(on: boolean): Promise<void> {
   if (on === view().zen) return;
@@ -60,12 +56,6 @@ export const VIEW_COMMANDS: Behaviors = {
     },
     checked: () => view().preview && view().layout === 'split',
   },
-  toggleSyntax: {
-    run: () => prefs().set({ syntax: prefs().syntax === 'off' ? 'all' : 'off' }),
-    checked: () => prefs().syntax !== 'off',
-  },
-  toggleStyleCheck: setting('styleCheck'),
-  toggleTypewriter: setting('typewriter'),
   toggleDistractionFree: { run: () => setDistractionFree(!view().zen), checked: () => view().zen },
   toggleDark: {
     run: () => prefs().set({ appearance: isDarkAppearance(prefs().appearance) ? 'light' : 'dark' }),
@@ -75,12 +65,6 @@ export const VIEW_COMMANDS: Behaviors = {
   biggerText: { run: () => prefs().bump(1) },
   smallerText: { run: () => prefs().bump(-1) },
   actualSize: { run: () => prefs().resetFontSize() },
-  focusOff: { run: () => view().setFocus('off'), checked: () => view().focus === 'off' },
-  focusSentence: {
-    run: () => view().setFocus(view().focus === 'sentence' ? 'off' : 'sentence'),
-    checked: () => view().focus === 'sentence',
-  },
-  focusParagraph: { run: () => view().setFocus('paragraph'), checked: () => view().focus === 'paragraph' },
   back: { run: () => ed().back(), disabled: () => ed().hist.length === 0 },
   forward: { run: () => ed().forward(), disabled: () => ed().fwd.length === 0 },
   enclosingFolder: { run: () => { if (canGoUp()) lib().setCwd(parentOf(lib().cwd)); }, disabled: () => !canGoUp() },

@@ -53,12 +53,10 @@ describe('useView', () => {
     expect(useView.getState().pop).toBeNull();
   });
 
-  it('setFocus, setLayout and setPkind update their fields', () => {
+  it('setLayout and setPkind update their fields', () => {
     const v = useView.getState();
-    v.setFocus('sentence');
     v.setLayout('split');
     v.setPkind('pdf');
-    expect(useView.getState().focus).toBe('sentence');
     expect(useView.getState().layout).toBe('split');
     expect(useView.getState().pkind).toBe('pdf');
   });

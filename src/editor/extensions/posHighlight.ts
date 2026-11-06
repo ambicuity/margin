@@ -4,7 +4,8 @@ import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate
 import { posTagsInRange, type PosClass } from '../../lib/style/pos';
 import { hasEffect, settingsChanged } from './refresh';
 
-export type SyntaxSetting = 'off' | 'all' | PosClass;
+/** The parts of speech to colour; empty means off. */
+export type SyntaxSetting = readonly PosClass[];
 
 export const POS_DEBOUNCE_MS = 150;
 
@@ -19,13 +20,13 @@ const MARKS: Record<PosClass, Decoration> = {
 };
 
 function buildPos(view: EditorView, setting: SyntaxSetting): DecorationSet {
-  if (setting === 'off') return Decoration.none;
+  if (setting.length === 0) return Decoration.none;
   const text = view.state.doc.toString();
   const ranges: Range<Decoration>[] = [];
   for (const { from, to } of view.visibleRanges) {
     for (const tag of posTagsInRange(text, from, to)) {
       if (tag.from >= tag.to) continue;
-      if (setting !== 'all' && tag.cls !== setting) continue;
+      if (!setting.includes(tag.cls)) continue;
       ranges.push(MARKS[tag.cls].range(tag.from, tag.to));
     }
   }
@@ -33,7 +34,7 @@ function buildPos(view: EditorView, setting: SyntaxSetting): DecorationSet {
   return Decoration.set(ranges, true);
 }
 
-/** Colours words by part of speech with `cm-pos-<cls>` marks; idle when `'off'`. */
+/** Colours words by part of speech with `cm-pos-<cls>` marks; idle when no class is chosen. */
 export function posHighlight(get: () => SyntaxSetting): Extension {
   return ViewPlugin.fromClass(
     class {
@@ -46,7 +47,7 @@ export function posHighlight(get: () => SyntaxSetting): Extension {
 
       update(update: ViewUpdate): void {
         const setting = get();
-        if (setting === 'off') {
+        if (setting.length === 0) {
           this.decorations = Decoration.none;
           return;
         }

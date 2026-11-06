@@ -14,6 +14,8 @@ export interface MockState {
   folders: Set<string>;
   trash: Map<string, TrashItem>;
   tidCounter: number;
+  /** Authorship sidecars by document id. */
+  authors: Map<string, string>;
 }
 
 export const joinPath = (parent: string, name: string): string => (parent ? `${parent}/${name}` : name);
@@ -39,6 +41,7 @@ export function createState(seed: Record<string, string>): MockState {
     folders: new Set(Object.keys(seed).flatMap(ancestorsOf)),
     trash: new Map(),
     tidCounter: 0,
+    authors: new Map(),
   };
 }
 
@@ -89,6 +92,11 @@ export function insertSubtree(s: MockState, sub: TrashItem | ReturnType<typeof c
 
 export function relocate(s: MockState, from: string, to: string): Node {
   const sub = collect(s, from);
+  for (const [id, json] of [...s.authors]) {
+    if (!isWithin(id, from)) continue;
+    s.authors.delete(id);
+    s.authors.set(to + id.slice(from.length), json);
+  }
   remove(s, from);
   return insertSubtree(s, sub, from, to);
 }

@@ -35,10 +35,12 @@ export const TOGGLES: ToggleDef[] = [
     get: (s) => s.typewriter, patch: (s) => ({ typewriter: !s.typewriter }) },
   { label: 'Check spelling', sub: 'Underline misspelled words as you type',
     get: (s) => s.spell, patch: (s) => ({ spell: !s.spell }) },
-  { label: 'Style check', sub: 'Strike filler words and flag repeated words',
+  { label: 'Focus mode', sub: 'Dim everything but the sentence or paragraph you are writing (Focus menu)',
+    get: (s) => s.focusOn, patch: (s) => ({ focusOn: !s.focusOn }) },
+  { label: 'Style check', sub: 'Flag fillers, clichés, redundancies and your own words (Focus menu)',
     get: (s) => s.styleCheck, patch: (s) => ({ styleCheck: !s.styleCheck }) },
-  { label: 'Syntax highlight', sub: 'Color adjectives, nouns, adverbs, verbs and conjunctions',
-    get: (s) => s.syntax !== 'off', patch: (s) => ({ syntax: s.syntax === 'off' ? 'all' : 'off' }) },
+  { label: 'Syntax highlight', sub: 'Color the parts of speech chosen in the Focus menu',
+    get: (s) => s.syntaxOn, patch: (s) => ({ syntaxOn: !s.syntaxOn }) },
 ];
 
 /** Segmented values are strings; line width is stored as a number. */

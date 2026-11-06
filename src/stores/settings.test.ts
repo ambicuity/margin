@@ -40,7 +40,16 @@ describe('useSettings', () => {
     expect(s.smartQuotes).toBe(true);
     expect(s.spell).toBe(false);
     expect(s.styleCheck).toBe(false);
-    expect(s.syntax).toBe('off');
+    expect(s.syntaxOn).toBe(false);
+    expect(s.focusOn).toBe(false);
+    expect(s.hiddenAuthors).toEqual(['ai', 'reference']);
+  });
+
+  it('migrates the old single-choice syntax setting', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ syntax: 'noun' }));
+    await useSettings.getState().hydrate();
+    expect(useSettings.getState().syntaxOn).toBe(true);
+    expect(useSettings.getState().syntaxKinds).toEqual(['noun']);
   });
 
   it('bump clamps the font size at 28 and 12', () => {

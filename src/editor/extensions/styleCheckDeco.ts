@@ -10,14 +10,21 @@ const MARKS: Record<IssueKind, Decoration> = {
   cliche: Decoration.mark({ class: 'cm-style-cliche' }),
   weak: Decoration.mark({ class: 'cm-style-weak' }),
   redundant: Decoration.mark({ class: 'cm-style-redundant' }),
+  custom: Decoration.mark({ class: 'cm-style-custom' }),
 };
 
-function buildStyle(view: EditorView, enabled: boolean): DecorationSet {
-  if (!enabled) return Decoration.none;
+/** The rules to show and the writer's own words; no kinds means off. */
+export interface StyleSetting {
+  kinds: readonly IssueKind[];
+  custom: readonly string[];
+}
+
+function buildStyle(view: EditorView, setting: StyleSetting): DecorationSet {
+  if (setting.kinds.length === 0) return Decoration.none;
   const text = view.state.doc.toString();
   const ranges: Range<Decoration>[] = [];
   for (const { from, to } of view.visibleRanges) {
-    for (const issue of styleIssues(text, { from, to })) {
+    for (const issue of styleIssues(text, { from, to, kinds: setting.kinds, custom: setting.custom })) {
       if (issue.from < issue.to) ranges.push(MARKS[issue.kind].range(issue.from, issue.to));
     }
   }
@@ -26,18 +33,18 @@ function buildStyle(view: EditorView, enabled: boolean): DecorationSet {
 }
 
 /** Underlines and strikes style issues in the visible ranges; overlapping marks are allowed. */
-export function styleCheckDeco(enabled: () => boolean): Extension {
+export function styleCheckDeco(get: () => StyleSetting): Extension {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
 
       constructor(view: EditorView) {
-        this.decorations = buildStyle(view, enabled());
+        this.decorations = buildStyle(view, get());
       }
 
       update(update: ViewUpdate): void {
         if (update.docChanged || update.viewportChanged || hasEffect(update, settingsChanged)) {
-          this.decorations = buildStyle(update.view, enabled());
+          this.decorations = buildStyle(update.view, get());
         }
       }
     },

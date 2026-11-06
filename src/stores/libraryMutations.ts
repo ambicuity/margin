@@ -4,6 +4,7 @@
 import { getBackend } from '../lib/backend';
 import type { Node } from '../lib/backend';
 import { sanitizeName } from '../lib/text/names';
+import { useAuthors } from './authors';
 import { useEditor } from './editor';
 import { dropState, errorMessage, fileNameFor, remapState } from './libraryHelpers';
 import { openFallback } from './libraryLoad';
@@ -13,6 +14,13 @@ import { isWithin } from './paths';
 import { useView } from './view';
 
 const flash = (msg: string): void => useView.getState().flash(msg);
+
+/** Saves pending edits and authorship so nothing is written to the old path afterwards. */
+async function settle(): Promise<boolean> {
+  const isSaved = await useEditor.getState().flushAll();
+  await useAuthors.getState().flush();
+  return isSaved;
+}
 
 async function relocated(ctx: LibraryCtx, id: string, node: Node): Promise<void> {
   await ctx.get().refresh();
@@ -27,7 +35,7 @@ export async function rename(ctx: LibraryCtx, id: string, name: string): Promise
   if (!node || !clean) return;
   const finalName = fileNameFor(node, clean);
   if (finalName === node.name) return;
-  if (!(await useEditor.getState().flushAll())) return;
+  if (!(await settle())) return;
   try {
     await relocated(ctx, id, await getBackend().rename(id, finalName));
   } catch (error) {
@@ -38,7 +46,7 @@ export async function rename(ctx: LibraryCtx, id: string, name: string): Promise
 export async function moveNode(ctx: LibraryCtx, id: string, parent: string): Promise<void> {
   const node = ctx.get().nodes.find((n) => n.id === id);
   if (!node || node.parent === parent) return;
-  if (!(await useEditor.getState().flushAll())) return;
+  if (!(await settle())) return;
   try {
     await relocated(ctx, id, await getBackend().moveNode(id, parent));
     flash(`Moved to ${pathOf(ctx.get(), parent)}`);
@@ -50,7 +58,7 @@ export async function moveNode(ctx: LibraryCtx, id: string, parent: string): Pro
 export async function trashNode(ctx: LibraryCtx, id: string): Promise<void> {
   const node = ctx.get().nodes.find((n) => n.id === id);
   if (!node) return;
-  await useEditor.getState().flushAll();
+  await settle();
   try {
     await getBackend().trashNode(id);
   } catch (error) {
