@@ -30,13 +30,86 @@ fn trash_dir(root: &Path) -> PathBuf {
     root.join(MARGIN_DIR).join("trash")
 }
 
+/// The trash index. When it is damaged or missing but items are in the trash,
+/// it is rebuilt from the trash folders (roadmap #5), so nothing becomes
+/// impossible to put back. A damaged index is kept aside, never deleted.
 fn read_index(root: &Path) -> Result<Vec<TrashEntry>, String> {
     let path = trash_dir(root).join(INDEX_FILE);
-    if !path.exists() {
-        return Ok(Vec::new());
+    match fs::read_to_string(&path) {
+        Ok(text) => match serde_json::from_str(&text) {
+            Ok(entries) => Ok(entries),
+            Err(err) => {
+                log::warn!("Trash index is damaged ({err}); rebuilding it from the trash folders");
+                keep_damaged_index(root, &path)?;
+                rebuild_index(root)
+            }
+        },
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            let entries = scan_trash(root)?;
+            if !entries.is_empty() {
+                log::warn!("Trash index is missing; rebuilt it from {} trash folders", entries.len());
+                write_index(root, &entries)?;
+            }
+            Ok(entries)
+        }
+        Err(err) => Err(format!("Can’t read trash index: {err}")),
     }
-    let text = fs::read_to_string(&path).map_err(|e| format!("Can’t read trash index: {e}"))?;
-    serde_json::from_str(&text).map_err(|e| format!("Trash index is damaged: {e}"))
+}
+
+fn keep_damaged_index(root: &Path, path: &Path) -> Result<(), String> {
+    let aside = trash_dir(root).join(format!("index.damaged-{}.json", now_ms()));
+    fs::rename(path, &aside).map_err(|e| format!("Can’t set the damaged trash index aside: {e}"))
+}
+
+fn rebuild_index(root: &Path) -> Result<Vec<TrashEntry>, String> {
+    let entries = scan_trash(root)?;
+    write_index(root, &entries)?;
+    Ok(entries)
+}
+
+/// One entry per `<tid>/` folder that holds exactly one item. The original
+/// folder is not recorded on disk, so it is the library's top level.
+fn scan_trash(root: &Path) -> Result<Vec<TrashEntry>, String> {
+    let dir = trash_dir(root);
+    let Ok(read) = fs::read_dir(&dir) else { return Ok(Vec::new()) };
+    let mut entries: Vec<TrashEntry> = read
+        .filter_map(Result::ok)
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| entry_from_folder(&e.path(), &e.file_name().to_string_lossy()))
+        .collect();
+    entries.sort_by(|a, b| a.deleted_ms.cmp(&b.deleted_ms));
+    Ok(entries)
+}
+
+fn entry_from_folder(folder: &Path, tid: &str) -> Option<TrashEntry> {
+    let items: Vec<fs::DirEntry> = fs::read_dir(folder).ok()?
+        .filter_map(Result::ok)
+        .filter(|e| e.file_name() != ".DS_Store")
+        .collect();
+    let [item] = items.as_slice() else {
+        log::warn!("Trash folder {tid} holds {} items, expected one; left as is", items.len());
+        return None;
+    };
+    let name = item.file_name().to_string_lossy().into_owned();
+    let kind = if item.path().is_dir() { NodeKind::Folder } else { NodeKind::File };
+    let deleted_ms = deleted_ms_from_tid(tid)
+        .or_else(|| modified_ms(&item.path()))
+        .unwrap_or(0);
+    Some(TrashEntry { tid: tid.to_string(), name: name.clone(), kind, parent: String::new(), original_rel: name, deleted_ms })
+}
+
+/// Trash ids are base36 milliseconds followed by `TID_RANDOM_CHARS` characters.
+fn deleted_ms_from_tid(tid: &str) -> Option<u64> {
+    let digits = tid.get(..tid.len().checked_sub(TID_RANDOM_CHARS)?)?;
+    if digits.is_empty() {
+        return None;
+    }
+    u64::from_str_radix(digits, 36).ok()
+}
+
+fn modified_ms(path: &Path) -> Option<u64> {
+    let modified = fs::metadata(path).ok()?.modified().ok()?;
+    modified.duration_since(std::time::UNIX_EPOCH).ok().and_then(|d| u64::try_from(d.as_millis()).ok())
 }
 
 fn write_index(root: &Path, entries: &[TrashEntry]) -> Result<(), String> {
@@ -72,9 +145,10 @@ fn random_suffix() -> String {
         .collect()
 }
 
-/// Base36 unix milliseconds plus three random characters.
-pub fn new_tid() -> String {
-    format!("{}{}", base36(now_ms()), random_suffix())
+/// Trash id for an item trashed at `ms`: base36 milliseconds plus three random
+/// characters. `deleted_ms_from_tid` reads the time back.
+fn tid_at(ms: u64) -> String {
+    format!("{}{}", base36(ms), random_suffix())
 }
 
 pub fn trash_node(root: &Path, rel: &str) -> Result<TrashEntry, String> {
@@ -82,7 +156,8 @@ pub fn trash_node(root: &Path, rel: &str) -> Result<TrashEntry, String> {
     let src = resolve(root, rel)?;
     // Read the index first: if it is unreadable, fail before the file moves.
     let existing = read_index(root)?;
-    let tid = new_tid();
+    let deleted_ms = now_ms();
+    let tid = tid_at(deleted_ms);
     let dir = trash_dir(root).join(&tid);
     fs::create_dir_all(&dir).map_err(|e| format!("Can’t create trash: {e}"))?;
     fs::rename(&src, dir.join(&node.name)).map_err(|e| format!("Can’t move {rel} to trash: {e}"))?;
@@ -92,7 +167,7 @@ pub fn trash_node(root: &Path, rel: &str) -> Result<TrashEntry, String> {
         kind: node.kind,
         parent: parent_of(rel),
         original_rel: rel.to_string(),
-        deleted_ms: now_ms(),
+        deleted_ms,
     };
     let index: Vec<TrashEntry> = existing.into_iter().chain([entry.clone()]).collect();
     write_index(root, &index)?;
@@ -190,5 +265,57 @@ mod tests {
         assert_eq!(list_trash(root).unwrap().len(), 1);
         empty_trash(root).unwrap();
         assert!(list_trash(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_damaged_index_is_rebuilt_from_the_trash_folders_and_kept_aside() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("Docs")).unwrap();
+        fs::write(root.join("Docs/a.md"), "first").unwrap();
+        fs::write(root.join("b.md"), "second").unwrap();
+        let a = trash_node(root, "Docs/a.md").unwrap();
+        let b = trash_node(root, "b.md").unwrap();
+        fs::write(trash_dir(root).join(INDEX_FILE), "{ not json").unwrap();
+
+        let listed = list_trash(root).unwrap();
+        let mut names: Vec<&str> = listed.iter().map(|e| e.name.as_str()).collect();
+        names.sort();
+        assert_eq!(names, vec!["a.md", "b.md"]);
+        let rebuilt_a = listed.iter().find(|e| e.tid == a.tid).unwrap();
+        assert_eq!(rebuilt_a.kind, NodeKind::File);
+        // The deletion time comes back from the id, to the millisecond.
+        assert_eq!(rebuilt_a.deleted_ms, a.deleted_ms);
+        let kept: Vec<String> = fs::read_dir(trash_dir(root)).unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with("index.damaged-")).collect();
+        assert_eq!(kept.len(), 1, "the damaged index is kept, not deleted");
+
+        // The original folder is unknown, so Put Back restores to the top level.
+        let node = restore(root, &a.tid).unwrap();
+        assert_eq!(node.id, "a.md");
+        assert_eq!(fs::read_to_string(root.join("a.md")).unwrap(), "first");
+        assert!(restore(root, &b.tid).is_ok());
+    }
+
+    #[test]
+    fn a_missing_index_with_trashed_items_is_rebuilt() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("Folder")).unwrap();
+        fs::write(root.join("Folder/x.md"), "x").unwrap();
+        let entry = trash_node(root, "Folder").unwrap();
+        fs::remove_file(trash_dir(root).join(INDEX_FILE)).unwrap();
+
+        let listed = list_trash(root).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].tid, entry.tid);
+        assert_eq!(listed[0].kind, NodeKind::Folder);
+    }
+
+    #[test]
+    fn deletion_time_decodes_from_the_trash_id() {
+        assert_eq!(deleted_ms_from_tid(&format!("{}abc", base36(1_793_992_060_747))), Some(1_793_992_060_747));
+        assert_eq!(deleted_ms_from_tid("x"), None);
     }
 }
