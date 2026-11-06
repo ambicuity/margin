@@ -137,6 +137,28 @@ describe('useEditor', () => {
     expect(useEditor.getState().texts[WELCOME]).toBe('typing');
   });
 
+  it('revalidate never replaces text typed while it was reading the disk', async () => {
+    await useEditor.getState().open(WELCOME);
+    backend.files.set(WELCOME, 'outside edit');
+    const realRead = backend.readStamped.bind(backend);
+    // The writer types during the disk read that revalidate started.
+    setBackendForTests({
+      ...backend,
+      readStamped: async (id: string) => {
+        useEditor.getState().setText(WELCOME, 'typed mid-check');
+        return realRead(id);
+      },
+    });
+    await useEditor.getState().revalidate(WELCOME);
+    expect(useEditor.getState().texts[WELCOME]).toBe('typed mid-check');
+    expect(useEditor.getState().dirty).toContain(WELCOME);
+    // Saving then keeps both: the outside edit stays, the typing goes to a conflict copy.
+    setBackendForTests(backend);
+    await useEditor.getState().saveNow(WELCOME);
+    expect(backend.files.get(WELCOME)).toBe('outside edit');
+    expect([...backend.files.values()]).toContain('typed mid-check');
+  });
+
   it('uses empty text when nothing is cached and the read fails', async () => {
     setBackendForTests({ ...backend, readStamped: async () => Promise.reject(new Error('gone')), stat: async () => null });
     await useEditor.getState().open('Nowhere.md');

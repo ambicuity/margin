@@ -102,6 +102,7 @@ fn to_string(path: PathBuf) -> String {
 pub fn get_root(app: AppHandle) -> Result<String, String> {
     let root = current_root(&app)?;
     allow_images(&app, &root);
+    crate::watch::watch(&app, &root);
     if let Err(err) = seed::refresh_unedited_samples(&root) {
         log::warn!("{err}");
     }
@@ -119,6 +120,7 @@ fn allow_images(app: &AppHandle, root: &Path) {
 pub fn set_root(app: AppHandle, path: String) -> Result<String, String> {
     let root = root::set_root(&config_dir(&app)?, &path)?;
     allow_images(&app, &root);
+    crate::watch::watch(&app, &root);
     Ok(to_string(root))
 }
 

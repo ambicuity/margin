@@ -31,6 +31,7 @@ walkdir = "2"
 dirs = "6"
 chrono = "0.4"
 regex = "1"
+notify-debouncer-mini = "0.7.0"
 
 # Native printing with a job title (src/print.rs) and display settings
 # (src/display.rs). Versions match what wry uses.

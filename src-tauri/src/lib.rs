@@ -3,6 +3,7 @@ mod display;
 mod menu;
 mod print;
 mod settings_window;
+mod watch;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -11,6 +12,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
+        .manage(watch::LibraryWatcher::default())
         .setup(|app| {
             menu::attach(app)?;
             if cfg!(debug_assertions) {

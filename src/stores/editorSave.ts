@@ -41,8 +41,11 @@ async function snapshotIfDue(ctx: EditorCtx, id: string, text: string, force: bo
 }
 
 /** Loads the on-disk text into the editor, marking it clean. */
-async function loadFromDisk({ set }: EditorCtx, id: string): Promise<void> {
+async function loadFromDisk({ set, get }: EditorCtx, id: string, onlyIfClean = false): Promise<void> {
   const disk = await getBackend().readStamped(id);
+  // Typing may have started during the read. Then keep the writer's text and the
+  // old stamp: their next save sees the outside change and keeps both versions.
+  if (onlyIfClean && get().dirty.includes(id)) return;
   const { text, format } = decodeText(disk.text);
   stamps.set(id, disk.stamp);
   formats.set(id, format);
@@ -121,7 +124,7 @@ export async function revalidate(ctx: EditorCtx, id: string): Promise<void> {
       ctx.set((s) => ({ missing: union(s.missing, id) }));
       return;
     }
-    if (stamp !== stamps.get(id)) await loadFromDisk(ctx, id);
+    if (stamp !== stamps.get(id)) await loadFromDisk(ctx, id, true);
   } catch (error) {
     console.warn(`Could not check ${id} for outside changes`, error);
   }
