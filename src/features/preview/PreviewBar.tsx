@@ -1,0 +1,63 @@
+// Floating bar under the preview: Web|PDF, template picker, Split|Full.
+
+import { useRef } from 'react';
+import { TEMPLATE_IDS, TEMPLATES } from '../../lib/export/templates';
+import { useSettings } from '../../stores/settings';
+import { useView, type Layout, type PreviewKind } from '../../stores/view';
+import { anchorOf } from '../document/anchor';
+import { ChevronUpDown } from '../document/icons';
+import { MenuItem } from '../shared/MenuItem';
+import { Popover } from '../shared/Popover';
+import { Segmented } from '../shared/Segmented';
+
+const KIND_OPTIONS: { value: PreviewKind; label: string }[] = [
+  { value: 'web', label: 'Web' },
+  { value: 'pdf', label: 'PDF' },
+];
+
+const LAYOUT_OPTIONS: { value: Layout; label: string }[] = [
+  { value: 'split', label: 'Split' },
+  { value: 'full', label: 'Full' },
+];
+
+function TemplatePill() {
+  const template = useSettings((s) => s.template);
+  const set = useSettings((s) => s.set);
+  const open = useView((s) => s.pop === 'tpl');
+  const openPop = useView((s) => s.openPop);
+  const closePop = useView((s) => s.closePop);
+  const anchor = useRef<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <button ref={anchor} type="button" className="pv-bar__tpl" aria-haspopup="menu" aria-expanded={open}
+        onClick={() => (open ? closePop() : openPop('tpl'))}>
+        <span>{TEMPLATES[template].label}</span>
+        <ChevronUpDown />
+      </button>
+      {open && (
+        <Popover label="Template" onClose={closePop} anchor={anchorOf(anchor)} ignoreRef={anchor} className="pv-bar__menu">
+          {TEMPLATE_IDS.map((id) => (
+            <MenuItem key={id} label={TEMPLATES[id].label} checked={id === template}
+              onSelect={() => { set({ template: id }); closePop(); }} />
+          ))}
+        </Popover>
+      )}
+    </>
+  );
+}
+
+export function PreviewBar() {
+  const pkind = useView((s) => s.pkind);
+  const layout = useView((s) => s.layout);
+  const setPkind = useView((s) => s.setPkind);
+  const setLayout = useView((s) => s.setLayout);
+  return (
+    <div className="pv-bar">
+      <Segmented label="Preview kind" value={pkind} options={KIND_OPTIONS} onChange={setPkind} />
+      <span className="pv-bar__sep" />
+      <TemplatePill />
+      <span className="pv-bar__sep" />
+      <Segmented label="Layout" value={layout} options={LAYOUT_OPTIONS} onChange={setLayout} />
+    </div>
+  );
+}

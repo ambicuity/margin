@@ -1,0 +1,78 @@
+// Rendered preview of the active document, in Web or paged PDF mode.
+
+import { useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { TEMPLATES } from '../../lib/export/templates';
+import { renderMarkdown } from '../../lib/markdown/render';
+import { useEditor } from '../../stores/editor';
+import { useLibrary } from '../../stores/library';
+import { useSettings } from '../../stores/settings';
+import { useView } from '../../stores/view';
+import { Backlinks } from '../document/Backlinks';
+import { useTextIndex } from '../library/textIndex';
+import { handlePreviewClick } from './previewClicks';
+import { PreviewArticle } from './PreviewArticle';
+import { PreviewBar } from './PreviewBar';
+import { buildRenderOptions } from './renderOptions';
+import { pagesFrom, pageSignature, usePagination, useWidth } from './usePagination';
+import './preview.css';
+
+/** Outer HTML of each top-level block of `html`. */
+export function splitBlocks(html: string): string[] {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  return Array.from(template.content.children).map((el) => el.outerHTML);
+}
+
+function useRenderedBlocks(): { text: string; blocks: string[] } {
+  const text = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
+  const nodes = useLibrary((s) => s.nodes);
+  const indexTexts = useTextIndex((s) => s.texts);
+  const blocks = useMemo(
+    () => (text.trim() ? splitBlocks(renderMarkdown(text, buildRenderOptions(nodes, indexTexts))) : []),
+    [text, nodes, indexTexts],
+  );
+  return { text, blocks };
+}
+
+function Pages({ blocks, style, breaks }: { blocks: string[]; style: CSSProperties; breaks: number[] | null }) {
+  if (breaks === null) return <PreviewArticle html={blocks.join('')} style={style} paged={false} />;
+  const pages = pagesFrom(blocks, breaks);
+  return (
+    <>
+      {pages.map((page, i) => (
+        <PreviewArticle key={i} html={page.join('')} style={style} paged pageLabel={`${i + 1} of ${pages.length}`} />
+      ))}
+    </>
+  );
+}
+
+export function Preview() {
+  const { text, blocks } = useRenderedBlocks();
+  const pdf = useView((s) => s.pkind === 'pdf');
+  const template = useSettings((s) => s.template);
+  const desk = useRef<HTMLDivElement | null>(null);
+  const width = useWidth(desk);
+  const breaks = usePagination(desk, pageSignature(text, template, width), pdf && blocks.length > 0);
+  const style: CSSProperties = { fontFamily: TEMPLATES[template].font, fontSize: TEMPLATES[template].size };
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+    handlePreviewClick(e.target as HTMLElement, () => e.preventDefault());
+  };
+
+  return (
+    <div className="preview" data-testid="preview">
+      <div ref={desk} className={pdf ? 'preview__desk preview__desk--pdf' : 'preview__desk'} onClick={onClick}>
+        {blocks.length === 0 ? (
+          <div className="preview__empty">No content to preview</div>
+        ) : pdf ? (
+          <Pages blocks={blocks} style={style} breaks={breaks} />
+        ) : (
+          <>
+            <PreviewArticle html={blocks.join('')} style={style} paged={false} />
+            <div className="preview__backlinks"><Backlinks /></div>
+          </>
+        )}
+      </div>
+      <PreviewBar />
+    </div>
+  );
+}

@@ -1,0 +1,82 @@
+// The CodeMirror editor wired to the stores, plus the missing-file notice.
+
+import { useCallback, useEffect, useRef } from 'react';
+import { MarginEditor, type MarginEditorHandle } from '../../editor';
+import { resolveWikilink } from '../../lib/text/wikilinks';
+import { useEditor } from '../../stores/editor';
+import { useSettings } from '../../stores/settings';
+import { useView } from '../../stores/view';
+import { Backlinks } from './Backlinks';
+import { setEditorHandle } from './editorRef';
+import { importDroppedFiles } from './fileDrop';
+import { useFileRefs } from './useActiveDoc';
+
+function MissingNotice() {
+  const missing = useEditor((s) => s.activeId !== null && s.missing.includes(s.activeId));
+  if (!missing) return null;
+  return <div className="editor-pane__notice" role="status">This file was moved or deleted. Saving will recreate it.</div>;
+}
+
+function useEditorCallbacks(files: { id: string; name: string }[]) {
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  const onChange = useCallback((text: string) => {
+    const id = useEditor.getState().activeId;
+    if (id !== null) useEditor.getState().setText(id, text);
+  }, []);
+  const onCaret = useCallback((pos: number) => useEditor.getState().setCaret(pos), []);
+  const onOpenWikilink = useCallback((name: string) => {
+    const id = resolveWikilink(name, filesRef.current);
+    if (id) void useEditor.getState().open(id);
+    else useView.getState().flash(`No document named “${name}”`);
+  }, []);
+  const onFiles = useCallback((list: FileList) => void importDroppedFiles(list), []);
+  const onContextMenu = useCallback((e: MouseEvent) => {
+    e.preventDefault();
+    useView.getState().openCtx({ kind: 'editor', id: null, x: e.clientX, y: e.clientY });
+  }, []);
+  return { onChange, onCaret, onOpenWikilink, onDropFiles: onFiles, onPasteFiles: onFiles, onContextMenu };
+}
+
+export function EditorPane() {
+  const activeId = useEditor((s) => s.activeId);
+  const value = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
+  const focus = useView((s) => s.focus);
+  const settings = useSettings();
+  const files = useFileRefs();
+  const callbacks = useEditorCallbacks(files);
+  const ref = useRef<MarginEditorHandle | null>(null);
+
+  useEffect(() => {
+    setEditorHandle(ref.current);
+    return () => setEditorHandle(null);
+  }, [activeId === null]);
+
+  if (activeId === null) {
+    return <div className="editor-pane editor-pane--empty">Create a document to start writing</div>;
+  }
+  return (
+    <div className="editor-pane">
+      <MissingNotice />
+      <div className="editor-pane__scroll">
+        <MarginEditor
+          ref={ref}
+          docId={activeId}
+          value={value}
+          focus={focus}
+          syntax={settings.syntax}
+          styleCheck={settings.styleCheck}
+          typewriter={settings.typewriter}
+          smartQuotes={settings.smartQuotes}
+          spell={settings.spell}
+          font={settings.editorFont}
+          fontSize={settings.fontSize}
+          lineChars={settings.lineChars}
+          files={files}
+          {...callbacks}
+        />
+        <Backlinks />
+      </div>
+    </div>
+  );
+}

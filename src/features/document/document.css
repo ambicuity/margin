@@ -1,0 +1,479 @@
+/* Document pane: header, tabs, editor area, status bar, title popover.
+   Measurements from the prototype (Margin v2.dc.html lines 219-526). */
+
+.doc-pane {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.doc-pane__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.doc-pane__body > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-pane__divider {
+  flex: none;
+  width: 1px;
+  background: var(--line);
+}
+
+/* Header */
+.doc-header {
+  flex: none;
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.doc-header--lights {
+  padding-left: 78px;
+}
+
+.doc-header__nav,
+.doc-header__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doc-header__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.doc-btn.icon-btn {
+  width: auto;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  gap: 7px;
+  border-radius: 17px;
+  color: var(--ink);
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 1px 2px rgba(0,0,0,0.07),
+    0 4px 14px rgba(0,0,0,0.08);
+}
+
+.doc-btn.icon-btn:hover:not(:disabled) {
+  background: var(--glass-on);
+}
+
+.doc-btn--wide.icon-btn {
+  padding: 0 12px 0 13px;
+}
+
+.doc-btn--on.icon-btn,
+.doc-btn--on.icon-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.view-menu__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.view-menu__dot--on {
+  background: var(--accent);
+}
+
+.view-menu__syn {
+  position: relative;
+}
+
+.view-menu__syn::after {
+  content: '';
+  position: absolute;
+  right: 44px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.view-menu__syn[data-syn="adj"]::after { background: var(--syn-adj); }
+.view-menu__syn[data-syn="noun"]::after { background: var(--syn-noun); }
+.view-menu__syn[data-syn="adv"]::after { background: var(--syn-adv); }
+.view-menu__syn[data-syn="verb"]::after { background: var(--syn-verb); }
+.view-menu__syn[data-syn="conj"]::after { background: var(--syn-conj); }
+.view-menu__syn[data-syn="all"]::after { background: var(--ink); }
+
+.doc-menu {
+  min-width: 220px;
+}
+
+.popover__heading {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.popover__sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.title-btn {
+  max-width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 17px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.title-btn:hover,
+.title-btn--open {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge);
+}
+
+.title-btn__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-btn__dirty {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--muted);
+  flex: none;
+}
+
+/* Title popover */
+.title-pop-panel {
+  width: 360px;
+  max-width: calc(100vw - 24px);
+}
+
+.title-pop {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 10px 10px 6px;
+}
+
+.title-pop__label {
+  text-align: right;
+  color: var(--muted);
+}
+
+.title-pop__field {
+  height: 30px;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  outline: none;
+  background: var(--field);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.title-pop__field:focus,
+.title-pop__field--name {
+  border: 1.5px solid var(--accent);
+}
+
+.title-pop__field--goal {
+  width: 80px;
+}
+
+.title-pop__where {
+  height: 30px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  text-align: left;
+}
+
+.title-pop__where-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where-picker {
+  grid-column: 1 / -1;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.where-picker__row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-right: 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.where-picker__row:hover,
+.where-picker__row:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  outline: none;
+}
+
+.where-picker__check {
+  width: 14px;
+  text-align: center;
+  flex: none;
+}
+
+.where-picker__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-pop__goal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title-pop__unit {
+  color: var(--muted);
+}
+
+.title-pop__spacer {
+  flex: 1;
+}
+
+.title-pop__link {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.title-pop__info {
+  grid-column: 1 / -1;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Tabs */
+.tabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  overflow-x: auto;
+}
+
+.tab {
+  flex: 1 1 0;
+  min-width: 80px;
+  max-width: 220px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 12px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tab--active {
+  color: var(--ink);
+  background: var(--seg-on);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1), inset 0 0 0 0.5px var(--glass-edge);
+}
+
+.tab__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.tab__close {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.tab:hover .tab__close,
+.tab--active .tab__close,
+.tab__close:focus-visible {
+  opacity: 1;
+}
+
+.tab__close:hover {
+  background: rgba(127,127,127,0.16);
+}
+
+.tabs__new {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.tabs__new:hover {
+  background: rgba(127,127,127,0.16);
+}
+
+/* Editor */
+.editor-pane {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-pane--empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.editor-pane__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.editor-pane__notice {
+  flex: none;
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--drop);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+/* Backlinks */
+.backlinks {
+  max-width: 660px;
+  margin: 72px auto 48px;
+  padding: 16px 24px 0;
+  border-top: 1px solid var(--line);
+}
+
+.backlinks__heading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.backlinks__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backlinks__pill {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 13px;
+  font-size: 12px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge);
+}
+
+.backlinks__pill:hover {
+  background: var(--glass-on);
+}
+
+/* Status bar */
+.status-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 20px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.status-bar__left {
+  min-width: 0;
+  display: flex;
+  gap: 14px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.status-bar__btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.status-bar__btn:hover {
+  color: var(--ink);
+}
+
+.status-bar__modes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal-ring {
+  transform: rotate(-90deg);
+}
