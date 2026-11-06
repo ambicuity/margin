@@ -143,6 +143,44 @@ test('a file dropped beside the text is imported and the app stays put', async (
   expect(page.url()).toBe(url);
 });
 
+/** Drops a file with the given name on the middle of the editor line containing `lineText`. */
+async function dropOnLine(page: Page, lineText: string, fileName: string): Promise<void> {
+  const box = await page.locator('.cm-line', { hasText: lineText }).first().boundingBox();
+  await page.evaluate(([name, x, y]) => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array([71, 73, 70, 56])], name, { type: 'image/gif' }));
+    const target = document.elementFromPoint(x, y)!;
+    const at = { bubbles: true, cancelable: true, dataTransfer: data, clientX: x, clientY: y };
+    target.dispatchEvent(new DragEvent('dragover', at));
+    target.dispatchEvent(new DragEvent('drop', at));
+  }, [fileName, box!.x + box!.width / 2, box!.y + box!.height / 2] as const);
+}
+
+test('an image dropped on the text goes where it was dropped, every time', async ({ page }) => {
+  // The caret starts at the top: the drop point, not the caret, decides.
+  await page.keyboard.press('Meta+ArrowUp');
+  const lines = () => page.locator('.cm-line').allTextContents();
+
+  await dropOnLine(page, 'Press ⌘D to dim', 'first.gif');
+  await expect(page.locator('.cm-content')).toContainText('/first.gif');
+  let text = await lines();
+  const focusLine = text.findIndex((l) => l.startsWith('Press ⌘D to dim'));
+  expect(text[focusLine + 1]).toBe('/first.gif');
+
+  // A second drop elsewhere lands there too (it used to go to the top).
+  await dropOnLine(page, 'Don’t worry about format', 'second.gif');
+  await expect(page.locator('.cm-content')).toContainText('/second.gif');
+  text = await lines();
+  const startLine = text.findIndex((l) => l.startsWith('Don’t worry about format'));
+  expect(text[startLine + 1]).toBe('/second.gif');
+  expect(text[0]).not.toContain('.gif');
+
+  // Typing continues right after the last image, not at the top.
+  await page.keyboard.type('caption');
+  text = await lines();
+  expect(text[text.indexOf('/second.gif') + 1]).toBe('caption');
+});
+
 test('library menus open just below their button and nothing shows through them', async ({ page }) => {
   await page.getByRole('button', { name: 'New…' }).focus();
   await page.keyboard.press('Enter');

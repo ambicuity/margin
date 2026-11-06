@@ -37,7 +37,8 @@ export interface EditorViewProps {
   lineChars: number;
   files: { id: string; name: string }[];
   onOpenWikilink?(name: string): void;
-  onDropFiles?(files: FileList): void;
+  /** `at`: the document position under the drop point, when there is text there. */
+  onDropFiles?(files: FileList, at?: number): void;
   onPasteFiles?(files: FileList): void;
   onContextMenu?(e: MouseEvent): void;
 }
@@ -68,11 +69,12 @@ function spellAttributes(spell: boolean): Extension {
 
 function fileEvents(props: RefObject<EditorViewProps>): Extension {
   return EditorView.domEventHandlers({
-    drop(event) {
+    drop(event, view) {
       const files = event.dataTransfer?.files;
       if (!files?.length || !props.current?.onDropFiles) return false;
       event.preventDefault();
-      props.current.onDropFiles(files);
+      const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? undefined;
+      props.current.onDropFiles(files, at);
       return true;
     },
     paste(event) {
@@ -170,14 +172,26 @@ function applyAuthors(view: EditorView, refs: Refs): void {
   view.dispatch({ effects: setAuthors.of(authors.spans) });
 }
 
+/**
+ * The smallest single change turning `before` into `after`: everything between
+ * their common start and common end. Replacing the whole document instead would
+ * move the caret to the top and drop every authorship mark.
+ */
+export function minimalChange(before: string, after: string): { from: number; to: number; insert: string } {
+  const max = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < max && before.charCodeAt(start) === after.charCodeAt(start)) start += 1;
+  let end = 0;
+  while (end < max - start && before.charCodeAt(before.length - 1 - end) === after.charCodeAt(after.length - 1 - end)) end += 1;
+  return { from: start, to: before.length - end, insert: after.slice(start, after.length - end) };
+}
+
 function syncValue(view: EditorView, refs: Refs, value: string): void {
   if (value === refs.emitted.current) return;
   refs.emitted.current = value;
-  if (view.state.doc.toString() === value) return;
-  view.dispatch({
-    changes: { from: 0, to: view.state.doc.length, insert: value },
-    annotations: externalSync.of(true),
-  });
+  const current = view.state.doc.toString();
+  if (current === value) return;
+  view.dispatch({ changes: minimalChange(current, value), annotations: externalSync.of(true) });
 }
 
 function makeHandle(viewRef: RefObject<EditorView | null>): MarginEditorHandle {

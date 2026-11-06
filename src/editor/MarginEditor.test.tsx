@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { undoDepth } from '@codemirror/commands';
+import { authorSpans, setAuthors } from './extensions/authorship';
 import { MarginEditor, type MarginEditorHandle, type MarginEditorProps } from './MarginEditor';
 
 function baseProps(overrides: Partial<MarginEditorProps> = {}): MarginEditorProps {
@@ -102,5 +103,19 @@ describe('MarginEditor', () => {
     act(() => ref.current!.placeCaret(1, 4));
 
     expect(ref.current!.getSelection()).toBe('ell');
+  });
+
+  test('a change from outside keeps the caret and authorship where they were', () => {
+    const ref = createRef<MarginEditorHandle>();
+    const { rerender } = render(<MarginEditor ref={ref} {...baseProps({ value: 'First line.\nSecond line.' })} />);
+    const view = ref.current!.view!;
+    view.dispatch({ selection: { anchor: 18 }, effects: setAuthors.of([{ from: 12, to: 18, author: 'ai' }]) });
+
+    // Something outside the editor inserts a line in the middle (a drop, another app).
+    rerender(<MarginEditor ref={ref} {...baseProps({ value: 'First line.\n/image.gif\nSecond line.' })} />);
+
+    expect(view.state.doc.toString()).toBe('First line.\n/image.gif\nSecond line.');
+    expect(view.state.selection.main.head).toBe(29);
+    expect(authorSpans(view.state)).toEqual([{ from: 23, to: 29, author: 'ai' }]);
   });
 });

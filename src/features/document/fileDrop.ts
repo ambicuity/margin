@@ -7,6 +7,7 @@ import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { joinPath, parentOf } from '../../stores/paths';
 import { useView } from '../../stores/view';
+import { getEditorHandle } from './editorRef';
 
 const IMAGE_RE = /\.(jpe?g|png|gif|webp)$/i;
 const TEXT_RE = /\.(md|txt|csv)$/i;
@@ -31,16 +32,50 @@ async function importText(file: File, parent: string): Promise<string> {
   return node.id;
 }
 
-/** Inserts each `/name` on its own line at the caret of the active document. */
-function insertEmbeds(id: string, names: string[]): void {
+export interface EmbedInsertion {
+  from: number;
+  insert: string;
+  /** Where the caret goes afterwards: just after the embeds. */
+  caret: number;
+}
+
+/**
+ * Where `/name` lines go for a drop at `at`. A content block must be alone on
+ * its line, so a drop inside a line goes after that line instead of splitting it.
+ */
+export function embedInsertion(text: string, at: number, names: readonly string[]): EmbedInsertion {
+  const pos = Math.max(0, Math.min(at, text.length));
+  const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
+  const nextLine = text.indexOf('\n', pos);
+  const from = pos === lineStart ? pos : nextLine === -1 ? text.length : nextLine + 1;
+  const lead = from > 0 && text[from - 1] !== '\n' ? '\n' : '';
+  const insert = `${lead}${names.map((n) => `/${n}`).join('\n')}\n`;
+  return { from, insert, caret: from + insert.length };
+}
+
+/**
+ * Inserts the embeds at `at` (the drop point) or else at the caret. When the
+ * document is on screen this is a real editor edit: the caret lands after the
+ * embeds and one Undo removes them.
+ */
+function insertEmbeds(id: string, names: string[], at?: number): void {
   const editor = useEditor.getState();
+  const view = editor.activeId === id ? getEditorHandle()?.view ?? null : null;
+  if (view) {
+    const e = embedInsertion(view.state.doc.toString(), at ?? view.state.selection.main.head, names);
+    view.dispatch({
+      changes: { from: e.from, insert: e.insert },
+      selection: { anchor: e.caret },
+      userEvent: 'input.drop',
+      scrollIntoView: true,
+    });
+    view.focus();
+    return;
+  }
   const text = editor.texts[id] ?? '';
-  const at = Math.min(editor.caret, text.length);
-  const before = text.slice(0, at);
-  const lead = before === '' || before.endsWith('\n') ? '' : '\n';
-  const block = `${lead}${names.map((n) => `/${n}`).join('\n')}\n`;
-  editor.setText(id, before + block + text.slice(at));
-  editor.setCaret(at + block.length);
+  const e = embedInsertion(text, at ?? editor.caret, names);
+  editor.setText(id, text.slice(0, e.from) + e.insert + text.slice(e.from));
+  editor.setCaret(e.caret);
 }
 
 async function handleOne(file: File, parent: string, images: string[], opened: string[]): Promise<void> {
@@ -49,7 +84,8 @@ async function handleOne(file: File, parent: string, images: string[], opened: s
   else useView.getState().flash(`Margin can’t open “${file.name}”`);
 }
 
-export async function importDroppedFiles(files: FileList): Promise<void> {
+/** `at`: the document position the files were dropped on, if known. */
+export async function importDroppedFiles(files: FileList, at?: number): Promise<void> {
   const id = useEditor.getState().activeId;
   if (id === null) return;
   const parent = parentOf(id);
@@ -62,7 +98,7 @@ export async function importDroppedFiles(files: FileList): Promise<void> {
     useView.getState().flash('Couldn’t import the dropped file');
   }
   if (images.length || opened.length) await useLibrary.getState().refresh();
-  if (images.length) insertEmbeds(id, images);
+  if (images.length) insertEmbeds(id, images, at);
   const last = opened[opened.length - 1];
   if (last) await useEditor.getState().open(last);
 }

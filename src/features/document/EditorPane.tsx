@@ -33,12 +33,13 @@ function useEditorCallbacks(files: { id: string; name: string }[]) {
     if (id) void useEditor.getState().open(id);
     else useView.getState().flash(`No document named “${name}”`);
   }, []);
-  const onFiles = useCallback((list: FileList) => void importDroppedFiles(list), []);
+  const onDropFiles = useCallback((list: FileList, at?: number) => void importDroppedFiles(list, at), []);
+  const onPasteFiles = useCallback((list: FileList) => void importDroppedFiles(list), []);
   const onContextMenu = useCallback((e: MouseEvent) => {
     e.preventDefault();
     useView.getState().openCtx({ kind: 'editor', id: null, x: e.clientX, y: e.clientY });
   }, []);
-  return { onChange, onCaret, onOpenWikilink, onDropFiles: onFiles, onPasteFiles: onFiles, onContextMenu };
+  return { onChange, onCaret, onOpenWikilink, onDropFiles, onPasteFiles, onContextMenu };
 }
 
 /** A click in the blank space below the editor puts the caret at the end of the text. */
