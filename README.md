@@ -65,3 +65,10 @@ Smoke tests run on WebKit (the engine behind the app's WKWebView) and Chromium:
   .margin/versions/      text snapshots, newest 40 per document
   .margin/trash/         deleted items until you empty the trash
 ```
+
+## Fonts
+
+Bundled in `src/assets/fonts/` (Latin subsets, via Fontsource), all under the
+SIL Open Font License 1.1: IBM Plex Mono, Sans and Serif (© IBM Corp.,
+licence in `IBM-Plex-OFL.txt`), JetBrains Mono (© JetBrains), Courier Prime
+(© Quote-Unquote Apps) and Source Serif 4 (© Adobe).

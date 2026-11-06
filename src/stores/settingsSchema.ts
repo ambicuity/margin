@@ -5,7 +5,7 @@ import type { PosClass } from '../lib/style/pos';
 import type { Language } from '../lib/text/language';
 
 export type Appearance = 'light' | 'dark' | 'system';
-export type EditorFont = 'IBM Plex Mono' | 'JetBrains Mono' | 'Courier Prime';
+export type EditorFont = 'IBM Plex Mono' | 'IBM Plex Sans' | 'IBM Plex Serif' | 'JetBrains Mono' | 'Courier Prime';
 export type LineChars = 56 | 66 | 80;
 export type LanguageSetting = 'auto' | Language;
 
@@ -90,7 +90,7 @@ const CUSTOM_TEMPLATE_RE = /^custom:(?!\.)[^/\\]{1,120}$/;
 
 const RULES: { [K in keyof Settings]: Rule } = {
   appearance: ['light', 'dark', 'system'],
-  editorFont: ['IBM Plex Mono', 'JetBrains Mono', 'Courier Prime'],
+  editorFont: ['IBM Plex Mono', 'IBM Plex Sans', 'IBM Plex Serif', 'JetBrains Mono', 'Courier Prime'],
   fontSize: 'number',
   lineChars: [56, 66, 80],
   template: 'template',

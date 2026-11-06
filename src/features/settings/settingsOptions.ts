@@ -15,7 +15,8 @@ export const SEG_GROUPS: SegGroup[] = [
   { key: 'appearance', section: 'appearance', label: 'Appearance', options: [
     { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }] },
   { key: 'editorFont', section: 'appearance', label: 'Editor font', options: [
-    { value: 'IBM Plex Mono', label: 'Plex Mono' }, { value: 'JetBrains Mono', label: 'JetBrains' },
+    { value: 'IBM Plex Mono', label: 'Mono' }, { value: 'IBM Plex Sans', label: 'Sans' },
+    { value: 'IBM Plex Serif', label: 'Serif' }, { value: 'JetBrains Mono', label: 'JetBrains' },
     { value: 'Courier Prime', label: 'Courier' }] },
   { key: 'lineChars', section: 'appearance', label: 'Line width', options: [
     { value: '56', label: 'Narrow' }, { value: '66', label: 'Medium' }, { value: '80', label: 'Wide' }] },

@@ -7,6 +7,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **IBM Plex Sans and Serif** as editor fonts, keeping the same characters per
+  line as the monospace fonts; Chinese, Japanese and Korean fall back to the
+  Mac's PingFang, Hiragino and Apple SD Gothic Neo.
 - **`margin://write`** appends, prepends or replaces text in a library document
   (for Shortcuts such as a diary), guarded by a token from the new Settings ▸
   Automation; an open document changes through the editor, so ⌘Z undoes it.

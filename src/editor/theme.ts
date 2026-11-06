@@ -18,13 +18,32 @@ export const EDITOR_PADDING = 'calc(12vh - 16px) clamp(18px, 6%, 48px) 34vh';
  */
 export const TYPEWRITER_PADDING = 'calc(12vh - 16px) clamp(18px, 6%, 48px) 55vh';
 
-/** Column width in px: `fontSize * 0.6 * lineChars`, as the prototype computed it. */
-export function columnWidth(fontSize: number, lineChars: number): number {
-  return Math.round(fontSize * COLUMN_CHAR_WIDTH * lineChars);
+/**
+ * Average character width in em, measured over English prose with each bundled
+ * font (monospace fonts are 0.6 by design), so "66 characters" holds for all.
+ */
+const CHAR_WIDTH: Record<string, number> = {
+  'IBM Plex Sans': 0.425,
+  'IBM Plex Serif': 0.448,
+};
+
+/** Column width in px: `fontSize * charWidth * lineChars` (0.6 for monospace, as the prototype computed it). */
+export function columnWidth(fontSize: number, lineChars: number, font = 'IBM Plex Mono'): number {
+  return Math.round(fontSize * (CHAR_WIDTH[font] ?? COLUMN_CHAR_WIDTH) * lineChars);
 }
 
-function fontStack(font: string): string {
-  return `'${font}', ui-monospace, Menlo, monospace`;
+/** The Mac's own fonts for Chinese, Japanese and Korean, which the bundled fonts don't cover. */
+const CJK_SANS = "'PingFang SC', 'PingFang TC', 'Hiragino Sans', 'Apple SD Gothic Neo'";
+const CJK_SERIF = "'Songti SC', 'Hiragino Mincho ProN', 'AppleMyungjo'";
+
+const FALLBACKS: Record<string, string> = {
+  'IBM Plex Sans': `-apple-system, 'Helvetica Neue', ${CJK_SANS}, sans-serif`,
+  'IBM Plex Serif': `'New York', Georgia, ${CJK_SERIF}, ${CJK_SANS}, serif`,
+};
+
+/** The chosen font, then one of the same kind, then CJK fonts. */
+export function fontStack(font: string): string {
+  return `'${font}', ${FALLBACKS[font] ?? `ui-monospace, Menlo, ${CJK_SANS}, monospace`}`;
 }
 
 type Rules = Record<string, Record<string, string>>;
@@ -45,7 +64,7 @@ function layoutRules(opts: ThemeOptions): Rules {
       fontFamily: font,
       fontSize: `${opts.fontSize}px`,
       lineHeight: String(LINE_HEIGHT),
-      maxWidth: `${columnWidth(opts.fontSize, opts.lineChars)}px`,
+      maxWidth: `${columnWidth(opts.fontSize, opts.lineChars, opts.font)}px`,
       width: '100%',
       margin: '0 auto',
       padding: '0',
