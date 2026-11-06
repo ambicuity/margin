@@ -6,6 +6,7 @@
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "settings";
+const MAIN_LABEL: &str = "main";
 const WIDTH: f64 = 600.0;
 const HEIGHT: f64 = 640.0;
 
@@ -25,4 +26,22 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
         .build()
         .map(|_| ())
         .map_err(|e| format!("Can’t open Settings: {e}"))
+}
+
+/// True while the Settings window is the key window.
+pub fn is_focused(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL).and_then(|w| w.is_focused().ok()).unwrap_or(false)
+}
+
+pub fn close(app: &AppHandle) {
+    if let Some(Err(err)) = app.get_webview_window(LABEL).map(|w| w.close()) {
+        log::warn!("could not close Settings: {err}");
+    }
+}
+
+/// Brings the main window forward, so a command run there is seen.
+pub fn raise_main(app: &AppHandle) {
+    if let Some(Err(err)) = app.get_webview_window(MAIN_LABEL).map(|w| w.set_focus()) {
+        log::warn!("could not bring the main window forward: {err}");
+    }
 }

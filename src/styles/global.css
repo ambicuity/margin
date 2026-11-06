@@ -56,6 +56,14 @@ svg {
   flex: none;
 }
 
+/* Default focus ring: Margin's accent, never WebKit's blue. Zero specificity
+   (:where), so a component's own focus style always wins: this file is
+   imported after the feature styles. */
+:where(:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* ── Motion (docs/design/foundations.md#motion) ──────────────────────────
    Entrance patterns. Exits are instant or fade; only opacity and transform
    are animated. */

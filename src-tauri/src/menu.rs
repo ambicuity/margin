@@ -9,6 +9,8 @@ use tauri::menu::{
 };
 use tauri::{App, AppHandle, Emitter, Wry};
 
+use crate::settings_window;
+
 const COMMANDS_JSON: &str = include_str!("../../src/features/palette/commandIds.json");
 
 const APP_MENU_GROUP: &str = "margin";
@@ -155,11 +157,44 @@ pub fn attach(app: &App) -> tauri::Result<()> {
         if !known.contains(id) {
             return;
         }
-        if let Err(err) = handle.emit(&format!("{EVENT_PREFIX}{id}"), id) {
-            log::warn!("failed to emit menu event '{id}': {err}");
+        match route(id, settings_window::is_focused(handle)) {
+            Route::CloseSettings => settings_window::close(handle),
+            Route::ToMain { raise } => {
+                if raise {
+                    settings_window::raise_main(handle);
+                }
+                if let Err(err) = handle.emit(&format!("{EVENT_PREFIX}{id}"), id) {
+                    log::warn!("failed to emit menu event '{id}': {err}");
+                }
+            }
         }
     });
     Ok(())
+}
+
+/// Where a menu command goes. Commands always run in the main window, but
+/// while Settings is the key window nothing may happen out of sight: ⌘W
+/// (Close Tab) closes Settings, as it does in any non-document window, and
+/// every other command first brings the main window forward. Quit and Settings
+/// itself need no raise.
+#[derive(Debug, PartialEq, Eq)]
+enum Route {
+    CloseSettings,
+    ToMain { raise: bool },
+}
+
+const CLOSE_TAB_ID: &str = "closeTab";
+const SETTINGS_ID: &str = "settings";
+
+fn route(id: &str, is_settings_focused: bool) -> Route {
+    if !is_settings_focused {
+        return Route::ToMain { raise: false };
+    }
+    match id {
+        CLOSE_TAB_ID => Route::CloseSettings,
+        QUIT_ID | SETTINGS_ID => Route::ToMain { raise: false },
+        _ => Route::ToMain { raise: true },
+    }
 }
 
 #[tauri::command]
@@ -384,5 +419,16 @@ mod tests {
         for switch in ["focusToggle", "toggleTypewriter", "toggleSyntax", "toggleStyleCheck", "toggleAuthors"] {
             assert!(!indented.contains(&switch), "{switch} stays at the left edge");
         }
+    }
+
+    #[test]
+    fn menu_commands_never_act_out_of_sight_of_the_settings_window() {
+        assert_eq!(route(CLOSE_TAB_ID, false), Route::ToMain { raise: false });
+        assert_eq!(route(CLOSE_TAB_ID, true), Route::CloseSettings);
+        assert_eq!(route("bold", true), Route::ToMain { raise: true });
+        assert_eq!(route("newDoc", true), Route::ToMain { raise: true });
+        assert_eq!(route(QUIT_ID, true), Route::ToMain { raise: false });
+        assert_eq!(route(SETTINGS_ID, true), Route::ToMain { raise: false });
+        assert!(menu_ids().iter().any(|id| id == CLOSE_TAB_ID) && menu_ids().iter().any(|id| id == SETTINGS_ID));
     }
 }

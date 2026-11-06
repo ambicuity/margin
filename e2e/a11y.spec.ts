@@ -129,3 +129,28 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(failures).toEqual([]);
   });
 }
+
+test('a control without its own focus style gets the accent ring, not the browser default', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'computed styles are the same in both engines');
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.keyboard.press('Meta+,');
+  const bigger = page.getByRole('button', { name: 'Bigger text' });
+  await bigger.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const outline = await bigger.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return { style: css.outlineStyle, color: css.outlineColor, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() };
+  });
+  expect(outline.style).toBe('solid');
+  const probe = await page.evaluate((accent) => {
+    const el = document.createElement('div');
+    el.style.color = accent;
+    document.body.append(el);
+    const value = getComputedStyle(el).color;
+    el.remove();
+    return value;
+  }, outline.accent);
+  expect(outline.color).toBe(probe);
+});
