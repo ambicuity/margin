@@ -1,5 +1,5 @@
 /** ⌘, Settings: centred glass dialog ported from the prototype prefs sheet. */
-import type { KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 import { useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
@@ -8,6 +8,7 @@ import { Toggle } from '../shared/Toggle';
 import { changeLibraryRoot, restoreSampleDocuments } from './libraryRoot';
 import { SEG_GROUPS, segPatch, segValue, TOGGLES } from './settingsOptions';
 import './settings.css';
+import { useDialogFocus } from '../shared/useDialogFocus';
 
 function SegmentRows() {
   const settings = useSettings();
@@ -72,6 +73,8 @@ function LibraryRow() {
 export function SettingsPanel() {
   const open = useView((s) => s.pop === 'prefs');
   const closePop = useView((s) => s.closePop);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open);
   if (!open) return null;
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -86,7 +89,7 @@ export function SettingsPanel() {
 
   return (
     <div className="prefs-backdrop" onMouseDown={closePop}>
-      <div className="prefs" role="dialog" aria-modal="true" aria-label="Settings" tabIndex={-1}
+      <div ref={dialogRef} className="prefs" role="dialog" aria-modal="true" aria-label="Settings" tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
         <div className="prefs__head">
           <button type="button" className="prefs__close" aria-label="Close" title="Close" onClick={closePop} />

@@ -84,3 +84,11 @@ test('floating panels hide the text behind them even without background blur', a
     await page.keyboard.press('Escape');
   }
 });
+
+test('Settings takes keyboard focus and gives it back to the editor on close', async ({ page }) => {
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('Meta+,');
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cm-content')).toBeFocused();
+});

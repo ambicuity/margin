@@ -1,5 +1,5 @@
 /** Version History sheet: pick a snapshot, read it, restore it. */
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { getBackend } from '../../lib/backend';
 import { stripExt } from '../../lib/text/names';
 import { wordCount } from '../../lib/text/words';
@@ -8,6 +8,7 @@ import { nameOf } from '../../stores/paths';
 import { useView } from '../../stores/view';
 import { formatVersionTime, historyRows, type HistoryRow } from './historyRows';
 import './history.css';
+import { useDialogFocus } from '../shared/useDialogFocus';
 
 const NO_VERSIONS: never[] = [];
 
@@ -59,6 +60,8 @@ export function HistoryPanel() {
   const rows = useMemo(() => historyRows(versions, wordCount(current)), [versions, current]);
   const selected = rows[Math.min(index, rows.length - 1)] ?? rows[0]!;
   const text = useVersionText(id, selected.ms, current);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open && id !== null);
 
   useEffect(() => {
     if (!open || id === null) return;
@@ -82,7 +85,7 @@ export function HistoryPanel() {
 
   return (
     <div className="history-backdrop" onMouseDown={closePop}>
-      <div className="history" role="dialog" aria-modal="true" aria-label="Version History" tabIndex={-1}
+      <div ref={dialogRef} className="history" role="dialog" aria-modal="true" aria-label="Version History" tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
         <div className="history__head">
           <span className="history__title">Version History</span>
