@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
+import { isDocument } from '../../stores/librarySelectors';
 import { useView } from '../../stores/view';
 import { useTextIndex } from '../library/textIndex';
 import { FileIcon } from '../shared/icons';
 import { buildCommands, GROUP_LABELS, runCommand } from './commands';
-import { goToWhenReady } from './goToWhenReady';
+import { focusEditorWhenReady, goToWhenReady } from './goToWhenReady';
 import { buildPaletteItems, PALETTE_MODES, type PaletteItem, type PaletteMode } from './paletteItems';
 import './palette.css';
 
@@ -22,7 +23,9 @@ async function activate(item: PaletteItem, mode: PaletteMode, newTab: boolean): 
   if (item.kind === 'cmd') return runCommand(item.target);
   if (newTab || mode === 'palette:tab') await editor.openInTab(item.target);
   else await editor.open(item.target);
+  // Opening a document leaves the caret in it, so typing continues there.
   if (item.kind === 'text') goToWhenReady(item.target, item.offset ?? 0, item.length ?? 0);
+  else focusEditorWhenReady();
 }
 
 function usePaletteItems(mode: PaletteMode | null, query: string): PaletteItem[] {
@@ -32,7 +35,7 @@ function usePaletteItems(mode: PaletteMode | null, query: string): PaletteItem[]
   const edited = useEditor((s) => s.texts);
   return useMemo(() => {
     if (!mode) return [];
-    const files = nodes.filter((n) => n.kind === 'file');
+    const files = nodes.filter(isDocument);
     const texts = { ...indexed, ...edited };
     return buildPaletteItems({ mode, query, root, files, texts, commands: buildCommands(), groupLabels: GROUP_LABELS });
   }, [mode, query, nodes, root, indexed, edited]);

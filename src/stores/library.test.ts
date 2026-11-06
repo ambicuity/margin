@@ -219,6 +219,15 @@ describe('library selectors', () => {
     await useLibrary.getState().load();
   });
 
+  it('lists documents but not images, which stay available for embeds', async () => {
+    backend.files.set('cover.png', '');
+    await useLibrary.getState().load();
+    const names = (cwd: string) => filesIn(useLibrary.getState(), cwd, 'name', '', {}).map((n) => n.name);
+    expect(names('')).not.toContain('cover.png');
+    expect(names('recents')).not.toContain('cover.png');
+    expect(useLibrary.getState().nodes.some((n) => n.name === 'cover.png')).toBe(true);
+  });
+
   it('filesIn for tag:alice returns the four Alice files', () => {
     const files = filesIn(useLibrary.getState(), 'tag:alice', 'name', '', WELCOME_LIBRARY);
     expect(names(files)).toEqual([

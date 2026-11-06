@@ -7,6 +7,7 @@ import { EditorSelection, type Extension } from '@codemirror/state';
 import { drawSelection, EditorView, keymap, type Command } from '@codemirror/view';
 import { indentLines, moveLine } from '../commands';
 import { smartQuotes } from './smartQuotes';
+import { clickBelowText } from './clickBelowText';
 
 export interface MarkdownSetupOptions {
   smartQuotes: () => boolean;
@@ -87,5 +88,6 @@ export function markdownSetup(opts: MarkdownSetupOptions): Extension[] {
     EditorView.lineWrapping,
     indentUnit.of(INDENT_UNIT),
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
+    clickBelowText(),
   ];
 }

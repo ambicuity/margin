@@ -122,6 +122,7 @@ export function createTauriBackend(): Backend {
     pickImport: () =>
       open({ multiple: true, filters: [{ name: 'Documents', extensions: IMPORT_EXTENSIONS }] }).then(toList),
     openExternal: (url) => openUrl(url),
+    print: () => invoke<void>('print_page'),
     assetUrl: (rel) => (root ? convertFileSrc(`${root}/${rel}`) : ''),
     seed: () => invoke<void>('seed'),
   };

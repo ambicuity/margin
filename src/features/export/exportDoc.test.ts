@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportDoc } from './exportDoc';
 import { useView } from '../../stores/view';
 import { loadLibrary, resetStores } from '../../test/stores';
-import { setBackendForTests, WELCOME_LIBRARY } from '../../lib/backend';
+import { getBackend, setBackendForTests, WELCOME_LIBRARY } from '../../lib/backend';
 import type { MockBackend } from '../../lib/backend/mock';
 
 let backend: MockBackend;
@@ -51,14 +51,26 @@ describe('exportDoc', () => {
     expect(useView.getState().toast).toBe('');
   });
 
-  it('pdf: turns on the web preview, prints and restores the printing flag', async () => {
-    const print = vi.fn();
-    vi.spyOn(window, 'print').mockImplementation(print);
+  it('pdf: shows the web preview, waits for it to render, then opens the print panel', async () => {
+    const print = vi.fn(async () => undefined);
+    setBackendForTests({ ...getBackend(), print });
+    const article = document.createElement('article');
+    article.setAttribute('data-pv-article', '');
+    setTimeout(() => document.body.appendChild(article), 30);
     await exportDoc('pdf');
-    expect(print).toHaveBeenCalled();
+    expect(print).toHaveBeenCalledOnce();
     expect(useView.getState().preview).toBe(true);
     expect(useView.getState().pkind).toBe('web');
-    expect(document.body.dataset['printing']).toBeUndefined();
-    vi.restoreAllMocks();
+    article.remove();
+  });
+
+  it('pdf: tells the user when the print panel cannot open', async () => {
+    setBackendForTests({ ...getBackend(), print: () => Promise.reject(new Error('no printing')) });
+    const article = document.createElement('article');
+    article.setAttribute('data-pv-article', '');
+    document.body.appendChild(article);
+    await exportDoc('pdf');
+    expect(useView.getState().toast).toBe('Couldn’t open the print panel');
+    article.remove();
   });
 });

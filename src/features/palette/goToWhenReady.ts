@@ -2,6 +2,7 @@
 import { goTo } from '../../editor/commands';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
+import { useView } from '../../stores/view';
 import { getEditorHandle } from '../document/editorRef';
 
 export const GOTO_RETRIES = 10;
@@ -24,6 +25,9 @@ export function goToWhenReady(id: string, from: number, length: number, tries = 
 
 /** Creates a document in the current folder, opens it and puts the caret in the editor. */
 export async function newDocumentAndFocus(): Promise<string> {
+  // A full-page preview hides the editor; a new document is for writing, so show it.
+  const view = useView.getState();
+  if (view.preview && view.layout === 'full') view.set({ preview: false });
   const id = await useLibrary.getState().newDoc();
   goToWhenReady(id, 0, 0);
   return id;

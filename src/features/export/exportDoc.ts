@@ -59,15 +59,31 @@ const nextFrame = () =>
     else setTimeout(resolve, 16);
   });
 
-/** PDF goes through the webview print path with the web preview showing. */
-async function printPdf(): Promise<void> {
-  document.body.dataset['printing'] = '1';
-  useView.getState().set({ preview: true, pkind: 'web' });
-  try {
+export const PREVIEW_WAIT_MS = 10_000;
+
+/** Resolves once the preview shows rendered content (it renders in a worker), or after `timeoutMs`. */
+async function previewReady(timeoutMs = PREVIEW_WAIT_MS): Promise<boolean> {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    if (document.querySelector('[data-pv-article]')) return true;
     await nextFrame();
-    window.print();
-  } finally {
-    delete document.body.dataset['printing'];
+  }
+  return false;
+}
+
+/** PDF: show the web preview, wait for it to render, then open the system print panel. */
+async function printPdf(): Promise<void> {
+  useView.getState().set({ preview: true, pkind: 'web' });
+  if (!(await previewReady())) {
+    useView.getState().flash('The preview isn’t ready yet. Try Export PDF again in a moment.');
+    return;
+  }
+  await nextFrame();
+  try {
+    await getBackend().print();
+  } catch (error) {
+    console.error('Could not open the print panel', error);
+    useView.getState().flash('Couldn’t open the print panel');
   }
 }
 

@@ -4,6 +4,7 @@ import { isSmartCwd } from '../../stores/librarySelectors';
 import { parentOf } from '../../stores/paths';
 import type { Behaviors } from './commandTypes';
 import { ed, flash, lib, prefs, view } from './commandContext';
+import { focusEditorWhenReady } from './goToWhenReady';
 
 const canGoUp = (): boolean => {
   const { cwd } = lib();
@@ -27,7 +28,14 @@ async function welcomeGuide(): Promise<void> {
 export const VIEW_COMMANDS: Behaviors = {
   toggleSidebar: togglePanel('sidebar'),
   toggleLibrary: togglePanel('list'),
-  togglePreview: togglePanel('preview'),
+  togglePreview: {
+    run: () => {
+      view().toggle('preview');
+      // Back from the preview, the caret returns to the text.
+      if (!view().preview) focusEditorWhenReady();
+    },
+    checked: () => view().preview,
+  },
   splitPreview: {
     run: () => {
       const v = view();

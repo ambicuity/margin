@@ -86,6 +86,8 @@ export interface Backend {
   pickSavePath(defaultName: string): Promise<string | null>;
   pickImport(): Promise<string[]>;
   openExternal(url: string): Promise<void>;
+  /** Opens the system print panel for the current page (PDF export). */
+  print(): Promise<void>;
   assetUrl(rel: string): string;
   /** Re-creates any welcome document that is missing; existing files are untouched. */
   seed(): Promise<void>;

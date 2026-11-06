@@ -1,13 +1,13 @@
 // The CodeMirror editor wired to the stores, plus the missing-file notice.
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { MarginEditor, type MarginEditorHandle } from '../../editor';
 import { resolveWikilink } from '../../lib/text/wikilinks';
 import { useEditor } from '../../stores/editor';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { Backlinks } from './Backlinks';
-import { setEditorHandle } from './editorRef';
+import { getEditorHandle, setEditorHandle } from './editorRef';
 import { importDroppedFiles } from './fileDrop';
 import { useFileRefs } from './useActiveDoc';
 
@@ -38,6 +38,16 @@ function useEditorCallbacks(files: { id: string; name: string }[]) {
   return { onChange, onCaret, onOpenWikilink, onDropFiles: onFiles, onPasteFiles: onFiles, onContextMenu };
 }
 
+/** A click in the blank space below the editor puts the caret at the end of the text. */
+function focusFromBlankArea(e: ReactMouseEvent<HTMLDivElement>): void {
+  if (e.target !== e.currentTarget || e.button !== 0) return;
+  e.preventDefault();
+  const v = getEditorHandle()?.view;
+  if (!v) return;
+  v.dispatch({ selection: { anchor: v.state.doc.length } });
+  v.focus();
+}
+
 export function EditorPane() {
   const activeId = useEditor((s) => s.activeId);
   const value = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
@@ -58,7 +68,7 @@ export function EditorPane() {
   return (
     <div className="editor-pane">
       <MissingNotice />
-      <div className="editor-pane__scroll">
+      <div className="editor-pane__scroll" onMouseDown={focusFromBlankArea}>
         <MarginEditor
           ref={ref}
           docId={activeId}

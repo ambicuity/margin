@@ -36,3 +36,33 @@ test('command palette opens and runs a command', async ({ page }) => {
   await page.keyboard.press('Meta+1');
   await expect(page.getByTestId('sidebar')).toBeVisible();
 });
+
+test('Open Quickly leaves the caret in the chosen document', async ({ page }) => {
+  await page.keyboard.press('Meta+o');
+  await page.keyboard.type('Typography');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cm-content')).toContainText('Most of what we read');
+  await expect(page.locator('.cm-content')).toBeFocused();
+});
+
+test('after a full-page preview, new documents and leaving the preview return to the editor', async ({ page }) => {
+  await page.keyboard.press('Meta+r');
+  await expect(page.locator('[data-pv-article]').first()).toBeVisible();
+  await page.keyboard.press('Meta+n');
+  await expect(page.locator('.cm-content')).toBeFocused();
+  await page.keyboard.type('Typed straight away');
+  await page.keyboard.press('Meta+r');
+  await page.keyboard.press('Meta+r');
+  await expect(page.locator('.cm-content')).toBeFocused();
+  await expect(page.locator('.cm-content')).toContainText('Typed straight away');
+});
+
+test('clicking the empty space below a short document puts the caret in it', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit mouse coordinates are skewed on this macOS (see README)');
+  await page.keyboard.press('Meta+n');
+  await page.locator('h1, body').first().focus();
+  const box = await page.locator('.editor-pane').boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height - 40);
+  await page.keyboard.type('from a click');
+  await expect(page.locator('.cm-content')).toContainText('from a click');
+});

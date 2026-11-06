@@ -246,3 +246,10 @@ pub fn seed(app: AppHandle) -> Result<(), String> {
 pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
+
+/// Opens the macOS print panel for the webview (Save as PDF lives there).
+/// WKWebView ignores `window.print()`, so PDF export comes through here.
+#[tauri::command]
+pub fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.print().map_err(|e| format!("Can’t open the print panel: {e}"))
+}

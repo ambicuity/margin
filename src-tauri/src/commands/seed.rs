@@ -46,7 +46,7 @@ const BLOCKS: &str = r####"# Content blocks
 
 Write a file name on its own line, starting with a slash, and the preview pulls it in.
 
-/alice.jpg
+/margin.png
 
 /Elements.csv
 
@@ -89,8 +89,6 @@ But when the Rabbit actually took a watch out of its waistcoat-pocket, and looke
 const A13: &str = r####"# Down, Down, Down
 
 The rabbit-hole went straight on like a tunnel for some way, and then dipped suddenly down, so suddenly that Alice had not a moment to think about stopping herself before she found herself falling down a very deep well.
-
-/alice.jpg
 
 Down, down, down. Would the fall *never* come to an end? “I must actually be getting somewhere near the so-called centre of the [[Earth]]. Let me see: that would be four thousand miles down, I think,” (for, you see, Alice had learnt several things of this sort in her lessons in the schoolroom, and though this was not a *very* good opportunity for showing off her knowledge, as there was no one to listen to her, still it was good practice to say it over) “yes, that’s about the right distance, but then I wonder what Latitude or Longitude I’ve got to?”
 
@@ -173,6 +171,10 @@ const FILES: [(&str, &str); 13] = [
     ("Desktop/Ideas.txt", IDEAS),
 ];
 
+/// The image the "Content blocks" sample embeds with `/margin.png`.
+const SAMPLE_IMAGE: &str = "margin.png";
+const SAMPLE_IMAGE_BYTES: &[u8] = include_bytes!("../../icons/128x128@2x.png");
+
 /// Writes the welcome library into `root`; existing files are left untouched.
 pub fn seed(root: &Path) -> Result<(), String> {
     for folder in FOLDERS {
@@ -184,6 +186,10 @@ pub fn seed(root: &Path) -> Result<(), String> {
             continue;
         }
         fs::write(&path, text).map_err(|e| format!("Can’t write {rel}: {e}"))?;
+    }
+    let image = root.join(SAMPLE_IMAGE);
+    if !image.exists() {
+        fs::write(&image, SAMPLE_IMAGE_BYTES).map_err(|e| format!("Can’t write {SAMPLE_IMAGE}: {e}"))?;
     }
     Ok(())
 }
@@ -200,6 +206,7 @@ mod tests {
         seed(root).unwrap();
 
         assert!(root.join("Welcome.md").exists());
+        assert!(root.join("margin.png").exists(), "the image Content blocks embeds is seeded");
         assert!(root.join("Research/Elements.csv").exists());
         assert!(root.join("Documents/Drafts/Letter to the editor.md").exists());
         assert!(root.join("Desktop/Ideas.txt").exists());

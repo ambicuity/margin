@@ -32,6 +32,11 @@ export const isSmartCwd = (cwd: string): boolean =>
 export const filesOf = (state: Pick<LibrarySnapshot, 'nodes'>): Node[] =>
   state.nodes.filter((n) => n.kind === 'file');
 
+const IMAGE_FILE_RE = /\.(png|jpe?g|gif|webp|svg|heic|tiff?)$/i;
+
+/** Files you write in. Images stay in the library for `/name.png` embeds but aren't listed as documents. */
+export const isDocument = (node: Node): boolean => node.kind === 'file' && !IMAGE_FILE_RE.test(node.name);
+
 /** Hashtags typed in the text plus tags set in the title popover, lower-case and unique. */
 export function tagsOf(state: Pick<LibrarySnapshot, 'tagsMeta'>, id: string, texts: Texts): string[] {
   const fromMeta = (state.tagsMeta[id] ?? []).map((t) => t.toLowerCase());
@@ -53,7 +58,7 @@ function matcher(filter: string, texts: Texts): (node: Node) => boolean {
 
 function unfilteredFilesIn(state: LibrarySnapshot, cwd: string, sort: SortKey, texts: Texts): Node[] {
   if (cwd === 'trash') return trashAsNodes(state.trash);
-  const files = filesOf(state);
+  const files = state.nodes.filter(isDocument);
   if (cwd === 'recents') return [...files].sort(SORTERS.modified).slice(0, RECENTS_MAX);
   if (cwd.startsWith('tag:')) {
     const tag = cwd.slice('tag:'.length).toLowerCase();

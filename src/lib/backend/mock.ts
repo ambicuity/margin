@@ -164,6 +164,7 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     pickSavePath: async () => null,
     pickImport: async () => [],
     openExternal: async () => undefined,
+    print: async () => window.print(),
     assetUrl: () => BLANK_GIF,
     seed: async () => reseed(s, seed),
   };
