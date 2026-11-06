@@ -1,8 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => {
-  // Everything that is not the local dev server is blocked: the app must still work.
-  await page.route(/^(?!http:\/\/localhost:1420)/, (route) => route.abort('internetdisconnected'));
+test.beforeEach(async ({ page, baseURL }) => {
+  // Everything that is not the local test server is blocked: the app must still work.
+  await page.route((url) => !url.href.startsWith(baseURL!), (route) => route.abort('internetdisconnected'));
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
 });
@@ -57,12 +57,32 @@ test('after a full-page preview, new documents and leaving the preview return to
   await expect(page.locator('.cm-content')).toContainText('Typed straight away');
 });
 
+/**
+ * A primary click at page coordinates. Playwright's WebKit mouse lands at skewed
+ * coordinates on this Mac (see README), so in WebKit the same DOM events are
+ * dispatched on the element under the point: Margin's real handlers still run.
+ */
+async function clickAt(page: Page, browserName: string, x: number, y: number): Promise<void> {
+  if (browserName !== 'webkit') {
+    await page.mouse.click(x, y);
+    return;
+  }
+  await page.evaluate(([px, py]) => {
+    const target = document.elementFromPoint(px, py);
+    if (!target) throw new Error(`nothing at ${px},${py}`);
+    for (const type of ['mousedown', 'mouseup', 'click']) {
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: px, clientY: py }));
+    }
+  }, [x, y] as const);
+}
+
 test('clicking the empty space below a short document puts the caret in it', async ({ page, browserName }) => {
-  test.skip(browserName === 'webkit', 'Playwright WebKit mouse coordinates are skewed on this macOS (see README)');
   await page.keyboard.press('Meta+n');
-  await page.locator('h1, body').first().focus();
+  // Take focus out of the editor, so only the click can put it back.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(page.locator('.cm-content')).not.toBeFocused();
   const box = await page.locator('.editor-pane').boundingBox();
-  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height - 40);
+  await clickAt(page, browserName, box!.x + box!.width / 2, box!.y + box!.height - 40);
   await page.keyboard.type('from a click');
   await expect(page.locator('.cm-content')).toContainText('from a click');
 });

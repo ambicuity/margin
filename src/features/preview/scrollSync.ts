@@ -28,12 +28,36 @@ export function previewOffsetForLine(line: number, anchors: readonly LineAnchor[
   return prev.top + (next.top - prev.top) * t;
 }
 
-function collectAnchors(desk: HTMLElement): LineAnchor[] {
+/** Index of the last block starting at or before `line` (blocks are in source order). */
+export function lastBlockAtOrBefore(lines: readonly number[], line: number): number {
+  let lo = 0;
+  let hi = lines.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (lines[mid]! <= line) {
+      found = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return found;
+}
+
+/**
+ * Anchors around `line` only: the block at or before it and the one after.
+ * Line numbers come from attributes (no layout), so a 100,000-word preview
+ * costs two layout reads per sync, not one per block.
+ */
+function anchorsAround(desk: HTMLElement, line: number): LineAnchor[] {
+  const blocks = desk.querySelectorAll<HTMLElement>('[data-line]');
+  const lines = Array.from(blocks, (el) => Number(el.dataset.line));
+  const at = lastBlockAtOrBefore(lines, line);
   const origin = desk.getBoundingClientRect().top - desk.scrollTop;
-  return [...desk.querySelectorAll<HTMLElement>('[data-line]')]
-    .map((el) => ({ line: Number(el.dataset.line), top: el.getBoundingClientRect().top - origin }))
-    .filter((a) => Number.isFinite(a.line))
-    .sort((a, b) => a.line - b.line);
+  return [at, at + 1]
+    .filter((i) => i >= 0 && i < blocks.length && Number.isFinite(lines[i]))
+    .map((i) => ({ line: lines[i]!, top: blocks[i]!.getBoundingClientRect().top - origin }));
 }
 
 /** The element the editor actually scrolls in: Margin wraps CodeMirror in
@@ -62,7 +86,8 @@ export function useSplitScrollSync(deskRef: RefObject<HTMLElement>, isActive: bo
     const sync = (): void => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const offset = previewOffsetForLine(topVisibleLine(view, scroller), collectAnchors(desk));
+        const line = topVisibleLine(view, scroller);
+        const offset = previewOffsetForLine(line, anchorsAround(desk, line));
         if (offset !== null) desk.scrollTop = Math.max(0, offset - TOP_MARGIN);
       });
     };

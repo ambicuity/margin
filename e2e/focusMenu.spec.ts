@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => {
-  await page.route(/^(?!http:\/\/localhost:1420)/, (route) => route.abort('internetdisconnected'));
+test.beforeEach(async ({ page, baseURL }) => {
+  // Everything that is not the local test server is blocked: the app must still work.
+  await page.route((url) => !url.href.startsWith(baseURL!), (route) => route.abort('internetdisconnected'));
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
 });
