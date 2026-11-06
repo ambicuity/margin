@@ -181,6 +181,35 @@ test('an image dropped on the text goes where it was dropped, every time', async
   expect(text[text.indexOf('/second.gif') + 1]).toBe('caption');
 });
 
+/** Fires a file drag event of `type` at the middle of the editor line containing `lineText`. */
+async function dragEventOnLine(page: Page, type: 'dragover' | 'dragleave', lineText: string): Promise<void> {
+  const box = await page.locator('.cm-line', { hasText: lineText }).first().boundingBox();
+  await page.evaluate(([kind, x, y]) => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array([71, 73, 70, 56])], 'x.gif', { type: 'image/gif' }));
+    const target = document.elementFromPoint(x, y)!;
+    target.dispatchEvent(new DragEvent(kind, { bubbles: true, cancelable: true, dataTransfer: data, clientX: x, clientY: y, relatedTarget: kind === 'dragleave' ? document.body : null }));
+  }, [type, box!.x + box!.width / 2, box!.y + box!.height / 2] as const);
+}
+
+test('while an image is dragged over the text, a line shows where it will go', async ({ page }) => {
+  const marker = page.locator('.cm-drop-before, .cm-drop-after');
+  await dragEventOnLine(page, 'dragover', 'Press ⌘D to dim');
+  await expect(marker).toHaveCount(1);
+  const lines = await page.locator('.cm-line').allTextContents();
+  const next = lines[lines.findIndex((l) => l.startsWith('Press ⌘D to dim')) + 1];
+  await expect(page.locator('.cm-drop-before')).toHaveText(next!);
+
+  await dragEventOnLine(page, 'dragleave', 'Press ⌘D to dim');
+  await expect(marker).toHaveCount(0);
+
+  await dragEventOnLine(page, 'dragover', 'Press ⌘D to dim');
+  await expect(marker).toHaveCount(1);
+  await dropOnLine(page, 'Press ⌘D to dim', 'marked.gif');
+  await expect(page.locator('.cm-content')).toContainText('/marked.gif');
+  await expect(marker).toHaveCount(0);
+});
+
 test('library menus open just below their button and nothing shows through them', async ({ page }) => {
   await page.getByRole('button', { name: 'New…' }).focus();
   await page.keyboard.press('Enter');

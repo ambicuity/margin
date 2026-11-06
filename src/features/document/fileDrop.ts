@@ -1,7 +1,9 @@
 // Dropped or pasted files: images are saved next to the active document and
 // referenced as `/name.ext`; .md/.txt/.csv become new library files.
 
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getBackend } from '../../lib/backend';
+import { embedTarget } from '../../lib/text/embedTarget';
 import { splitExt, uniqueName } from '../../lib/text/names';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
@@ -32,6 +34,16 @@ async function importText(file: File, parent: string): Promise<string> {
   return node.id;
 }
 
+/**
+ * macOS doesn't activate an app when files are dropped on its window, so Finder
+ * stays in front and the editor's cursor isn't drawn. Bring Margin forward so
+ * the cursor shows after the image and typing goes straight in.
+ */
+function bringWindowForward(): void {
+  if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return;
+  getCurrentWindow().setFocus().catch((error: unknown) => console.warn('Could not bring Margin forward after a drop', error));
+}
+
 export interface EmbedInsertion {
   from: number;
   insert: string;
@@ -44,10 +56,7 @@ export interface EmbedInsertion {
  * its line, so a drop inside a line goes after that line instead of splitting it.
  */
 export function embedInsertion(text: string, at: number, names: readonly string[]): EmbedInsertion {
-  const pos = Math.max(0, Math.min(at, text.length));
-  const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
-  const nextLine = text.indexOf('\n', pos);
-  const from = pos === lineStart ? pos : nextLine === -1 ? text.length : nextLine + 1;
+  const from = embedTarget(text, at);
   const lead = from > 0 && text[from - 1] !== '\n' ? '\n' : '';
   const insert = `${lead}${names.map((n) => `/${n}`).join('\n')}\n`;
   return { from, insert, caret: from + insert.length };
@@ -101,4 +110,5 @@ export async function importDroppedFiles(files: FileList, at?: number): Promise<
   if (images.length) insertEmbeds(id, images, at);
   const last = opened[opened.length - 1];
   if (last) await useEditor.getState().open(last);
+  if (images.length || opened.length) bringWindowForward();
 }

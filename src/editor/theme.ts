@@ -71,6 +71,9 @@ function layoutRules(opts: ThemeOptions): Rules {
 /** Classes added by the mode plugins: focus dim, part of speech, style check, links, tags. */
 function markRules(): Rules {
   return {
+    // Drop indicator (extensions/dropTarget.ts): where a dragged image will go.
+    '.cm-drop-before': { boxShadow: 'inset 0 2px 0 var(--accent)' },
+    '.cm-drop-after': { boxShadow: 'inset 0 -2px 0 var(--accent)' },
     '.cm-placeholder': { color: 'var(--muted)', fontStyle: 'normal' },
     '.cm-dim': { opacity: '0.26', transition: 'opacity var(--dur-base) var(--ease-out)' },
     '.cm-pos-adj': { color: 'var(--syn-adj)' },

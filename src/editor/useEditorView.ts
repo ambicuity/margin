@@ -11,6 +11,7 @@ import { styleCheckDeco, type StyleSetting } from './extensions/styleCheckDeco';
 import { authorship, authorsChanged, authorSpans, setAuthors } from './extensions/authorship';
 import type { AuthorSpan } from '../lib/authors/spans';
 import type { Author } from '../stores/settingsSchema';
+import { dropTarget } from './extensions/dropTarget';
 import { typewriter } from './extensions/typewriter';
 import { wikilinkClick } from './extensions/wikilinkClick';
 import { wikilinkComplete } from './extensions/wikilinkComplete';
@@ -120,6 +121,8 @@ function buildExtensions(refs: Refs): Extension[] {
       () => refs.docId.current,
     ),
     wikilinkClick((name) => p().onOpenWikilink?.(name)),
+    // Before fileEvents: its drop handler returns true, which stops later handlers.
+    dropTarget(),
     fileEvents(refs.props),
     EditorView.updateListener.of((update) => {
       const isExternal = update.transactions.some((tr) => tr.annotation(externalSync));
