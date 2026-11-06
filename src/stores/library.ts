@@ -156,6 +156,8 @@ export const useLibrary = create<LibraryState & LibraryActions>()((update, get) 
       if (!node || !clean) return;
       const finalName = fileNameFor(node, clean);
       if (finalName === node.name) return;
+      // Save first so a pending autosave can't recreate the old path after the rename.
+      if (!(await useEditor.getState().flushAll())) return;
       let renamed: Node;
       try {
         renamed = await getBackend().rename(id, finalName);
@@ -172,6 +174,7 @@ export const useLibrary = create<LibraryState & LibraryActions>()((update, get) 
     moveNode: async (id, parent) => {
       const node = get().nodes.find((n) => n.id === id);
       if (!node || node.parent === parent) return;
+      if (!(await useEditor.getState().flushAll())) return;
       let moved: Node;
       try {
         moved = await getBackend().moveNode(id, parent);
@@ -189,6 +192,8 @@ export const useLibrary = create<LibraryState & LibraryActions>()((update, get) 
     trashNode: async (id) => {
       const node = get().nodes.find((n) => n.id === id);
       if (!node) return;
+      // Settle pending autosaves so none can resurrect the file after it moves to Trash.
+      await useEditor.getState().flushAll();
       try {
         await getBackend().trashNode(id);
       } catch (error) {

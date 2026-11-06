@@ -2,6 +2,7 @@
 //! `root: &Path`; the `#[tauri::command]` wrappers here resolve the root and
 //! delegate so every module stays unit-testable without Tauri.
 
+pub mod atomic;
 pub mod files;
 pub mod meta;
 pub mod root;
@@ -32,17 +33,32 @@ pub fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// Joins a relative id onto the root, rejecting `..`, empty and absolute segments.
+/// Joins a relative id onto the root. Rejects `..`, empty segments, the
+/// private `.margin` folder, and symlinks that lead outside the root.
 pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
     let rel = rel.trim_matches('/');
     if rel.is_empty() {
         return Ok(root.to_path_buf());
     }
     let is_bad = |part: &str| part.is_empty() || part == "." || part == "..";
-    if rel.split('/').any(is_bad) {
+    if rel.split('/').any(is_bad) || rel.split('/').next() == Some(MARGIN_DIR) {
         return Err(format!("Invalid path “{rel}”"));
     }
-    Ok(root.join(rel))
+    let path = root.join(rel);
+    if escapes_root(root, &path) {
+        return Err(format!("“{rel}” points outside the library"));
+    }
+    Ok(path)
+}
+
+/// True when the deepest existing ancestor of `path` resolves outside `root`.
+fn escapes_root(root: &Path, path: &Path) -> bool {
+    let Ok(root) = root.canonicalize() else { return false };
+    let existing = path.ancestors().find(|p| p.exists());
+    match existing.map(Path::canonicalize) {
+        Some(Ok(real)) => !real.starts_with(&root),
+        _ => false,
+    }
 }
 
 pub fn join_rel(parent: &str, name: &str) -> String {
@@ -194,4 +210,10 @@ pub fn save_bytes(abs_path: String, bytes: Vec<u8>) -> Result<(), String> {
 #[tauri::command]
 pub fn seed(app: AppHandle) -> Result<(), String> {
     seed::seed(&current_root(&app)?)
+}
+
+/// Exits after the frontend has saved pending edits (see the custom Quit menu item).
+#[tauri::command]
+pub fn quit_app(app: AppHandle) {
+    app.exit(0);
 }

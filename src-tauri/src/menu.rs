@@ -12,6 +12,8 @@ use tauri::{App, AppHandle, Emitter, Wry};
 const COMMANDS_JSON: &str = include_str!("../../src/features/palette/commandIds.json");
 
 const APP_MENU_GROUP: &str = "margin";
+/// Custom Quit item: the frontend saves pending edits, then calls `quit_app`.
+pub const QUIT_ID: &str = "quit";
 const EDIT_GROUP: &str = "edit";
 const HELP_GROUP: &str = "help";
 const WINDOW_MENU_LABEL: &str = "Window";
@@ -108,7 +110,7 @@ pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 /// Sets the menu on the app and forwards custom item activations as `menu:<id>` events.
 pub fn attach(app: &App) -> tauri::Result<()> {
     app.set_menu(build_menu(app.handle())?)?;
-    let known: HashSet<String> = menu_ids().into_iter().collect();
+    let known: HashSet<String> = menu_ids().into_iter().chain([QUIT_ID.to_string()]).collect();
     app.on_menu_event(move |handle, event| {
         let id = event.id().as_ref();
         if !known.contains(id) {
@@ -192,7 +194,7 @@ fn app_menu_tail(app: &AppHandle) -> tauri::Result<Vec<Item>> {
         PredefinedMenuItem::hide_others(app, None)?.kind(),
         PredefinedMenuItem::show_all(app, None)?.kind(),
         separator(app)?,
-        PredefinedMenuItem::quit(app, None)?.kind(),
+        MenuItem::with_id(app, QUIT_ID, "Quit Margin", true, Some("CmdOrCtrl+Q"))?.kind(),
     ])
 }
 

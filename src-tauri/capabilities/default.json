@@ -8,18 +8,9 @@
   "permissions": [
     "core:default",
     "dialog:default",
-    "fs:default",
     "opener:default",
     "opener:allow-reveal-item-in-dir",
     "store:default",
-    "shell:allow-open",
-    {
-      "identifier": "fs:allow-read",
-      "allow": [{ "path": "$HOME/**" }]
-    },
-    {
-      "identifier": "fs:allow-write",
-      "allow": [{ "path": "$HOME/**" }]
-    }
+    "fs:allow-read-text-file"
   ]
 }

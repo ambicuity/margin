@@ -29,8 +29,9 @@ export interface OpenOptions {
 export interface EditorActions {
   open(id: string, opts?: OpenOptions): Promise<void>;
   setText(id: string, text: string): void;
-  save(id: string): Promise<void>;
-  saveNow(id: string): Promise<void>;
+  save(id: string): Promise<boolean>;
+  /** Saves now; resolves false when the write failed (the user has been told). */
+  saveNow(id: string): Promise<boolean>;
   setCaret(n: number): void;
   closeTab(id: string): Promise<void>;
   cycleTab(delta: number): Promise<void>;
@@ -41,7 +42,8 @@ export interface EditorActions {
   restoreVersion(id: string, ms: number): Promise<void>;
   remapId(oldId: string, newId: string): void;
   forget(ids: string[]): void;
-  flushAll(): Promise<void>;
+  /** Saves every unsaved document; resolves false if any write failed. */
+  flushAll(): Promise<boolean>;
 }
 
 export const SAVE_DELAY_MS = 300;
@@ -113,16 +115,16 @@ export const useEditor = create<EditorState & EditorActions>()((update, get) => 
     await refreshVersions(id);
   }
 
-  async function persist(id: string, force: boolean): Promise<void> {
+  async function persist(id: string, force: boolean): Promise<boolean> {
     cancelPending(id);
     const text = get().texts[id];
-    if (text === undefined) return;
+    if (text === undefined) return true;
     try {
       await getBackend().writeFile(id, text);
     } catch (error) {
       console.error(`Could not save ${id}`, error);
       useView.getState().flash(`Couldn’t save “${nameOf(id)}”`);
-      return;
+      return false;
     }
     update((s) => ({ dirty: without(s.dirty, id), missing: without(s.missing, id) }));
     try {
@@ -130,6 +132,7 @@ export const useEditor = create<EditorState & EditorActions>()((update, get) => 
     } catch (error) {
       console.warn(`Could not snapshot ${id}`, error);
     }
+    return true;
   }
 
   function schedule(id: string): void {
@@ -283,7 +286,8 @@ export const useEditor = create<EditorState & EditorActions>()((update, get) => 
     },
 
     flushAll: async () => {
-      await Promise.all(get().dirty.map((id) => persist(id, false)));
+      const results = await Promise.all(get().dirty.map((id) => persist(id, false)));
+      return results.every(Boolean);
     },
   };
 });

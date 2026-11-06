@@ -1,7 +1,8 @@
 /**
- * Window-level keyboard shortcuts. Inside Tauri the native menu owns the
- * accelerators, so only keys without a native item are bound here (⌃⇥, ⌃⇧⇥,
- * ⇧⌘P). In a plain browser (`vite dev`) every registry accelerator is bound.
+ * Window-level keyboard shortcuts. Inside Tauri the native menu owns most
+ * accelerators; ⌃⇥, ⌃⇧⇥ and ⇧⌘P are also bound here because WKWebView can
+ * swallow them. useAppCommands drops the duplicate if both fire. In a plain
+ * browser (`vite dev`) every registry accelerator is bound.
  * Escape closes the open popover or context menu.
  */
 import { useEffect, useRef } from 'react';

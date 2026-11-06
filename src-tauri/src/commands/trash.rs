@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::atomic::write_atomic;
 use super::files::unique_name;
 use super::tree::{Node, NodeKind, node_for};
 use super::{MARGIN_DIR, join_rel, name_of, now_ms, parent_of, resolve};
@@ -42,7 +43,7 @@ fn write_index(root: &Path, entries: &[TrashEntry]) -> Result<(), String> {
     let dir = trash_dir(root);
     fs::create_dir_all(&dir).map_err(|e| format!("Can’t create trash: {e}"))?;
     let text = serde_json::to_string_pretty(entries).map_err(|e| e.to_string())?;
-    fs::write(dir.join(INDEX_FILE), text).map_err(|e| format!("Can’t write trash index: {e}"))
+    write_atomic(&dir.join(INDEX_FILE), text.as_bytes()).map_err(|e| format!("Can’t write trash index: {e}"))
 }
 
 fn base36(mut n: u64) -> String {
@@ -79,6 +80,8 @@ pub fn new_tid() -> String {
 pub fn trash_node(root: &Path, rel: &str) -> Result<TrashEntry, String> {
     let node = node_for(root, rel)?;
     let src = resolve(root, rel)?;
+    // Read the index first: if it is unreadable, fail before the file moves.
+    let existing = read_index(root)?;
     let tid = new_tid();
     let dir = trash_dir(root).join(&tid);
     fs::create_dir_all(&dir).map_err(|e| format!("Can’t create trash: {e}"))?;
@@ -91,7 +94,7 @@ pub fn trash_node(root: &Path, rel: &str) -> Result<TrashEntry, String> {
         original_rel: rel.to_string(),
         deleted_ms: now_ms(),
     };
-    let index: Vec<TrashEntry> = read_index(root)?.into_iter().chain([entry.clone()]).collect();
+    let index: Vec<TrashEntry> = existing.into_iter().chain([entry.clone()]).collect();
     write_index(root, &index)?;
     Ok(entry)
 }

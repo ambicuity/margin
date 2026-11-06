@@ -10,7 +10,8 @@ export type EmbedResult = { kind: 'csv'; text: string } | { kind: 'doc'; name: s
 
 export interface RemarkMarginOptions {
   files: { id: string; name: string }[];
-  imageUrl(rel: string): string;
+  /** URL for an image in the library, or null when no library file matches. */
+  imageUrl(rel: string): string | null;
   embed(name: string): EmbedResult;
   /** Nesting depth of the document being parsed; embeds only resolve at 0. */
   depth?: number;
@@ -93,7 +94,7 @@ function missingNode(file: string): Paragraph {
 }
 
 function figureNode(file: string, imageUrl: RemarkMarginOptions['imageUrl']): CustomNode {
-  const img = custom('embedImage', 'img', { src: imageUrl(file), alt: '' });
+  const img = custom('embedImage', 'img', { src: imageUrl(file) ?? '', alt: '' });
   const caption = custom('embedCaption', 'figcaption', {}, [text(file)]);
   return custom('figure', 'figure', {}, [img, caption]);
 }
@@ -121,7 +122,9 @@ function sectionNode(name: string, body: string, opts: RemarkMarginOptions): Cus
 }
 
 function embedNode(file: string, opts: RemarkMarginOptions): RootContent {
-  if (IMAGE_RE.test(file)) return figureNode(file, opts.imageUrl) as unknown as RootContent;
+  if (IMAGE_RE.test(file)) {
+    return opts.imageUrl(file) === null ? missingNode(file) : figureNode(file, opts.imageUrl) as unknown as RootContent;
+  }
   if ((opts.depth ?? 0) > 0) return missingNode(file);
   const result = opts.embed(file);
   if (!result) return missingNode(file);

@@ -12,10 +12,12 @@ import { useView } from './stores/view';
 import { useBoot } from './app/useBoot';
 import { useTheme } from './app/useTheme';
 import { usePanelWidths } from './app/usePanelWidths';
+import { useQuitGuard } from './app/quitGuard';
 import './app/app.css';
 
 export function App() {
   useTheme();
+  useQuitGuard();
   const boot = useBoot();
   if (boot.status === 'loading') return <div className="app-status" aria-busy="true" />;
   if (boot.status === 'error') {

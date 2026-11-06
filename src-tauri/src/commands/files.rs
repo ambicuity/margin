@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::tree::{Node, node_for};
+use super::atomic::write_atomic;
 use super::{join_rel, name_of, parent_of, resolve, valid_name};
 
 const CYCLE_ERROR: &str = "Can’t move a folder into itself";
@@ -20,7 +21,7 @@ pub fn write_file(root: &Path, rel: &str, text: &str) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("Can’t create folder for {rel}: {e}"))?;
     }
-    fs::write(&path, text).map_err(|e| format!("Can’t save {rel}: {e}"))
+    write_atomic(&path, text.as_bytes()).map_err(|e| format!("Can’t save {rel}: {e}"))
 }
 
 /// Returns `name` if free in `dir`, otherwise "Stem 2.ext", "Stem 3.ext", ...
@@ -74,7 +75,8 @@ pub fn rename(root: &Path, rel: &str, new_name: &str) -> Result<Node, String> {
     }
     let parent = parent_of(rel);
     let dest = resolve(root, &join_rel(&parent, new_name))?;
-    if dest.exists() {
+    let is_case_change = name_of(rel).to_lowercase() == new_name.to_lowercase();
+    if dest.exists() && !is_case_change {
         return Err(format!("“{new_name}” already exists"));
     }
     fs::rename(&src, &dest).map_err(|e| format!("Can’t rename {rel}: {e}"))?;
@@ -111,7 +113,7 @@ pub fn import_image(root: &Path, src_abs: &str, parent: &str) -> Result<String, 
 
 /// Writes export bytes to an absolute path chosen through a save dialog.
 pub fn save_bytes(abs_path: &str, bytes: &[u8]) -> Result<(), String> {
-    fs::write(abs_path, bytes).map_err(|e| format!("Can’t save {abs_path}: {e}"))
+    write_atomic(Path::new(abs_path), bytes).map_err(|e| format!("Can’t save {abs_path}: {e}"))
 }
 
 #[cfg(test)]
@@ -164,5 +166,32 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         assert!(read_file(dir.path(), "../etc/passwd").is_err());
         assert!(create_file(dir.path(), "", "../x.md").is_err());
+    }
+
+    #[test]
+    fn case_only_rename_succeeds_on_a_case_insensitive_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        write_file(dir.path(), "note.md", "x").unwrap();
+        let renamed = rename(dir.path(), "note.md", "Note.md").unwrap();
+        assert_eq!(renamed.id, "Note.md");
+        assert_eq!(read_file(dir.path(), "Note.md").unwrap(), "x");
+    }
+
+    #[test]
+    fn rejects_the_private_margin_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(write_file(dir.path(), ".margin/meta.json", "{}").is_err());
+        assert!(read_file(dir.path(), ".margin/trash/index.json").is_err());
+    }
+
+    #[test]
+    fn rejects_symlinks_that_leave_the_root() {
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("secret.txt"), "private").unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
+        assert!(read_file(dir.path(), "link/secret.txt").is_err());
+        assert!(write_file(dir.path(), "link/new.md", "x").is_err());
+        assert!(!outside.path().join("new.md").exists());
     }
 }

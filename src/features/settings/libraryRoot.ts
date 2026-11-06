@@ -12,7 +12,10 @@ export async function changeLibraryRoot(): Promise<void> {
   const picked = await backend.pickFolder();
   if (!picked) return;
   try {
-    await useEditor.getState().flushAll();
+    if (!(await useEditor.getState().flushAll())) {
+      flash('Your changes couldn’t be saved, so the library wasn’t switched');
+      return;
+    }
     await backend.setRoot(picked);
     useEditor.setState({ ...initialEditorState });
     useTextIndex.setState({ texts: {} });

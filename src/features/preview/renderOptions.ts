@@ -10,11 +10,13 @@ export function buildRenderOptions(nodes: Node[], texts: Record<string, string>)
   const backend = getBackend();
   const files = nodes.filter((n) => n.kind === 'file').map((n) => ({ id: n.id, name: n.name }));
   const byName = new Map(files.map((f) => [f.name.toLowerCase(), f]));
+  const byId = new Map(files.map((f) => [f.id.toLowerCase(), f]));
   return {
     files,
+    // Only files inside the library: a shared document can't pull in images from elsewhere on disk.
     imageUrl: (rel) => {
-      const hit = byName.get(rel.toLowerCase());
-      return backend.assetUrl(hit ? hit.id : rel);
+      const hit = byName.get(rel.toLowerCase()) ?? byId.get(rel.replace(/^\/+/, '').toLowerCase());
+      return hit ? backend.assetUrl(hit.id) : null;
     },
     embed: (name) => {
       const hit = byName.get(name.toLowerCase());

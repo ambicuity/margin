@@ -8,7 +8,6 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .plugin(tauri_plugin_shell::init())
         .setup(|app| {
             menu::attach(app)?;
             if cfg!(debug_assertions) {
@@ -46,6 +45,7 @@ pub fn run() {
             commands::seed,
             menu::set_menu_checked,
             menu::set_menu_label,
+            commands::quit_app,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

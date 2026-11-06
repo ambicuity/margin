@@ -72,6 +72,33 @@ describe('useLibrary', () => {
     expect(useEditor.getState().activeId).toBe(EARTH);
   });
 
+  it('trash keeps an edit that was still waiting for autosave', async () => {
+    await useLibrary.getState().load();
+    useEditor.getState().setText(WELCOME, 'typed a moment ago');
+    await useLibrary.getState().trashNode(WELCOME);
+    const entry = (await backend.listTrash()).find((t) => t.name === WELCOME);
+    await backend.restore(entry!.tid);
+    expect(backend.files.get(WELCOME)).toBe('typed a moment ago');
+  });
+
+  it('rename saves a pending edit under the new name and leaves no copy behind', async () => {
+    await useLibrary.getState().load();
+    useEditor.getState().setText(WELCOME, 'fresh text');
+    await useLibrary.getState().rename(WELCOME, 'Hello');
+    await vi.runAllTimersAsync();
+    expect(backend.files.get('Hello.md')).toBe('fresh text');
+    expect(backend.files.has(WELCOME)).toBe(false);
+  });
+
+  it('rename is refused when the pending edit cannot be saved', async () => {
+    await useLibrary.getState().load();
+    useEditor.getState().setText(WELCOME, 'unsaved');
+    backend.writeFile = () => Promise.reject(new Error('read-only volume'));
+    await useLibrary.getState().rename(WELCOME, 'Hello');
+    expect(backend.files.has(WELCOME)).toBe(true);
+    expect(backend.files.has('Hello.md')).toBe(false);
+  });
+
   it('newDoc creates Untitled.md then Untitled 2.md in the target folder and opens it', async () => {
     await useLibrary.getState().load();
     useLibrary.getState().setCwd('Research');
