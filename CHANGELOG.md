@@ -31,6 +31,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Menus opened from controls near the bottom of the window (the preview's
+  template picker) ran off the window edge; they now open upwards.
 - Style Check missed words with accents or in other scripts (*café*, *größeres*);
   words are now found in any language.
 - CSV content blocks: quoted cells with commas or line breaks, and semicolon or

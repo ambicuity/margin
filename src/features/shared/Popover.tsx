@@ -1,7 +1,7 @@
 // Glass panel floating over the UI: closes on Escape and on a mousedown
 // outside, keeps Tab inside, and (for menus) moves between items with arrows.
 
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import './shared.css';
 import { createPortal } from 'react-dom';
 
@@ -37,13 +37,34 @@ function focusables(panel: HTMLElement): HTMLElement[] {
   return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
 }
 
-function positionStyle(props: PopoverProps): CSSProperties | undefined {
+function positionStyle(props: PopoverProps, above: boolean): CSSProperties | undefined {
   const { anchor, x, y, align = 'left' } = props;
   if (x !== undefined && y !== undefined) return { left: x, top: y };
   if (!anchor) return undefined;
-  const top = anchor.bottom + ANCHOR_GAP;
-  if (align === 'right') return { top, right: window.innerWidth - anchor.right };
-  return { top, left: anchor.left };
+  const vertical = above
+    ? { bottom: window.innerHeight - anchor.top + ANCHOR_GAP }
+    : { top: anchor.bottom + ANCHOR_GAP };
+  if (align === 'right') return { ...vertical, right: window.innerWidth - anchor.right };
+  return { ...vertical, left: anchor.left };
+}
+
+/**
+ * Whether an anchored panel should open above its control: when hanging below
+ * would run past the bottom of the window and there is more room above (a
+ * control at the bottom of the window, like the preview bar).
+ */
+function useOpensAbove(panelRef: RefObject<HTMLDivElement | null>, anchor: AnchorRect | undefined): boolean {
+  const [above, setAbove] = useState(false);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || !anchor) return;
+    const height = panel.getBoundingClientRect().height;
+    const roomBelow = window.innerHeight - anchor.bottom - ANCHOR_GAP;
+    const roomAbove = anchor.top - ANCHOR_GAP;
+    setAbove(height > roomBelow && roomAbove > roomBelow);
+    // Callers build a new anchor object each render; only its edges matter.
+  }, [panelRef, anchor?.top, anchor?.bottom]);
+  return above;
 }
 
 function cycleFocus(panel: HTMLElement, backwards: boolean): void {
@@ -107,8 +128,9 @@ export function Popover(props: PopoverProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   useDismiss(panelRef, onClose, ignoreRef);
   useInitialFocus(panelRef);
+  const above = useOpensAbove(panelRef, props.anchor);
 
-  const style = positionStyle(props);
+  const style = positionStyle(props, above);
   const classes = ['popover', style ? 'popover--fixed' : '', className ?? ''].filter(Boolean).join(' ');
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {

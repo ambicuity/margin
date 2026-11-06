@@ -21,3 +21,18 @@ test('a custom template restyles the document, and only the document', async ({ 
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(backgroundBefore);
   await expect(page.locator('.pv-bar__tpl')).toContainText('Loud');
 });
+
+test('the template menu opens above the preview bar and fits in the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 640 });
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.keyboard.press('Meta+r');
+  const pill = page.locator('.pv-bar__tpl');
+  await pill.click();
+  const add = page.getByRole('menuitem', { name: 'Add Template…' });
+  await expect(add).toBeVisible();
+  const menu = await page.getByRole('menu', { name: 'Template' }).boundingBox();
+  const bar = await pill.boundingBox();
+  expect(menu!.y + menu!.height).toBeLessThanOrEqual(bar!.y);
+  expect(menu!.y).toBeGreaterThanOrEqual(0);
+});

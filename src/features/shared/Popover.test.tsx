@@ -79,4 +79,39 @@ describe('Popover', () => {
     expect(panel.parentElement).toBe(document.body);
     expect(panel).toHaveStyle({ top: '36px', left: '20px' });
   });
+
+  describe('anchored placement', () => {
+    const PANEL_HEIGHT = 200;
+    let spy: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const h = this.classList.contains('popover') ? PANEL_HEIGHT : 0;
+        return { top: 0, left: 0, right: 0, bottom: h, width: 0, height: h, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      });
+    });
+    afterEach(() => spy.mockRestore());
+
+    const open = (top: number) =>
+      render(
+        <Popover label="Template" onClose={vi.fn()} anchor={{ top, bottom: top + 30, left: 10, right: 110 }}>
+          <MenuItem label="Sans" onSelect={vi.fn()} />
+        </Popover>,
+      );
+
+    test('hangs below its control when there is room', () => {
+      open(100);
+      const menu = screen.getByRole('menu');
+      expect(menu.style.top).toBe('136px');
+      expect(menu.style.bottom).toBe('');
+    });
+
+    test('opens above a control near the bottom of the window instead of being cut off', () => {
+      const top = window.innerHeight - 40;
+      open(top);
+      const menu = screen.getByRole('menu');
+      expect(menu.style.top).toBe('');
+      expect(menu.style.bottom).toBe(`${window.innerHeight - top + 6}px`);
+    });
+  });
 });
+
