@@ -1,0 +1,17 @@
+.app-status {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.4 var(--ui-font, system-ui);
+}
+.app-status-detail {
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 480px;
+  text-align: center;
+}
