@@ -7,10 +7,20 @@ import { useTextIndex } from '../library/textIndex';
 
 const flash = (msg: string) => useView.getState().flash(msg);
 
+/** The native folder picker; `null` when cancelled. */
+export function pickLibraryFolder(): Promise<string | null> {
+  return getBackend().pickFolder();
+}
+
+/** Picks a folder, then switches the library to it. */
 export async function changeLibraryRoot(): Promise<void> {
+  const picked = await pickLibraryFolder();
+  if (picked) await switchLibraryRoot(picked);
+}
+
+/** Saves open documents, then reloads everything from the new root folder. */
+export async function switchLibraryRoot(picked: string): Promise<void> {
   const backend = getBackend();
-  const picked = await backend.pickFolder();
-  if (!picked) return;
   try {
     if (!(await useEditor.getState().flushAll())) {
       flash('Your changes couldn’t be saved, so the library wasn’t switched');

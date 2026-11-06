@@ -1,5 +1,6 @@
 /** File and Margin menu commands. */
 import { pathOf } from '../../stores/librarySelectors';
+import { openSettings } from '../settings/windowBridge';
 import { parentOf } from '../../stores/paths';
 import { exportDoc } from '../export/exportDoc';
 import { restoreSampleDocuments } from '../settings/libraryRoot';
@@ -36,7 +37,7 @@ async function revealInFinder(id: string): Promise<void> {
 
 export const FILE_COMMANDS: Behaviors = {
   about: { run: () => flash('Margin: a quiet place to write') },
-  settings: { run: () => view().openPop('prefs') },
+  settings: { run: () => openSettings() },
   restoreSamples: { run: restoreSampleDocuments },
   newDoc: { run: async () => { await newDocumentAndFocus(); } },
   newFolder: { run: async () => { await lib().newFolder(); } },

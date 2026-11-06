@@ -2,6 +2,7 @@ mod commands;
 mod display;
 mod menu;
 mod print;
+mod settings_window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -54,6 +55,7 @@ pub fn run() {
             display::reduce_transparency,
             display::haptic_align,
             display::system_accent,
+            settings_window::open_settings,
             commands::read_authors,
             commands::write_authors,
         ])
