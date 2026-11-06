@@ -13,6 +13,8 @@ import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { useTextIndex } from '../library/textIndex';
 import { buildRenderOptions } from '../preview/renderOptions';
+import { activeCustomTemplate, scopedTemplateCss } from '../preview/customTemplates';
+import { builtinFor } from '../../lib/export/customTemplate';
 import { preparePrintRoot } from './printRoot';
 
 export type ExportKind = 'html' | 'md' | 'docx' | 'pdf';
@@ -38,12 +40,13 @@ function renderBody(doc: Doc): string {
   return renderMarkdown(doc.text, buildRenderOptions(useLibrary.getState().nodes, texts));
 }
 
-function htmlPayload(doc: Doc): Payload {
+async function htmlPayload(doc: Doc): Promise<Payload> {
   const bodyHtml = renderBody(doc);
   const html = exportHtml({
     title: stripExt(doc.name),
     bodyHtml,
-    template: useSettings.getState().template,
+    template: builtinFor(useSettings.getState().template),
+    custom: await activeCustomTemplate(),
     includeKatexCss: MATH_RE.test(doc.text),
   });
   return { fileName: exportFileName(doc.name, 'html'), bytes: encode(html) };
@@ -55,7 +58,8 @@ async function payloadFor(kind: Exclude<ExportKind, 'pdf'>, doc: Doc): Promise<P
     const md = exportMarkdown(doc);
     return { fileName: md.name, bytes: encode(md.text) };
   }
-  const bytes = await buildDocx({ title: stripExt(doc.name), markdown: doc.text, template: useSettings.getState().template });
+  // Word has no CSS: a custom template's document uses the Modern fonts.
+  const bytes = await buildDocx({ title: stripExt(doc.name), markdown: doc.text, template: builtinFor(useSettings.getState().template) });
   return { fileName: exportFileName(doc.name, 'docx'), bytes };
 }
 
@@ -67,7 +71,7 @@ const nextFrame = () =>
 
 /** PDF: render into the print container, then open the system print panel (Save as PDF lives there). */
 async function printPdf(doc: Doc): Promise<void> {
-  preparePrintRoot(renderBody(doc), useSettings.getState().template);
+  preparePrintRoot(renderBody(doc), builtinFor(useSettings.getState().template), scopedTemplateCss(await activeCustomTemplate()));
   await nextFrame();
   try {
     // The document name becomes the print job's name: Save as PDF suggests "<name>.pdf".

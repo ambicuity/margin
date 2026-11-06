@@ -13,6 +13,8 @@ import { PreviewArticle } from './PreviewArticle';
 import { PreviewBar } from './PreviewBar';
 import { useSplitScrollSync } from './scrollSync';
 import { usePreviewHtml } from './usePreviewHtml';
+import { useCustomTemplateCss } from './customTemplates';
+import { builtinFor } from '../../lib/export/customTemplate';
 import { pagesFrom, pageSignature, usePagination, useWidth } from './usePagination';
 import './preview.css';
 
@@ -32,13 +34,13 @@ function useRenderedBlocks(): { text: string; blocks: string[] } {
   return { text, blocks };
 }
 
-function Pages({ blocks, style, breaks }: { blocks: string[]; style: CSSProperties; breaks: number[] | null }) {
-  if (breaks === null) return <PreviewArticle html={blocks.join('')} style={style} paged={false} />;
+function Pages({ blocks, style, breaks, custom }: { blocks: string[]; style: CSSProperties; breaks: number[] | null; custom: boolean }) {
+  if (breaks === null) return <PreviewArticle html={blocks.join('')} style={style} paged={false} custom={custom} />;
   const pages = pagesFrom(blocks, breaks);
   return (
     <>
       {pages.map((page, i) => (
-        <PreviewArticle key={i} html={page.join('')} style={style} paged pageLabel={`${i + 1} of ${pages.length}`} />
+        <PreviewArticle key={i} html={page.join('')} style={style} paged pageLabel={`${i + 1} of ${pages.length}`} custom={custom} />
       ))}
     </>
   );
@@ -54,21 +56,25 @@ export function Preview() {
   const isSplit = useView((s) => s.layout === 'split');
   // Split view (web only; PDF pages are paginated): the preview follows the editor.
   useSplitScrollSync(desk, isSplit && !pdf, blocks);
-  const style: CSSProperties = { fontFamily: TEMPLATES[template].font, fontSize: TEMPLATES[template].size };
+  const builtin = TEMPLATES[builtinFor(template)];
+  const customCss = useCustomTemplateCss();
+  const custom = customCss !== '';
+  const style: CSSProperties = { fontFamily: builtin.font, fontSize: builtin.size };
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     handlePreviewClick(e.target as HTMLElement, () => e.preventDefault());
   };
 
   return (
     <div className="preview" data-testid="preview">
+      {custom && <style data-testid="custom-template-css">{customCss}</style>}
       <div ref={desk} className={pdf ? 'preview__desk preview__desk--pdf' : 'preview__desk'} onClick={onClick}>
         {blocks.length === 0 ? (
           <div className="preview__empty">No content to preview</div>
         ) : pdf ? (
-          <Pages blocks={blocks} style={style} breaks={breaks} />
+          <Pages blocks={blocks} style={style} breaks={breaks} custom={custom} />
         ) : (
           <>
-            <PreviewArticle html={blocks.join('')} style={style} paged={false} />
+            <PreviewArticle html={blocks.join('')} style={style} paged={false} custom={custom} />
             <div className="preview__backlinks"><Backlinks /></div>
           </>
         )}

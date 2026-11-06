@@ -5,7 +5,7 @@
 import { invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import type { Backend, Hit, Meta, Node, TrashEntry, Version } from './types';
+import type { Backend, Hit, Meta, Node, TrashEntry, Version, TemplateFiles } from './types';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 interface RustNode {
@@ -118,6 +118,9 @@ export function createTauriBackend(): Backend {
     writeMeta: (meta) => invoke<void>('write_meta', { meta: toRustMeta(meta) }),
     search: (query, limit) => invoke<Hit[]>('search', { query, limit }),
     importImage: (srcAbs, parent) => invoke<string>('import_image', { srcAbs, parent }),
+    listTemplates: () => invoke<string[]>('list_templates'),
+    readTemplate: (name) => invoke<TemplateFiles>('read_template', { name }),
+    importTemplate: (path) => invoke<string>('import_template', { path }),
     saveBytes: (absPath, bytes) => invoke<void>('save_bytes', { absPath, bytes: Array.from(bytes) }),
     pickFolder: () => open({ directory: true }).then((p) => (typeof p === 'string' ? p : null)),
     pickSavePath: (defaultName) => save({ defaultPath: defaultName }),

@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { useSettings } from '../../stores/settings';
 import { Segmented } from '../shared/Segmented';
 import { Toggle } from '../shared/Toggle';
-import { SEG_GROUPS, segPatch, segValue, TOGGLES, type SettingsSection } from './settingsOptions';
+import { SEG_GROUPS, segPatch, segValue, TOGGLES, type SegGroup, type SettingsSection } from './settingsOptions';
+import { customName } from '../../lib/export/customTemplate';
 import { StyleWordsRow } from './StyleWordsRow';
 import './settings.css';
 
@@ -17,6 +18,12 @@ function Section({ id, title, children }: { id: SettingsSection; title: string; 
   );
 }
 
+/** A custom template (chosen from the preview bar) shows as a fourth option while selected. */
+function withCustomTemplate(group: SegGroup, template: string): SegGroup['options'] {
+  const name = customName(template);
+  return group.key === 'template' && name !== null ? [...group.options, { value: template, label: name }] : group.options;
+}
+
 function SegmentRows({ section }: { section: SettingsSection }) {
   const settings = useSettings();
   return (
@@ -24,7 +31,7 @@ function SegmentRows({ section }: { section: SettingsSection }) {
       {SEG_GROUPS.filter((g) => g.section === section).map((g) => (
         <div key={g.key} className="prefs__row">
           <span className="prefs__label">{g.label}</span>
-          <Segmented label={g.label} value={segValue(settings, g.key)} options={g.options}
+          <Segmented label={g.label} value={segValue(settings, g.key)} options={withCustomTemplate(g, settings.template)}
             onChange={(v) => settings.set(segPatch(g.key, v))} />
         </div>
       ))}

@@ -9,6 +9,7 @@ pub mod meta;
 pub mod root;
 pub mod search;
 pub mod seed;
+pub mod templates;
 pub mod trash;
 pub mod tree;
 pub mod versions;
@@ -262,4 +263,19 @@ pub fn read_authors(app: AppHandle, rel: String) -> Result<Option<String>, Strin
 #[tauri::command]
 pub fn write_authors(app: AppHandle, rel: String, json: String) -> Result<(), String> {
     authors::write_authors(&current_root(&app)?, &rel, &json)
+}
+
+#[tauri::command]
+pub fn import_template(app: AppHandle, path: String) -> Result<String, String> {
+    templates::import_template(&current_root(&app)?, Path::new(&path))
+}
+
+#[tauri::command]
+pub fn list_templates(app: AppHandle) -> Result<Vec<String>, String> {
+    templates::list_templates(&current_root(&app)?)
+}
+
+#[tauri::command]
+pub fn read_template(app: AppHandle, name: String) -> Result<templates::TemplateFiles, String> {
+    templates::read_template(&current_root(&app)?, &name)
 }

@@ -2,6 +2,8 @@
 
 import { useRef } from 'react';
 import { TEMPLATE_IDS, TEMPLATES } from '../../lib/export/templates';
+import { builtinFor, customName, templateValue } from '../../lib/export/customTemplate';
+import { useCustomTemplates } from './customTemplates';
 import { useSettings } from '../../stores/settings';
 import { useView, type Layout, type PreviewKind } from '../../stores/view';
 import { anchorOf } from '../document/anchor';
@@ -27,11 +29,12 @@ function TemplatePill() {
   const openPop = useView((s) => s.openPop);
   const closePop = useView((s) => s.closePop);
   const anchor = useRef<HTMLButtonElement | null>(null);
+  const customs = useCustomTemplates((s) => s.names);
   return (
     <>
       <button ref={anchor} type="button" className="pv-bar__tpl" aria-haspopup="menu" aria-expanded={open}
         onClick={() => (open ? closePop() : openPop('tpl'))}>
-        <span>{TEMPLATES[template].label}</span>
+        <span>{customName(template) ?? TEMPLATES[builtinFor(template)].label}</span>
         <ChevronUpDown />
       </button>
       {open && (
@@ -40,6 +43,13 @@ function TemplatePill() {
             <MenuItem key={id} label={TEMPLATES[id].label} checked={id === template}
               onSelect={() => { set({ template: id }); closePop(); }} />
           ))}
+          {customs.length > 0 && <div className="ctx-menu__sep" role="separator" />}
+          {customs.map((name) => (
+            <MenuItem key={name} label={name} checked={templateValue(name) === template}
+              onSelect={() => { set({ template: templateValue(name) }); closePop(); }} />
+          ))}
+          <div className="ctx-menu__sep" role="separator" />
+          <MenuItem label="Add Template…" onSelect={() => { closePop(); void useCustomTemplates.getState().add(); }} />
         </Popover>
       )}
     </>

@@ -18,11 +18,19 @@ function printRoot(): HTMLElement {
 }
 
 /** Fills the print container with rendered (already sanitised) HTML in the template's type. */
-export function preparePrintRoot(bodyHtml: string, template: TemplateId): void {
+export function preparePrintRoot(bodyHtml: string, template: TemplateId, customCss = ''): void {
   const article = document.createElement('article');
   article.className = 'pv-article print-article';
   article.style.fontFamily = TEMPLATES[template].font;
   article.style.fontSize = TEMPLATES[template].size;
   article.innerHTML = bodyHtml;
-  printRoot().replaceChildren(article);
+  if (!customCss) {
+    printRoot().replaceChildren(article);
+    return;
+  }
+  // A custom template's CSS, already scoped to articles marked with this attribute.
+  article.dataset.customTemplate = '';
+  const style = document.createElement('style');
+  style.textContent = customCss;
+  printRoot().replaceChildren(style, article);
 }

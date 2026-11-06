@@ -98,6 +98,17 @@ export interface Backend {
   assetUrl(rel: string): string;
   /** Re-creates any welcome document that is missing; existing files are untouched. */
   seed(): Promise<void>;
+  /** Custom templates kept in the library (.margin/templates/). */
+  listTemplates(): Promise<string[]>;
+  readTemplate(name: string): Promise<TemplateFiles>;
+  /** Copies a template folder (or iA .iatemplate bundle) in; returns its name. */
+  importTemplate(path: string): Promise<string>;
+}
+
+export interface TemplateFiles {
+  css: string;
+  /** document.html for exported HTML, when the template has one with {{body}}. */
+  html: string | null;
 }
 
 export const DEFAULT_META: Meta = {

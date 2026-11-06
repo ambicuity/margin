@@ -13,6 +13,7 @@ import { useBoot } from './app/useBoot';
 import { alignmentHaptic } from './app/haptics';
 import { useDisplayOptions } from './app/useDisplayOptions';
 import { useLibraryWatch } from './app/useLibraryWatch';
+import { useCustomTemplatesSync } from './features/preview/customTemplates';
 import { useTypingQuiet } from './app/useTypingQuiet';
 import { useLibraryRequests, useSettingsSync } from './features/settings/windowBridge';
 import { useTheme } from './app/useTheme';
@@ -30,6 +31,7 @@ export function App() {
   useSettingsSync();
   useTypingQuiet();
   useLibraryWatch();
+  useCustomTemplatesSync();
   useLibraryRequests();
   useQuitGuard();
   useWindowFileDrop();

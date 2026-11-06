@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test';
+
+test('a custom template restyles the document, and only the document', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  const backgroundBefore = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.evaluate(async () => {
+    const { getBackend } = await import('/src/lib/backend/index.ts');
+    const backend = getBackend() as unknown as { templates: Map<string, { css: string; html: null }> };
+    // A hostile template: it tries to hide the app and repaint its background.
+    backend.templates.set('Loud', { css: 'body { background: rgb(255, 0, 0) } .shell, [data-testid="sidebar"] { display: none } h1 { color: rgb(10, 20, 30) }', html: null });
+    const { useCustomTemplates } = await import('/src/features/preview/customTemplates.ts');
+    await useCustomTemplates.getState().load();
+    const { useSettings } = await import('/src/stores/settings.ts');
+    useSettings.getState().set({ template: 'custom:Loud' });
+  });
+  await page.keyboard.press('Meta+r');
+  const heading = page.locator('[data-pv-article] h1').first();
+  await expect(heading).toHaveCSS('color', 'rgb(10, 20, 30)');
+  await expect(page.locator('[data-testid="sidebar"]')).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(backgroundBefore);
+  await expect(page.locator('.pv-bar__tpl')).toContainText('Loud');
+});

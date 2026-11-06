@@ -6,7 +6,8 @@ import type { PosClass } from '../lib/style/pos';
 export type Appearance = 'light' | 'dark' | 'system';
 export type EditorFont = 'IBM Plex Mono' | 'JetBrains Mono' | 'Courier Prime';
 export type LineChars = 56 | 66 | 80;
-export type Template = 'modern' | 'classic' | 'manuscript';
+/** A built-in template, or `custom:<name>` for one kept in the library (lib/export/customTemplate.ts). */
+export type Template = 'modern' | 'classic' | 'manuscript' | `custom:${string}`;
 export type SortKey = 'modified' | 'created' | 'name';
 export type FocusUnit = 'sentence' | 'paragraph';
 export type StyleCategory = 'fillers' | 'cliches' | 'redundancies' | 'custom';
@@ -67,14 +68,18 @@ export const DEFAULT_SETTINGS: Settings = {
   hiddenAuthors: ['ai', 'reference'],
 };
 
-type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words';
+type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template';
+
+const BUILTIN_TEMPLATES: readonly unknown[] = ['modern', 'classic', 'manuscript'];
+/** Same limits as the templates folder (src-tauri/src/commands/templates.rs): a plain name. */
+const CUSTOM_TEMPLATE_RE = /^custom:(?!\.)[^/\\]{1,120}$/;
 
 const RULES: { [K in keyof Settings]: Rule } = {
   appearance: ['light', 'dark', 'system'],
   editorFont: ['IBM Plex Mono', 'JetBrains Mono', 'Courier Prime'],
   fontSize: 'number',
   lineChars: [56, 66, 80],
-  template: ['modern', 'classic', 'manuscript'],
+  template: 'template',
   sort: ['modified', 'created', 'name'],
   smartQuotes: 'boolean',
   spell: 'boolean',
@@ -103,6 +108,7 @@ function clean(rule: Rule, value: unknown): { ok: boolean; value?: unknown } {
   if (rule === 'number') return { ok: typeof value === 'number' && Number.isFinite(value), value };
   if (rule === 'boolean') return { ok: typeof value === 'boolean', value };
   if (rule === 'words') return Array.isArray(value) ? { ok: true, value: cleanWords(value) } : { ok: false };
+  if (rule === 'template') return { ok: BUILTIN_TEMPLATES.includes(value) || (typeof value === 'string' && CUSTOM_TEMPLATE_RE.test(value)), value };
   if (Array.isArray(rule)) return { ok: rule.includes(value), value };
   if (!Array.isArray(value)) return { ok: false };
   const allowed = (rule as { list: readonly unknown[] }).list;

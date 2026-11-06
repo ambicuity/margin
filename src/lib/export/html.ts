@@ -1,4 +1,6 @@
 import katexCss from 'katex/dist/katex.min.css?raw';
+import type { TemplateFiles } from '../backend/types';
+import { applyShell } from './customTemplate';
 import { TEMPLATES, type TemplateId } from './templates';
 
 export interface HtmlExportOptions {
@@ -6,6 +8,8 @@ export interface HtmlExportOptions {
   /** Already-rendered, sanitized body HTML (from `renderMarkdown`). */
   bodyHtml: string;
   template: TemplateId;
+  /** A custom template's files: its CSS replaces the built-in one; its shell wraps the page. */
+  custom?: TemplateFiles | null;
   includeKatexCss?: boolean;
 }
 
@@ -56,12 +60,14 @@ function templateCss(template: TemplateId): string {
 
 /** Builds a standalone HTML document around pre-rendered body HTML. */
 export function exportHtml(opts: HtmlExportOptions): string {
-  const styles = [`<style>${templateCss(opts.template)}</style>`];
+  const styles = [`<style>${opts.custom ? opts.custom.css : templateCss(opts.template)}</style>`];
   if (opts.includeKatexCss) styles.push(`<style>${katexCss}</style>`);
+  const body = replaceCheckboxes(opts.bodyHtml);
+  if (opts.custom?.html) return applyShell(opts.custom.html, opts.title, body, styles.join(''));
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     `<title>${escapeHtml(opts.title)}</title>${styles.join('')}</head>` +
-    `<body>${replaceCheckboxes(opts.bodyHtml)}</body></html>`
+    `<body>${body}</body></html>`
   );
 }

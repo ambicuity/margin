@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, isDarkAppearance, useSettings } from './settings';
+import { DEFAULT_SETTINGS, isDarkAppearance, sanitizeSettings, useSettings } from './settings';
 
 const KEY = 'margin.settings';
 
@@ -113,5 +113,13 @@ describe('isDarkAppearance', () => {
   it('falls back to false when matchMedia is undefined', () => {
     window.matchMedia = undefined as unknown as typeof window.matchMedia;
     expect(isDarkAppearance('system')).toBe(false);
+  });
+
+  it('accepts a custom template by name, but nothing that could leave the templates folder', () => {
+    expect(sanitizeSettings({ template: 'custom:My Look' } as never)).toEqual({ template: 'custom:My Look' });
+    expect(sanitizeSettings({ template: 'classic' })).toEqual({ template: 'classic' });
+    for (const bad of ['custom:', 'custom:../etc', 'custom:a/b', 'custom:.hidden', 'fancy']) {
+      expect(sanitizeSettings({ template: bad } as never)).toEqual({});
+    }
   });
 });

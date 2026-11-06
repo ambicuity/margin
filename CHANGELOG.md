@@ -12,6 +12,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Smart tables**: Tab / ⇧Tab move between cells and align the table, Return
   adds a row, Format Table (⌥⌘T), and `=SUM(above)`-style formulas (SUM,
   AVERAGE, COUNT, MIN, MAX) computed in the preview and exports.
+- **Custom templates**: Add Template… in the preview bar copies a folder of CSS
+  (or an iA Writer .iatemplate's CSS) into the library; it styles the preview,
+  PDF and HTML export, scoped so it can never restyle the app.
 - **Copy as HTML** (⌥⌘C) and **Copy as Rich Text** (⌥⇧⌘C): the selection, or the
   whole document, as HTML source or as formatted text for Mail, Notes or Docs.
 - **Outline** (⌘3): headings by level, the current section highlighted, click

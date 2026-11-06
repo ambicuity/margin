@@ -2,7 +2,7 @@
 // tests and by `vite dev` in a plain browser. Folders are implied by keys that
 // contain "/" plus an explicit `folders` set so empty folders exist.
 
-import type { Backend, Meta, Node, TrashEntry, Version } from './types';
+import type { Backend, Meta, Node, TemplateFiles, TrashEntry, Version } from './types';
 import { CHANGED_ON_DISK, DEFAULT_META, MAX_VERSIONS, MISSING_ON_DISK } from './types';
 import type { MockState } from './mockState';
 import {
@@ -17,7 +17,7 @@ interface VersionRecord extends Version {
   text: string;
 }
 
-export type MockBackend = Backend & { files: Map<string, string>; meta: Meta };
+export type MockBackend = Backend & { files: Map<string, string>; meta: Meta; templates: Map<string, TemplateFiles> };
 
 const cloneMeta = (meta: Meta): Meta => JSON.parse(JSON.stringify(meta)) as Meta;
 
@@ -142,10 +142,21 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
   const versions = new Map<string, VersionRecord[]>();
   const meta: Meta = cloneMeta(DEFAULT_META);
   let root = '/mock';
+  const templates = new Map<string, TemplateFiles>();
 
   return {
     files: s.files,
     meta,
+    templates,
+    listTemplates: async () => [...templates.keys()].sort((a, b) => a.localeCompare(b)),
+    readTemplate: async (name) => {
+      const found = templates.get(name);
+      if (!found) throw new Error(`The template “${name}” is missing`);
+      return found;
+    },
+    importTemplate: async () => {
+      throw new Error('Adding templates needs the desktop app');
+    },
     ...fileOps(s),
     getRoot: async () => root,
     setRoot: async (path) => {
