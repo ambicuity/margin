@@ -24,8 +24,20 @@ cargo test --manifest-path src-tauri/Cargo.toml
 ## Build the app
 
 ```bash
-npm run tauri build    # → src-tauri/target/release/bundle/macos/Margin.app
+rustup target add x86_64-apple-darwin                  # once, for Intel support
+npm run tauri build -- --target universal-apple-darwin
+# → src-tauri/target/universal-apple-darwin/release/bundle/macos/Margin.app (+ .dmg)
+codesign --verify --deep --strict src-tauri/target/universal-apple-darwin/release/bundle/macos/Margin.app
 ```
+
+The bundle is ad-hoc signed (`signingIdentity: "-"`), runs on macOS 13+, and is
+not notarized. To share it with other Macs, sign with a Developer ID and notarize.
+
+If the bundler fails with `xattr: option -r not recognized`, a Homebrew `xattr`
+is shadowing Apple's; run the build with `PATH="/usr/bin:$PATH"`.
+
+Smoke tests run on WebKit (the engine behind the app's WKWebView) and Chromium:
+`npx playwright install webkit chromium` once.
 
 ## Layout
 
