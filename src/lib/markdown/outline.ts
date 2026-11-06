@@ -77,6 +77,11 @@ interface Paragraph {
   lines: string[];
 }
 
+/** Adds a line to the open paragraph, or starts one. */
+function extendParagraph(paragraph: Paragraph | null, line: string, offset: number): Paragraph {
+  return paragraph ? { offset: paragraph.offset, lines: [...paragraph.lines, line.trim()] } : { offset, lines: [line.trim()] };
+}
+
 function atxEntry(line: string, offset: number): OutlineEntry | null {
   const match = ATX_RE.exec(line);
   if (!match) return null;
@@ -123,7 +128,7 @@ export function outline(text: string): OutlineEntry[] {
       paragraph = null;
       continue;
     }
-    paragraph = paragraph ? { ...paragraph, lines: [...paragraph.lines, line.trim()] } : { offset, lines: [line.trim()] };
+    paragraph = extendParagraph(paragraph, line, offset);
   }
   return entries;
 }
