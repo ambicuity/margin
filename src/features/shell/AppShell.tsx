@@ -90,9 +90,11 @@ export function AppShell(props: AppShellProps) {
   const { sidebar, list, main, sidebarOpen, listOpen, sideW, listW } = props;
   const { isDragging, start } = usePanelDrag(props);
   const shellClass = isDragging ? 'shell shell--dragging' : 'shell';
+  // The macOS window buttons float over the top-left of whichever panel comes first.
+  const leftmost = sidebarOpen ? 'sidebar' : listOpen ? 'list' : 'main';
 
   return (
-    <div className={shellClass}>
+    <div className={shellClass} data-leftmost={leftmost}>
       {sidebarOpen && (
         <aside data-testid="sidebar" className="shell__sidebar" style={{ width: sideW }}>
           {sidebar}

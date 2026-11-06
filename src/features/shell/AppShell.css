@@ -72,3 +72,17 @@
   bottom: 0;
   width: 8px;
 }
+
+/* The window buttons (tauri.conf.json trafficLightPosition: x 24, y 36) sit inside
+   the sidebar's header. When the sidebar is hidden they move over the next panel,
+   which leaves room for them: --controls-inset is the left padding its header
+   needs to clear them, --controls-top lines its row up with them. */
+.shell[data-leftmost="list"] .shell__list {
+  --controls-inset: 92px;
+  --controls-top: 6px;
+}
+
+.shell[data-leftmost="main"] .shell__main {
+  margin-left: 8px;
+  --controls-inset: 100px;
+}

@@ -35,11 +35,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 12px;
-}
-
-.doc-header--lights {
-  padding-left: 78px;
+  padding: 0 12px 0 var(--controls-inset, 12px);
 }
 
 .doc-header__nav,

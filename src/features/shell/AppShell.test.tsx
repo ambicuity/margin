@@ -111,4 +111,16 @@ describe('AppShell', () => {
 
     expect(props.onResizeSide).not.toHaveBeenCalled();
   });
+
+  test('marks which panel sits under the window buttons', () => {
+    const leftmost = (open: Partial<AppShellProps>) => {
+      const { container, unmount } = renderShell(open);
+      const value = container.querySelector('.shell')?.getAttribute('data-leftmost');
+      unmount();
+      return value;
+    };
+    expect(leftmost({})).toBe('sidebar');
+    expect(leftmost({ sidebarOpen: false })).toBe('list');
+    expect(leftmost({ sidebarOpen: false, listOpen: false })).toBe('main');
+  });
 });

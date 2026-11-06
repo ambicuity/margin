@@ -60,13 +60,12 @@ function TitleButton() {
 }
 
 export function DocHeader() {
-  const lights = useView((s) => !s.sidebar && !s.list);
   const preview = useView((s) => s.preview);
   const toggle = useView((s) => s.toggle);
   const openPop = useView((s) => s.openPop);
-  const className = lights ? 'doc-header doc-header--lights' : 'doc-header';
+  // Room for the window buttons comes from AppShell (--controls-inset) when this pane is leftmost.
   return (
-    <header className={className} data-testid="doc-header" data-tauri-drag-region style={{ height: HEADER_HEIGHT }}>
+    <header className="doc-header" data-testid="doc-header" data-tauri-drag-region style={{ height: HEADER_HEIGHT }}>
       <HistoryButtons />
       <TitleButton />
       <div className="doc-header__actions">

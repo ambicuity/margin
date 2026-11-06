@@ -54,11 +54,9 @@ describe('DocHeader', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Welcome.md');
   });
 
-  it('leaves room for the traffic lights when sidebar and list are hidden', () => {
-    useView.setState({ sidebar: false, list: false });
+
+  it('lets the header drag the window', () => {
     render(<DocHeader />);
-    const header = screen.getByTestId('doc-header');
-    expect(header).toHaveClass('doc-header--lights');
-    expect(header).toHaveAttribute('data-tauri-drag-region');
+    expect(screen.getByTestId('doc-header')).toHaveAttribute('data-tauri-drag-region');
   });
 });
