@@ -19,6 +19,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `open` (a library path) and `search`. Links can't change existing documents.
 - **Copy as HTML** (⌥⌘C) and **Copy as Rich Text** (⌥⇧⌘C): the selection, or the
   whole document, as HTML source or as formatted text for Mail, Notes or Docs.
+- **Style Check and Show Syntax in German, French, Spanish and Italian**, as well
+  as English. The language is detected per document, or set in Settings ▸
+  Writing ▸ Language, and also guides spelling suggestions.
 - **Outline** (⌘3): headings by level, the current section highlighted, click
   to jump, drag or ⌥↑/⌥↓ to move a section with its subsections.
 - **Statistics** (⌘4): words, characters, sentences, paragraphs and reading
@@ -28,6 +31,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Style Check missed words with accents or in other scripts (*café*, *größeres*);
+  words are now found in any language.
 - CSV content blocks: quoted cells with commas or line breaks, and semicolon or
   tab separated files, are read correctly.
 - Dropped images went to the top of the document instead of where they were

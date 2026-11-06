@@ -4,6 +4,7 @@
  * contents are never tagged.
  */
 import nlp from 'compromise';
+import type { Language } from '../text/language';
 import { maskCode, snapToParagraphs } from './codeMask';
 
 export type PosClass = 'adj' | 'noun' | 'adv' | 'verb' | 'conj';
@@ -53,10 +54,53 @@ function termToTag(term: CompromiseTerm, base: number): PosTag | null {
   return { from, to, cls };
 }
 
-/** Run compromise on a slice of masked text and return tags offset by `base`. */
-function tagSlice(masked: string, base: number): PosTag[] {
+type Tagger = (text: string) => { json(options: { offset: boolean }): unknown };
+
+/**
+ * One tagger per language. English (compromise) ships in the app bundle; the
+ * German, French, Spanish and Italian ports load on first use, so only the language a writer
+ * uses is loaded. Less precise than English.
+ */
+const taggers: Partial<Record<Language, Tagger>> = { en: nlp as unknown as Tagger };
+const LOADERS: Record<Exclude<Language, 'en'>, () => Promise<{ default: unknown }>> = {
+  de: () => import('de-compromise'),
+  fr: () => import('fr-compromise'),
+  es: () => import('es-compromise'),
+  it: () => import('it-compromise'),
+};
+const loading = new Map<Language, Promise<void>>();
+const readyListeners = new Set<() => void>();
+
+/** Called whenever a language's tagger has loaded (the editor redraws its marks). */
+export function onTaggerReady(listener: () => void): () => void {
+  readyListeners.add(listener);
+  return () => readyListeners.delete(listener);
+}
+
+export function loadTagger(language: Language): Promise<void> {
+  if (taggers[language] || language === 'en') return Promise.resolve();
+  let pending = loading.get(language);
+  if (!pending) {
+    pending = LOADERS[language]()
+      .then((module) => {
+        taggers[language] = module.default as Tagger;
+        readyListeners.forEach((l) => l());
+      })
+      .catch((error: unknown) => console.error(`Could not load the ${language} tagger`, error));
+    loading.set(language, pending);
+  }
+  return pending;
+}
+
+/** Run a language's tagger on a slice of masked text and return tags offset by `base`. */
+function tagSlice(masked: string, base: number, language: Language): PosTag[] {
   if (masked.trim().length === 0) return [];
-  const sentences = nlp(masked).json({ offset: true }) as CompromiseSentence[];
+  const tagger = taggers[language];
+  if (!tagger) {
+    void loadTagger(language);
+    return [];
+  }
+  const sentences = tagger(masked).json({ offset: true }) as CompromiseSentence[];
   const tags: PosTag[] = [];
   for (const sentence of sentences) {
     for (const term of sentence.terms) {
@@ -68,6 +112,7 @@ function tagSlice(masked: string, base: number): PosTag[] {
 }
 
 interface CacheEntry {
+  language: Language;
   text: string;
   from: number;
   to: number;
@@ -76,18 +121,19 @@ interface CacheEntry {
 
 let lastResult: CacheEntry | null = null;
 
-function cached(text: string, from: number, to: number, compute: () => PosTag[]): PosTag[] {
-  if (lastResult && lastResult.from === from && lastResult.to === to && lastResult.text === text) {
+function cached(text: string, from: number, to: number, language: Language, compute: () => PosTag[]): PosTag[] {
+  if (lastResult && lastResult.from === from && lastResult.to === to && lastResult.text === text && lastResult.language === language) {
     return lastResult.result;
   }
   const result = compute();
-  lastResult = { text, from, to, result };
+  // Nothing is cached while a tagger is still loading.
+  if (taggers[language]) lastResult = { language, text, from, to, result };
   return result;
 }
 
 /** Tag every word in `text`. Offsets index into the original text. */
-export function posTags(text: string): PosTag[] {
-  return cached(text, 0, text.length, () => tagSlice(maskCode(text), 0));
+export function posTags(text: string, language: Language = 'en'): PosTag[] {
+  return cached(text, 0, text.length, language, () => tagSlice(maskCode(text), 0, language));
 }
 
 /**
@@ -95,10 +141,10 @@ export function posTags(text: string): PosTag[] {
  * paragraph boundaries so sentences stay intact; offsets index into `text`.
  * The last `(text, from, to)` result is cached.
  */
-export function posTagsInRange(text: string, from: number, to: number): PosTag[] {
-  return cached(text, from, to, () => {
+export function posTagsInRange(text: string, from: number, to: number, language: Language = 'en'): PosTag[] {
+  return cached(text, from, to, language, () => {
     const range = snapToParagraphs(text, from, to);
     const masked = maskCode(text).slice(range.from, range.to);
-    return tagSlice(masked, range.from);
+    return tagSlice(masked, range.from, language);
   });
 }

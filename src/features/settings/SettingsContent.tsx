@@ -108,6 +108,7 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
         <FontSizeRow />
       </Section>
       <Section id="writing" title="Writing">
+        <SegmentRows section="writing" />
         <ToggleRows section="writing" />
         <StyleWordsRow />
       </Section>

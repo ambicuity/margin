@@ -22,6 +22,7 @@ function baseProps(overrides: Partial<MarginEditorProps> = {}): MarginEditorProp
     fontSize: 16,
     lineChars: 66,
     files: [],
+    language: 'en',
     ...overrides,
   };
 }
@@ -117,5 +118,17 @@ describe('MarginEditor', () => {
     expect(view.state.doc.toString()).toBe('First line.\n/image.gif\nSecond line.');
     expect(view.state.selection.main.head).toBe(29);
     expect(authorSpans(view.state)).toEqual([{ from: 23, to: 29, author: 'ai' }]);
+  });
+
+  test('the document language drives Style Check and the spellchecker', () => {
+    const ref = createRef<MarginEditorHandle>();
+    const props = baseProps({ value: 'Das ist eigentlich gut.', style: { kinds: ['filler'], custom: [] }, language: 'de' });
+    const { rerender } = render(<MarginEditor ref={ref} {...props} />);
+    const view = ref.current!.view!;
+    expect(view.contentDOM.getAttribute('lang')).toBe('de');
+    expect(view.dom.querySelector('.cm-style-filler')?.textContent).toBe('eigentlich');
+    rerender(<MarginEditor ref={ref} {...props} language="en" />);
+    expect(view.contentDOM.getAttribute('lang')).toBe('en');
+    expect(view.dom.querySelector('.cm-style-filler')).toBeNull();
   });
 });

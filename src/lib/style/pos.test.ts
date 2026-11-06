@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { posTags, posTagsInRange, type PosTag } from './pos';
+import { loadTagger, onTaggerReady, posTags, posTagsInRange, type PosTag } from './pos';
 
 const find = (text: string, tags: PosTag[], word: string) =>
   tags.find((t) => text.slice(t.from, t.to) === word);
@@ -87,3 +87,30 @@ describe('posTagsInRange', () => {
     expect(b).toBe(a);
   });
 });
+
+describe('part-of-speech tagging per language', () => {
+  const classes = (text: string, lang: Parameters<typeof posTagsInRange>[3]) =>
+    Object.fromEntries(posTagsInRange(text, 0, text.length, lang).map((t) => [text.slice(t.from, t.to), t.cls]));
+
+  it('loads a language’s tagger on first use, then tags with it', async () => {
+    const text = 'Der alte Mann liest ein schönes Buch, aber er ist müde.';
+    const ready = new Promise<void>((resolve) => { const stop = onTaggerReady(() => { stop(); resolve(); }); });
+    expect(posTagsInRange(text, 0, text.length, 'de')).toEqual([]);
+    await ready;
+    const tags = classes(text, 'de');
+    expect(tags).toMatchObject({ alte: 'adj', Mann: 'noun', liest: 'verb', Buch: 'noun', aber: 'conj', müde: 'adj' });
+    expect(tags.er).toBeUndefined(); // a pronoun, not a noun
+  });
+
+  it('Spanish and Italian tag the common classes', async () => {
+    await loadTagger('es');
+    await loadTagger('it');
+    expect(classes('El viejo hombre camina lentamente.', 'es')).toMatchObject({ viejo: 'adj', hombre: 'noun', camina: 'verb', lentamente: 'adv' });
+    expect(classes('Il vecchio uomo cammina lentamente.', 'it')).toMatchObject({ vecchio: 'adj', uomo: 'noun', cammina: 'verb', lentamente: 'adv' });
+  });
+
+  it('English needs no loading', () => {
+    expect(classes('The quick fox runs.', 'en')).toMatchObject({ quick: 'adj', fox: 'noun', runs: 'verb' });
+  });
+});
+

@@ -5,7 +5,7 @@ import type { Settings } from '../../stores/settings';
 export type SettingsSection = 'appearance' | 'writing' | 'library';
 
 export interface SegGroup {
-  key: 'appearance' | 'editorFont' | 'lineChars' | 'template' | 'sort';
+  key: 'appearance' | 'editorFont' | 'lineChars' | 'template' | 'sort' | 'language';
   section: SettingsSection;
   label: string;
   options: { value: string; label: string }[];
@@ -21,6 +21,9 @@ export const SEG_GROUPS: SegGroup[] = [
     { value: '56', label: 'Narrow' }, { value: '66', label: 'Medium' }, { value: '80', label: 'Wide' }] },
   { key: 'template', section: 'appearance', label: 'Preview template', options: [
     { value: 'modern', label: 'Sans' }, { value: 'classic', label: 'Serif' }, { value: 'manuscript', label: 'Mono' }] },
+  { key: 'language', section: 'writing', label: 'Language', options: [
+    { value: 'auto', label: 'Auto' }, { value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' },
+    { value: 'fr', label: 'Français' }, { value: 'es', label: 'Español' }, { value: 'it', label: 'Italiano' }] },
   { key: 'sort', section: 'library', label: 'Sort library by', options: [
     { value: 'modified', label: 'Modified' }, { value: 'created', label: 'Created' }, { value: 'name', label: 'Name' }] },
 ];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, styleIssues, type Issue } from './styleCheck';
+import { DEFAULT_RULES, rulesFor, styleIssues, type Issue } from './styleCheck';
 
 const kinds = (issues: Issue[]) => issues.map((i) => i.kind);
 const words = (text: string, issues: Issue[]) => issues.map((i) => text.slice(i.from, i.to));
@@ -167,3 +167,46 @@ describe('styleIssues: performance (Review Focus 3)', () => {
     expect(styleIssues(text, { kinds: [] })).toEqual([]);
   });
 });
+
+describe('style check in any language', () => {
+  const words = (issues: { from: number; to: number }[], text: string) => issues.map((i) => text.slice(i.from, i.to));
+
+  it('matches words with accents and umlauts as whole words', () => {
+    const text = 'Un café très noir, évidemment. Ein größeres Haus.';
+    const custom = styleIssues(text, { custom: ['café', 'évidemment', 'größeres'], kinds: ['custom'] });
+    expect(words(custom, text)).toEqual(['café', 'évidemment', 'größeres']);
+  });
+
+  it('never matches inside a longer word', () => {
+    const text = 'cafés and größeresHaus';
+    expect(styleIssues(text, { custom: ['café', 'größeres'], kinds: ['custom'] })).toEqual([]);
+  });
+
+  it('repeated words are whole words in any script', () => {
+    const text = 'Die größte Stadt hat die größte Brücke.';
+    expect(words(styleIssues(text, { kinds: ['repeat'] }), text)).toContain('größte');
+  });
+});
+
+describe('style rules per language', () => {
+  const flagged = (text: string, lang: Parameters<typeof rulesFor>[0]) =>
+    styleIssues(text, { rules: rulesFor(lang) }).map((i) => `${i.kind}:${text.slice(i.from, i.to)}`);
+
+  it('German, French, Spanish and Italian each have their own lists', () => {
+    expect(flagged('Das ist eigentlich ein weißer Schimmel.', 'de')).toEqual(['filler:eigentlich', 'redundant:weißer Schimmel']);
+    expect(flagged('Il faut vraiment sortir dehors.', 'fr')).toEqual(['filler:vraiment', 'redundant:sortir dehors']);
+    expect(flagged('Es básicamente un regalo gratis.', 'es')).toEqual(['filler:básicamente', 'redundant:regalo gratis']);
+    expect(flagged('È davvero un lasso di tempo.', 'it')).toEqual(['filler:davvero', 'redundant:lasso di tempo']);
+  });
+
+  it('English lists do not fire on other languages, and vice versa', () => {
+    expect(flagged('Das ist eigentlich gut.', 'en')).toEqual([]);
+    expect(flagged('This is actually fine.', 'de')).toEqual([]);
+  });
+
+  it('straight and curly apostrophes both match', () => {
+    expect(flagged("Il faut le faire au jour d'aujourd'hui.", 'fr')).toEqual(["redundant:au jour d'aujourd'hui"]);
+    expect(flagged('Il faut le faire au jour d’aujourd’hui.', 'fr')).toEqual(['redundant:au jour d’aujourd’hui']);
+  });
+});
+

@@ -13,6 +13,7 @@ import type { AuthorSpan } from '../lib/authors/spans';
 import type { Author } from '../stores/settingsSchema';
 import { dropTarget } from './extensions/dropTarget';
 import { tableEditing } from './extensions/tableEditing';
+import type { Language } from '../lib/text/language';
 import { typewriter } from './extensions/typewriter';
 import { wikilinkClick } from './extensions/wikilinkClick';
 import { wikilinkComplete } from './extensions/wikilinkComplete';
@@ -35,6 +36,8 @@ export interface EditorViewProps {
   typewriter: boolean;
   smartQuotes: boolean;
   spell: boolean;
+  /** The document's language: Style Check lists, Show Syntax tagger, spellchecker. */
+  language: Language;
   font: string;
   fontSize: number;
   lineChars: number;
@@ -61,8 +64,9 @@ interface CachedDoc {
 /** Marks transactions that mirror an external `value` so they are not echoed through `onChange`. */
 const externalSync = Annotation.define<boolean>();
 
-function spellAttributes(spell: boolean): Extension {
+function spellAttributes(spell: boolean, language: Language): Extension {
   return EditorView.contentAttributes.of({
+    lang: language,
     'aria-label': 'Document text',
     spellcheck: spell ? 'true' : 'false',
     autocorrect: spell ? 'on' : 'off',
@@ -109,7 +113,7 @@ function buildExtensions(refs: Refs): Extension[] {
   const p = () => refs.props.current as EditorViewProps;
   return [
     refs.theme.of(marginTheme({ font: p().font, fontSize: p().fontSize, lineChars: p().lineChars })),
-    refs.spell.of(spellAttributes(p().spell)),
+    refs.spell.of(spellAttributes(p().spell, p().language)),
     // Before markdownSetup's keys: inside a table, Tab and Return edit the table.
     tableEditing(),
     markdownSetup({ smartQuotes: () => p().smartQuotes }),
@@ -117,8 +121,8 @@ function buildExtensions(refs: Refs): Extension[] {
     markdownHighlight(),
     focusMode(() => p().focus),
     typewriter(() => p().typewriter),
-    posHighlight(() => p().syntax),
-    styleCheckDeco(() => p().style),
+    posHighlight(() => p().syntax, () => p().language),
+    styleCheckDeco(() => p().style, () => p().language),
     authorship(() => p().hiddenAuthors),
     wikilinkComplete(
       () => p().files,
@@ -152,7 +156,7 @@ function reconfigureSettings(view: EditorView, refs: Refs): void {
   view.dispatch({
     effects: [
       refs.theme.reconfigure(marginTheme({ font: p.font, fontSize: p.fontSize, lineChars: p.lineChars })),
-      refs.spell.reconfigure(spellAttributes(p.spell)),
+      refs.spell.reconfigure(spellAttributes(p.spell, p.language)),
       settingsChanged.of(null),
     ],
   });
@@ -268,7 +272,7 @@ export function useEditorView(parent: RefObject<HTMLDivElement | null>, props: E
 
   useEffect(() => {
     if (viewRef.current) reconfigureSettings(viewRef.current, refs);
-  }, [props.font, props.fontSize, props.lineChars, props.spell, props.focus, props.syntax, props.style, props.hiddenAuthors,
+  }, [props.font, props.fontSize, props.lineChars, props.spell, props.language, props.focus, props.syntax, props.style, props.hiddenAuthors,
     props.typewriter, props.smartQuotes, props.files, refs]);
 
   return handle;

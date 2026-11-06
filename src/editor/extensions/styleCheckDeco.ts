@@ -1,7 +1,8 @@
 /** Style check decorations: fillers, repeats, clichés, weak verbs, redundancies. */
 import type { Extension, Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view';
-import { styleIssues, type IssueKind } from '../../lib/style/styleCheck';
+import { rulesFor, styleIssues, type IssueKind } from '../../lib/style/styleCheck';
+import type { Language } from '../../lib/text/language';
 import { hasEffect, settingsChanged } from './refresh';
 
 const MARKS: Record<IssueKind, Decoration> = {
@@ -19,12 +20,12 @@ export interface StyleSetting {
   custom: readonly string[];
 }
 
-function buildStyle(view: EditorView, setting: StyleSetting): DecorationSet {
+function buildStyle(view: EditorView, setting: StyleSetting, language: Language): DecorationSet {
   if (setting.kinds.length === 0) return Decoration.none;
   const text = view.state.doc.toString();
   const ranges: Range<Decoration>[] = [];
   for (const { from, to } of view.visibleRanges) {
-    for (const issue of styleIssues(text, { from, to, kinds: setting.kinds, custom: setting.custom })) {
+    for (const issue of styleIssues(text, { from, to, kinds: setting.kinds, custom: setting.custom, rules: rulesFor(language) })) {
       if (issue.from < issue.to) ranges.push(MARKS[issue.kind].range(issue.from, issue.to));
     }
   }
@@ -33,18 +34,18 @@ function buildStyle(view: EditorView, setting: StyleSetting): DecorationSet {
 }
 
 /** Underlines and strikes style issues in the visible ranges; overlapping marks are allowed. */
-export function styleCheckDeco(get: () => StyleSetting): Extension {
+export function styleCheckDeco(get: () => StyleSetting, getLanguage: () => Language = () => 'en'): Extension {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
 
       constructor(view: EditorView) {
-        this.decorations = buildStyle(view, get());
+        this.decorations = buildStyle(view, get(), getLanguage());
       }
 
       update(update: ViewUpdate): void {
         if (update.docChanged || update.viewportChanged || hasEffect(update, settingsChanged)) {
-          this.decorations = buildStyle(update.view, get());
+          this.decorations = buildStyle(update.view, get(), getLanguage());
         }
       }
     },

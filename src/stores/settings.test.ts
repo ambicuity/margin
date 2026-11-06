@@ -122,4 +122,10 @@ describe('isDarkAppearance', () => {
       expect(sanitizeSettings({ template: bad } as never)).toEqual({});
     }
   });
+
+  it('Language defaults to Automatic and accepts the supported languages only', () => {
+    expect(DEFAULT_SETTINGS.language).toBe('auto');
+    expect(sanitizeSettings({ language: 'de' } as never)).toEqual({ language: 'de' });
+    expect(sanitizeSettings({ language: 'ru' } as never)).toEqual({});
+  });
 });

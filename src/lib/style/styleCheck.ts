@@ -6,6 +6,11 @@
  * one linear pass per list. Repeats are a single pass over word tokens.
  */
 import rulesJson from './rules.json';
+import rulesDe from './rules.de.json';
+import rulesEs from './rules.es.json';
+import rulesFr from './rules.fr.json';
+import rulesIt from './rules.it.json';
+import type { Language } from '../text/language';
 import { maskCode, snapToParagraphs } from './codeMask';
 
 export type IssueKind = 'filler' | 'repeat' | 'cliche' | 'weak' | 'redundant' | 'custom';
@@ -37,9 +42,22 @@ export interface StyleOptions {
 
 export const DEFAULT_RULES: Rules = rulesJson as Rules;
 
+const RULES_BY_LANGUAGE: Record<Language, Rules> = { en: DEFAULT_RULES, de: rulesDe, fr: rulesFr, es: rulesEs, it: rulesIt };
+
+/** The Style Check lists for a document's language. */
+export const rulesFor = (language: Language): Rules => RULES_BY_LANGUAGE[language];
+
 /** Minimum word length for the paragraph-level repeat rule (immediate doubles ignore it). */
 const MIN_REPEAT_LENGTH = 4;
-const WORD_RE = /[A-Za-z][A-Za-z’'-]*/g;
+/** A word in any script (letters, combining marks, apostrophes, hyphens). */
+const WORD_RE = /\p{L}[\p{L}\p{M}’'-]*/gu;
+/**
+ * Word edges for any script (JavaScript's \b only knows ASCII letters). The
+ * edge before a phrase is captured, not looked behind: lookbehind needs
+ * Safari 16.4, and Margin supports macOS 13 with Safari 16.0.
+ */
+const BEFORE_WORD = '(^|[^\\p{L}\\p{M}\\p{N}_])';
+const AFTER_WORD = '(?![\\p{L}\\p{M}\\p{N}_])';
 const PARAGRAPH_BREAK_RE = /\n[ \t\r]*\n/;
 const WHITESPACE_ONLY_RE = /^\s*$/;
 
@@ -62,8 +80,9 @@ function compilePhrases(list: string[]): RegExp | null {
   if (cleaned.length === 0) return null;
   const alternatives = [...cleaned]
     .sort((a, b) => b.length - a.length)
-    .map((p) => p.split(/\s+/).map(escapeRegex).join('\\s+'));
-  return new RegExp(`\\b(?:${alternatives.join('|')})\\b`, 'gi');
+    // Writers type ' or ’ (Smart Quotes): either matches.
+    .map((p) => p.split(/\s+/).map((w) => escapeRegex(w).replace(/['’]/g, "['’]")).join('\\s+'));
+  return new RegExp(`${BEFORE_WORD}(${alternatives.join('|')})${AFTER_WORD}`, 'giu');
 }
 
 function compileRules(rules: Rules): CompiledRules {
@@ -114,8 +133,9 @@ function scanPhrases(masked: string, from: number, to: number, list: PhraseList,
   list.regex.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = list.regex.exec(slice))) {
-    const start = from + m.index;
-    out.push({ from: start, to: start + m[0].length, kind: list.kind, word: m[0] });
+    // Group 1 is the character before the phrase (see BEFORE_WORD); group 2 the phrase.
+    const start = from + m.index + m[1]!.length;
+    out.push({ from: start, to: start + m[2]!.length, kind: list.kind, word: m[2]! });
   }
 }
 

@@ -2,10 +2,13 @@
 // (including migration from older saved formats).
 
 import type { PosClass } from '../lib/style/pos';
+import type { Language } from '../lib/text/language';
 
 export type Appearance = 'light' | 'dark' | 'system';
 export type EditorFont = 'IBM Plex Mono' | 'JetBrains Mono' | 'Courier Prime';
 export type LineChars = 56 | 66 | 80;
+export type LanguageSetting = 'auto' | Language;
+
 /** A built-in template, or `custom:<name>` for one kept in the library (lib/export/customTemplate.ts). */
 export type Template = 'modern' | 'classic' | 'manuscript' | `custom:${string}`;
 export type SortKey = 'modified' | 'created' | 'name';
@@ -24,6 +27,8 @@ export interface Settings {
   fontSize: number;
   lineChars: LineChars;
   template: Template;
+  /** Style Check, Show Syntax and spelling: detected per document, or fixed. */
+  language: LanguageSetting;
   sort: SortKey;
   smartQuotes: boolean;
   spell: boolean;
@@ -53,6 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: FONT_SIZE_DEFAULT,
   lineChars: 66,
   template: 'modern',
+  language: 'auto',
   sort: 'modified',
   smartQuotes: true,
   spell: false,
@@ -80,6 +86,7 @@ const RULES: { [K in keyof Settings]: Rule } = {
   fontSize: 'number',
   lineChars: [56, 66, 80],
   template: 'template',
+  language: ['auto', 'en', 'de', 'fr', 'es', 'it'],
   sort: ['modified', 'created', 'name'],
   smartQuotes: 'boolean',
   spell: 'boolean',

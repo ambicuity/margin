@@ -1,6 +1,7 @@
 // The CodeMirror editor wired to the stores, plus the missing-file notice.
 
 import { useCallback, useEffect, useMemo, useRef, type MouseEvent as ReactMouseEvent } from 'react';
+import { useDocumentLanguage } from './useDocumentLanguage';
 import { MarginEditor, type MarginEditorHandle } from '../../editor';
 import { resolveWikilink } from '../../lib/text/wikilinks';
 import { useEditor } from '../../stores/editor';
@@ -55,6 +56,7 @@ function focusFromBlankArea(e: ReactMouseEvent<HTMLDivElement>): void {
 const onAuthorsChange = (docId: string, spans: AuthorSpan[]): void => useAuthors.getState().changed(docId, spans);
 
 export function EditorPane() {
+  const language = useDocumentLanguage();
   const activeId = useEditor((s) => s.activeId);
   const value = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
   const settings = useSettings();
@@ -93,6 +95,7 @@ export function EditorPane() {
           typewriter={settings.typewriter}
           smartQuotes={settings.smartQuotes}
           spell={settings.spell}
+          language={language}
           font={settings.editorFont}
           fontSize={settings.fontSize}
           lineChars={settings.lineChars}

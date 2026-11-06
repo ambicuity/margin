@@ -1,7 +1,8 @@
 /** Part-of-speech colouring over the visible ranges, debounced on edits. */
 import { StateEffect, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view';
-import { posTagsInRange, type PosClass } from '../../lib/style/pos';
+import { onTaggerReady, posTagsInRange, type PosClass } from '../../lib/style/pos';
+import type { Language } from '../../lib/text/language';
 import { hasEffect, settingsChanged } from './refresh';
 
 /** The parts of speech to colour; empty means off. */
@@ -19,12 +20,12 @@ const MARKS: Record<PosClass, Decoration> = {
   conj: Decoration.mark({ class: 'cm-pos-conj' }),
 };
 
-function buildPos(view: EditorView, setting: SyntaxSetting): DecorationSet {
+function buildPos(view: EditorView, setting: SyntaxSetting, language: Language): DecorationSet {
   if (setting.length === 0) return Decoration.none;
   const text = view.state.doc.toString();
   const ranges: Range<Decoration>[] = [];
   for (const { from, to } of view.visibleRanges) {
-    for (const tag of posTagsInRange(text, from, to)) {
+    for (const tag of posTagsInRange(text, from, to, language)) {
       if (tag.from >= tag.to) continue;
       if (!setting.includes(tag.cls)) continue;
       ranges.push(MARKS[tag.cls].range(tag.from, tag.to));
@@ -35,14 +36,18 @@ function buildPos(view: EditorView, setting: SyntaxSetting): DecorationSet {
 }
 
 /** Colours words by part of speech with `cm-pos-<cls>` marks; idle when no class is chosen. */
-export function posHighlight(get: () => SyntaxSetting): Extension {
+export function posHighlight(get: () => SyntaxSetting, getLanguage: () => Language = () => 'en'): Extension {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
       private timer: ReturnType<typeof setTimeout> | null = null;
 
+      private readonly stopListening: () => void;
+
       constructor(view: EditorView) {
-        this.decorations = buildPos(view, get());
+        this.decorations = buildPos(view, get(), getLanguage());
+        // Another language's tagger loads on first use: redraw when it arrives.
+        this.stopListening = onTaggerReady(() => view.dispatch({ effects: posRecomputed.of(null) }));
       }
 
       update(update: ViewUpdate): void {
@@ -58,11 +63,12 @@ export function posHighlight(get: () => SyntaxSetting): Extension {
         }
         const shouldRebuild =
           update.viewportChanged || hasEffect(update, settingsChanged) || hasEffect(update, posRecomputed);
-        if (shouldRebuild) this.decorations = buildPos(update.view, setting);
+        if (shouldRebuild) this.decorations = buildPos(update.view, setting, getLanguage());
       }
 
       destroy(): void {
         this.clearTimer();
+        this.stopListening();
       }
 
       private schedule(view: EditorView): void {
