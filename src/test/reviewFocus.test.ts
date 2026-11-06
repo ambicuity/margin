@@ -60,7 +60,15 @@ describe('a 100,000-character line with no newline', () => {
 
   it('preview and editor stay responsive on a line of unclosed [[ brackets', () => {
     const brackets = '[['.repeat(50_000);
-    expect(timed(() => renderMarkdown(brackets, opts))).toBeLessThan(1000);
+    // What this guards against is super-linear parsing, so check how time grows
+    // (doubling the input roughly doubles it; quadratic would quadruple it),
+    // best of three to damp machine load. Wall time alone flaked under a busy
+    // test runner (~270 ms alone, over 1 s in parallel).
+    const best = (text: string): number => Math.min(...[0, 1, 2].map(() => timed(() => renderMarkdown(text, opts))));
+    const half = best('[['.repeat(25_000));
+    const full = best(brackets);
+    expect(full / half).toBeLessThan(3);
+    expect(full).toBeLessThan(5000);
     expect(timed(() => makeView({ doc: brackets, extensions: [markdown({ base: markdownLanguage }), markdownHighlight()] })))
       .toBeLessThan(1000);
   });

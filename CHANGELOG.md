@@ -1,0 +1,63 @@
+# Changelog
+
+Notable changes to Margin. Versions follow [Semantic Versioning](https://semver.org);
+the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [0.2.0] — 2026-11-06
+
+A design pass against Apple's Human Interface Guidelines, deeper macOS
+integration, and live library watching. Design documents are in
+[`docs/design/`](docs/design/README.md).
+
+### Added
+
+- **Settings in its own window** (⌘,): non-modal, changes apply at once, closes
+  with ⌘W. Changes stay in step with the main window both ways.
+- **Live library watching**: files created, edited or deleted by other apps
+  (Finder, iCloud, git, other editors) show up within a moment while Margin is
+  in front.
+- **Split preview follows the editor** as you scroll or type.
+- **Follows your Mac**: Appearance defaults to System; the accent colour follows
+  System Settings unless it is set to Multicolor (contrast kept for every
+  colour); Reduce Transparency, Increase Contrast and Reduce Motion are honoured.
+- **Focus menu** options are indented under their switches.
+- **Panel dividers** settle on their default width with a trackpad tap.
+- **Command palette** icons for each menu; Back/Forward buttons name the
+  document they go to.
+- Designed empty states for Trash, empty folders, tags, searches and Version
+  History; "Start writing…" in an empty document.
+
+### Changed
+
+- One design system: shared colour, type, spacing, radius, elevation and motion
+  values throughout, with a test that keeps hard-coded values out.
+- A quieter look: no decorative gradient, one icon colour, the accent used only
+  to mark what is current, tinted selections instead of solid orange.
+- Gentle motion for popovers, sheets and the palette.
+- The ⇧⌘P Commands hint fades while you type.
+- Segmented controls work with the arrow keys and are a single Tab stop.
+- The sort control is hidden in Trash and Recents, where it did nothing.
+
+### Fixed
+
+- Undo now restores who wrote the text (AI, Reference) and undoes re-marking.
+- A damaged or missing trash index is rebuilt, so trashed items can always be
+  put back.
+- Text typed while Margin was reloading a document changed elsewhere could be
+  replaced; it is now kept and saved beside the other version.
+- Shortcuts pressed while Settings was in front acted on the hidden main window
+  (⌘W could close a tab out of sight).
+- Contrast fixes for secondary text, switches and grouped settings in both
+  appearances; WebKit's blue focus ring replaced with Margin's.
+
+## [0.1.0] — 2026-11-05
+
+First native macOS version, ported from the Margin design prototype: plain
+Markdown files in a folder you choose, a CodeMirror editor with Focus, Typewriter,
+syntax highlighting, style check and authorship, live preview with three
+templates, HTML/Markdown/Word/PDF export, version history, trash, tabs, hashtags,
+wikilinks and content blocks, a native menu bar and command palette, crash-safe
+saves, and typing that stays responsive at 100,000 words. Works fully offline.
+
+[0.2.0]: #020--2026-11-06
+[0.1.0]: #010--2026-11-05
