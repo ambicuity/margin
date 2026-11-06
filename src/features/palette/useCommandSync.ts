@@ -5,21 +5,19 @@ import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
-import { findCommand } from './commands';
+import { buildCommands, findCommand } from './commands';
 
-/** Ids rendered as native CheckMenuItems (src-tauri/src/menu.rs CHECK_IDS). */
-export const CHECK_IDS = [
-  'toggleSidebar', 'toggleLibrary', 'togglePreview', 'splitPreview', 'toggleSyntax', 'toggleStyleCheck',
-  'toggleTypewriter', 'toggleDark', 'toggleSpelling', 'toggleSmartQuotes', 'focusOff', 'focusSentence',
-  'focusParagraph', 'toggleFavorite',
-] as const;
+/** Every command that reports a checked state is a native CheckMenuItem (menu.rs CHECK_IDS). */
+export function checkIds(): string[] {
+  return buildCommands().filter((c) => c.checked).map((c) => c.id);
+}
 
 const warn = (error: unknown) => console.warn('Could not sync the native menu', error);
 
 function makeSync(): () => void {
   const sent = new Map<string, boolean | string>();
   return () => {
-    for (const id of CHECK_IDS) {
+    for (const id of checkIds()) {
       const checked = !!findCommand(id)?.checked?.();
       if (sent.get(id) === checked) continue;
       sent.set(id, checked);
