@@ -40,6 +40,18 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
   ['preview on', async (page) => { await page.keyboard.press('Meta+r'); await expect(page.locator('[data-pv-article]').first()).toBeVisible(); }],
   ['outline', async (page) => { await page.keyboard.press('Meta+3'); await expect(page.getByRole('navigation', { name: 'Outline' })).toBeVisible(); }],
   ['statistics', async (page) => { await page.keyboard.press('Meta+4'); await expect(page.getByRole('group', { name: 'Document' })).toBeVisible(); }],
+  ['save smart folder', async (page) => {
+    await page.getByRole('textbox', { name: 'Filter' }).fill('#draft');
+    await page.getByRole('button', { name: 'Save as Smart Folder' }).click();
+    await expect(page.getByRole('dialog', { name: 'Save as Smart Folder' })).toBeVisible();
+  }],
+  ['style pattern error', async (page) => {
+    await page.keyboard.press('Meta+,');
+    const words = page.getByRole('textbox', { name: /Style check words/ });
+    await words.fill('/(broken/');
+    await words.blur();
+    await expect(page.getByRole('status').filter({ hasText: '/(broken/' })).toBeVisible();
+  }],
 ];
 
 for (const theme of ['light', 'dark']) {

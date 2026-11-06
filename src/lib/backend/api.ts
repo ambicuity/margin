@@ -35,6 +35,8 @@ export interface RustMeta {
   cwd: string | null;
   side_w: number;
   list_w: number;
+  /** Absent in meta.json written before Smart Folders could be saved. */
+  smart_folders?: { name: string; query: string }[];
 }
 
 // Word, RTF and OpenDocument are converted to Markdown (features/palette/importDocument.ts).
@@ -67,6 +69,7 @@ export const fromRustMeta = (m: RustMeta): Meta => ({
   cwd: m.cwd,
   sideW: m.side_w,
   listW: m.list_w,
+  smartFolders: m.smart_folders ?? [],
 });
 
 export const toRustMeta = (m: Meta): RustMeta => ({
@@ -78,6 +81,7 @@ export const toRustMeta = (m: Meta): RustMeta => ({
   cwd: m.cwd,
   side_w: m.sideW,
   list_w: m.listW,
+  smart_folders: m.smartFolders,
 });
 
 const toList = (picked: string | string[] | null): string[] => {

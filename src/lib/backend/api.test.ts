@@ -69,14 +69,20 @@ describe('createTauriBackend', () => {
   });
 
   it('converts meta both ways', async () => {
+    const smart = [{ name: 'Open', query: '[ ]' }];
     const rust = {
       favorites: ['a'], tags: { a: ['t'] }, goals: { a: 500 }, tabs: ['a'], active: 'a', cwd: null, side_w: 200, list_w: 240,
+      smart_folders: smart,
     };
     const meta = fromRustMeta(rust);
     expect(meta).toEqual({
       favorites: ['a'], tags: { a: ['t'] }, goals: { a: 500 }, tabs: ['a'], active: 'a', cwd: null, sideW: 200, listW: 240,
+      smartFolders: smart,
     });
     expect(toRustMeta(meta)).toEqual(rust);
+    // meta.json written before Smart Folders could be saved has no such field.
+    const { smart_folders: _unused, ...older } = rust;
+    expect(fromRustMeta(older).smartFolders).toEqual([]);
 
     invoke.mockResolvedValueOnce(rust);
     const b = createTauriBackend();

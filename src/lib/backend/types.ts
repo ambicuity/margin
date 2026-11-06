@@ -26,6 +26,12 @@ export interface Version {
   words: number;
 }
 
+/** A saved search under Smart Folders. */
+export interface SmartFolder {
+  name: string;
+  query: string;
+}
+
 export interface Meta {
   favorites: string[];
   tags: Record<string, string[]>;
@@ -35,6 +41,7 @@ export interface Meta {
   cwd: string | null;
   sideW: number;
   listW: number;
+  smartFolders: SmartFolder[];
 }
 
 export interface Stamped {
@@ -120,6 +127,7 @@ export const DEFAULT_META: Meta = {
   cwd: null,
   sideW: 220,
   listW: 300,
+  smartFolders: [],
 };
 
 export const MAX_VERSIONS = 40;

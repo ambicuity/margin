@@ -1,11 +1,12 @@
 // Pure helpers for the library store: session restore, naming, and the
 // bookkeeping that follows a rename, move or trash.
 
-import type { Node } from '../lib/backend';
+import type { Node, SmartFolder } from '../lib/backend';
 import { splitExt } from '../lib/text/names';
 import type { LibraryState } from './library';
 import { isSmartCwd } from './librarySelectors';
 import { isWithin, omitWithin, parentOf, remapKeys, remapPath } from './paths';
+import { SMART_PREFIX, smartCwd } from './smartFolders';
 
 const DEFAULT_EXT = '.md';
 const HAS_EXT_RE = /\.[A-Za-z0-9]+$/;
@@ -15,9 +16,10 @@ export const errorMessage = (error: unknown): string => (error instanceof Error 
 export const mostRecentFile = (nodes: Node[]): Node | undefined =>
   nodes.filter((n) => n.kind === 'file').sort((a, b) => b.modifiedMs - a.modifiedMs)[0];
 
-export function restoredCwd(saved: string | null, nodes: Node[]): string {
+export function restoredCwd(saved: string | null, nodes: Node[], smartFolders: readonly SmartFolder[] = []): string {
   if (!saved) return '';
   if (saved === 'recents' || saved === 'trash') return saved;
+  if (saved.startsWith(SMART_PREFIX)) return smartFolders.some((f) => smartCwd(f.name) === saved) ? saved : '';
   return nodes.some((n) => n.id === saved && n.kind === 'folder') ? saved : '';
 }
 

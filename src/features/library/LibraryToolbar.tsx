@@ -1,5 +1,6 @@
 // Library pane header: back, title, new (+ dropdown), sort pill, Empty Trash.
 
+import { SMART_PREFIX } from '../../stores/smartFolders';
 import { useRef } from 'react';
 import { isSmartCwd, pathOf, useLibrary } from '../../stores/library';
 import { parentOf } from '../../stores/paths';
@@ -24,6 +25,7 @@ export function listTitle(root: string, cwd: string): string {
   if (cwd === 'trash') return 'Trash';
   if (cwd === 'recents') return 'Recents';
   if (cwd.startsWith('tag:')) return `#${cwd.slice('tag:'.length)}`;
+  if (cwd.startsWith(SMART_PREFIX)) return cwd.slice(SMART_PREFIX.length);
   if (cwd === '') return pathOf({ root }, '');
   return cwd.slice(cwd.lastIndexOf('/') + 1);
 }

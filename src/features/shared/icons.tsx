@@ -46,6 +46,15 @@ export const FolderIcon = (props: IconProps) => (
   </svg>
 );
 
+/** A folder outline with a magnifier: a saved search. */
+export const SmartFolderIcon = (props: IconProps) => (
+  <svg width="16" height="13" viewBox="0 0 16 13" {...base(props)}>
+    <path d="M0.8 2.3A1.5 1.5 0 0 1 2.3 0.8h3.5c.4 0 .7.1 1 .4l1 1.1h5.9a1.5 1.5 0 0 1 1.5 1.5v7.4a1.5 1.5 0 0 1-1.5 1.5H2.3a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+    <circle cx="7.4" cy="6.9" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    <path d="M8.9 8.4l1.9 1.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
+);
+
 export const FileIcon = (props: IconProps) => (
   <svg width="11" height="13.8" viewBox="0 0 12 15" {...base(props)}>
     <path d="M2.4 0.75h5.1l3.7 3.7v8.3a1.5 1.5 0 0 1-1.5 1.5H2.4a1.5 1.5 0 0 1-1.5-1.5V2.25a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />

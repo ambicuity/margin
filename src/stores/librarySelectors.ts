@@ -1,16 +1,19 @@
 // Pure selectors over the library state: what the list shows for a cwd, tag
 // counts for the sidebar, breadcrumb paths and backlinks. No store access.
 
-import type { Node, TrashEntry } from '../lib/backend';
+import type { Node, SmartFolder, TrashEntry } from '../lib/backend';
+import { compileQuery } from '../lib/search/query';
 import { extractHashtags } from '../lib/text/tags';
 import { backlinksFor } from '../lib/text/wikilinks';
 import type { SortKey } from './settings';
+import { SMART_PREFIX } from './smartFolders';
 
 export interface LibrarySnapshot {
   root: string;
   nodes: Node[];
   trash: TrashEntry[];
   tagsMeta: Record<string, string[]>;
+  smartFolders?: readonly SmartFolder[];
 }
 
 export type Texts = Record<string, string>;
@@ -27,7 +30,7 @@ const SORTERS: Record<SortKey, Sorter> = {
 };
 
 export const isSmartCwd = (cwd: string): boolean =>
-  cwd === 'recents' || cwd === 'trash' || cwd.startsWith('tag:');
+  cwd === 'recents' || cwd === 'trash' || cwd.startsWith('tag:') || cwd.startsWith(SMART_PREFIX);
 
 export const filesOf = (state: Pick<LibrarySnapshot, 'nodes'>): Node[] =>
   state.nodes.filter((n) => n.kind === 'file');
@@ -50,10 +53,11 @@ const trashAsNodes = (trash: TrashEntry[]): Node[] =>
       id: t.tid, kind: t.kind, name: t.name, parent: t.parent, modifiedMs: t.deletedMs, createdMs: t.deletedMs, size: 0,
     }));
 
-function matcher(filter: string, texts: Texts): (node: Node) => boolean {
-  const needle = filter.trim().toLowerCase();
-  if (!needle) return () => true;
-  return (node) => `${node.name} ${texts[node.id] ?? ''}`.toLowerCase().includes(needle);
+/** The filter in Margin's search language (lib/search/query.ts). */
+function matcher(state: Pick<LibrarySnapshot, 'tagsMeta'>, filter: string, texts: Texts): (node: Node) => boolean {
+  const query = compileQuery(filter);
+  if (query.isEmpty) return () => true;
+  return (node) => query.matches({ name: node.name, text: texts[node.id] ?? '', tags: tagsOf(state, node.id, texts) });
 }
 
 function unfilteredFilesIn(state: LibrarySnapshot, cwd: string, sort: SortKey, texts: Texts): Node[] {
@@ -64,12 +68,16 @@ function unfilteredFilesIn(state: LibrarySnapshot, cwd: string, sort: SortKey, t
     const tag = cwd.slice('tag:'.length).toLowerCase();
     return files.filter((f) => tagsOf(state, f.id, texts).includes(tag)).sort(SORTERS[sort]);
   }
+  if (cwd.startsWith(SMART_PREFIX)) {
+    const saved = state.smartFolders?.find((f) => f.name === cwd.slice(SMART_PREFIX.length));
+    return saved ? files.filter(matcher(state, saved.query, texts)).sort(SORTERS[sort]) : [];
+  }
   return files.filter((f) => f.parent === cwd).sort(SORTERS[sort]);
 }
 
 /** Files the list shows for `cwd` (a folder id, 'recents', 'trash' or 'tag:<name>'), filtered and sorted. */
 export function filesIn(state: LibrarySnapshot, cwd: string, sort: SortKey, filter: string, texts: Texts): Node[] {
-  return unfilteredFilesIn(state, cwd, sort, texts).filter(matcher(filter, texts));
+  return unfilteredFilesIn(state, cwd, sort, texts).filter(matcher(state, filter, texts));
 }
 
 /** Direct child folders of `cwd`, by name; smart folders have none. */

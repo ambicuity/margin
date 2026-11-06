@@ -228,3 +228,54 @@
 .bulk-bar__clear:hover {
   background: var(--fill-pressed);
 }
+
+.lib-filter__save {
+  flex: none;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--fs-caption);
+  cursor: default;
+}
+
+.lib-filter__save:hover {
+  background: var(--sel);
+}
+
+.save-search-panel {
+  width: 280px;
+  max-width: calc(100vw - 24px);
+}
+
+.save-search {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}
+
+.save-search__name {
+  border: 1.5px solid var(--accent);
+}
+
+.save-search__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.save-search__button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--field);
+  color: var(--ink);
+}
+
+.save-search__button--default {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}

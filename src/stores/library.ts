@@ -48,6 +48,8 @@ export const useLibrary = create<LibraryStore>()((set, get) => {
     toggleFav: (id) => meta.toggleFav(ctx, id),
     setGoal: (id, words) => meta.setGoal(ctx, id, words),
     setTags: (id, tags) => meta.setTags(ctx, id, tags),
+    saveSmartFolder: (name, query) => meta.saveSmartFolder(ctx, name, query),
+    removeSmartFolder: (name) => meta.deleteSmartFolder(ctx, name),
     saveMeta: () => meta.saveMeta(ctx),
   };
 });

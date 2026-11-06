@@ -1,6 +1,7 @@
 // Loading the library, restoring the last session, and creating entries.
 
 import { getBackend } from '../lib/backend';
+import { cleanSmartFolders } from './smartFolders';
 import type { Meta, Node } from '../lib/backend';
 import { clampPanelWidth } from '../features/shell/AppShell';
 import { useEditor } from './editor';
@@ -23,9 +24,11 @@ export async function load({ set }: LibraryCtx): Promise<void> {
   const meta = await backend.readMeta();
   const trash = await backend.listTrash();
   const exists = (id: string): boolean => nodes.some((n) => n.id === id);
+  const smartFolders = cleanSmartFolders(meta.smartFolders);
   set({
     root, nodes, trash, loaded: true,
-    cwd: restoredCwd(meta.cwd, nodes),
+    cwd: restoredCwd(meta.cwd, nodes, smartFolders),
+    smartFolders,
     favorites: meta.favorites.filter(exists),
     tagsMeta: meta.tags,
     goals: meta.goals,

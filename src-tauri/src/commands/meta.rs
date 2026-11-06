@@ -13,6 +13,13 @@ const META_FILE: &str = "meta.json";
 const DEFAULT_SIDE_W: u32 = 220;
 const DEFAULT_LIST_W: u32 = 300;
 
+/// A saved search shown under Smart Folders (the query uses the library's search language).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmartFolder {
+    pub name: String,
+    pub query: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Meta {
@@ -24,6 +31,7 @@ pub struct Meta {
     pub cwd: Option<String>,
     pub side_w: u32,
     pub list_w: u32,
+    pub smart_folders: Vec<SmartFolder>,
 }
 
 impl Default for Meta {
@@ -37,6 +45,7 @@ impl Default for Meta {
             cwd: None,
             side_w: DEFAULT_SIDE_W,
             list_w: DEFAULT_LIST_W,
+            smart_folders: Vec::new(),
         }
     }
 }
@@ -84,6 +93,7 @@ mod tests {
         meta.goals.insert("a.md".into(), 500);
         meta.tabs = vec!["a.md".into()];
         meta.active = Some("a.md".into());
+        meta.smart_folders.push(SmartFolder { name: "Open tasks".into(), query: "[ ] -#done".into() });
 
         write_meta(root, &meta).unwrap();
         let back = read_meta(root).unwrap();
@@ -98,6 +108,18 @@ mod tests {
         assert_eq!(meta.side_w, 220);
         assert_eq!(meta.list_w, 300);
         assert!(meta.favorites.is_empty());
+    }
+
+    #[test]
+    fn meta_written_before_smart_folders_still_reads() {
+        let dir = tempfile::tempdir().unwrap();
+        let margin = dir.path().join(MARGIN_DIR);
+        fs::create_dir_all(&margin).unwrap();
+        fs::write(margin.join(META_FILE), r#"{"favorites":["a.md"],"side_w":250}"#).unwrap();
+        let meta = read_meta(dir.path()).unwrap();
+        assert_eq!(meta.favorites, vec!["a.md".to_string()]);
+        assert_eq!(meta.side_w, 250);
+        assert!(meta.smart_folders.is_empty());
     }
 
     #[test]

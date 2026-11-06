@@ -1,6 +1,9 @@
 // The library pane: toolbar, the keyboard-driven list of folders, files or
 // trash entries for the current cwd, the Filter field and the bulk bar.
 
+import { SaveSearchButton } from './SaveSearch';
+import { compileQuery } from '../../lib/search/query';
+import { SMART_PREFIX } from '../../stores/smartFolders';
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Node, TrashEntry } from '../../lib/backend/types';
 import { excerpt } from '../../lib/text/words';
@@ -40,6 +43,9 @@ export function emptyCopy(cwd: string, filter: string): EmptyCopy {
   if (cwd === 'trash') {
     return { kind: 'trash', title: 'Trash is empty', detail: 'Deleted documents stay here until you empty the Trash.' };
   }
+  if (cwd.startsWith(SMART_PREFIX)) {
+    return { kind: 'filter', title: 'Nothing matches this Smart Folder', detail: 'Documents that match its search appear here as you write.' };
+  }
   if (cwd.startsWith('tag:')) {
     return { kind: 'tag', title: 'No files with this tag', detail: 'Write the tag anywhere in a document to list it here.' };
   }
@@ -62,7 +68,7 @@ function useListData() {
   const lib = useLibrary();
   const sort = useSettings((s) => s.sort);
   const texts = useTextIndex((s) => s.texts);
-  const { root, nodes, trash, tagsMeta, cwd, filter } = lib;
+  const { root, nodes, trash, tagsMeta, smartFolders, cwd, filter } = lib;
   return useMemo(() => {
     const needle = filter.trim().toLowerCase();
     if (cwd === 'trash') {
@@ -70,10 +76,12 @@ function useListData() {
         .sort((a, b) => b.deletedMs - a.deletedMs);
       return { folders: [] as Node[], files: [] as Node[], trashRows: entries, texts };
     }
-    const folders = foldersIn({ nodes }, cwd).filter((f) => !needle || f.name.toLowerCase().includes(needle));
-    const files = filesIn({ root, nodes, trash, tagsMeta }, cwd, sort, filter, texts);
+    // Folders have a name only: the search language decides, so `#tag` or `[ ]` hides them.
+    const query = compileQuery(filter);
+    const folders = foldersIn({ nodes }, cwd).filter((f) => query.matches({ name: f.name, text: '', tags: [] }));
+    const files = filesIn({ root, nodes, trash, tagsMeta, smartFolders }, cwd, sort, filter, texts);
     return { folders, files, trashRows: [] as TrashEntry[], texts };
-  }, [root, nodes, trash, tagsMeta, cwd, filter, sort, texts]);
+  }, [root, nodes, trash, tagsMeta, smartFolders, cwd, filter, sort, texts]);
 }
 
 function FilterField() {
@@ -94,6 +102,7 @@ function FilterField() {
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={onKeyDown}
         />
+        <SaveSearchButton />
       </label>
     </div>
   );

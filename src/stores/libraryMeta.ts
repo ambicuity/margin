@@ -5,6 +5,7 @@ import type { Meta } from '../lib/backend';
 import { useEditor } from './editor';
 import type { LibraryCtx } from './libraryTypes';
 import { omitWithin, without } from './paths';
+import { addSmartFolder, removeSmartFolder, smartCwd } from './smartFolders';
 import { useView } from './view';
 
 export function toggleFav({ set, get }: LibraryCtx, id: string): void {
@@ -29,13 +30,28 @@ export function setTags({ set, get }: LibraryCtx, id: string, tags: string[]): v
   void get().saveMeta();
 }
 
+export function saveSmartFolder({ set, get }: LibraryCtx, name: string, query: string): string {
+  const added = addSmartFolder(get().smartFolders, name, query);
+  set({ smartFolders: added.list, cwd: smartCwd(added.name), filter: '' });
+  useView.getState().flash(`Saved “${added.name}” to Smart Folders`);
+  void get().saveMeta();
+  return added.name;
+}
+
+export function deleteSmartFolder({ set, get }: LibraryCtx, name: string): void {
+  const { cwd, smartFolders } = get();
+  set({ smartFolders: removeSmartFolder(smartFolders, name), cwd: cwd === smartCwd(name) ? '' : cwd });
+  useView.getState().flash(`Removed “${name}” from Smart Folders`);
+  void get().saveMeta();
+}
+
 export async function saveMeta({ get }: LibraryCtx): Promise<void> {
   const s = get();
   const editor = useEditor.getState();
   const view = useView.getState();
   const meta: Meta = {
     favorites: s.favorites, tags: s.tagsMeta, goals: s.goals, tabs: editor.tabs,
-    active: editor.activeId, cwd: s.cwd, sideW: view.sideW, listW: view.listW,
+    active: editor.activeId, cwd: s.cwd, sideW: view.sideW, listW: view.listW, smartFolders: s.smartFolders,
   };
   try {
     await getBackend().writeMeta(meta);

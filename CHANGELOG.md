@@ -7,6 +7,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Search language** in the library filter: `"phrases"`, `-exclusions`, `OR`,
+  `name:`, `#tag`, `NEAR(a, b, n)` and `[ ]` / `[x]` tasks. **Saved searches** become
+  Smart Folders in the sidebar, stored with the library.
 - **Style Check patterns**: custom entries can be `/regular expressions/`, and
   `-exceptions` silence any mark they cover (`-very well`).
 - **Word import**: File ▸ Import… and drag-and-drop convert .docx, .doc, RTF

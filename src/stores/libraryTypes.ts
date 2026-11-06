@@ -1,4 +1,4 @@
-import type { Node, TrashEntry } from '../lib/backend';
+import type { Node, SmartFolder, TrashEntry } from '../lib/backend';
 
 export interface LibraryState {
   root: string;
@@ -8,6 +8,7 @@ export interface LibraryState {
   tagsMeta: Record<string, string[]>;
   goals: Record<string, number>;
   trash: TrashEntry[];
+  smartFolders: SmartFolder[];
   selection: string[];
   filter: string;
   loaded: boolean;
@@ -30,6 +31,9 @@ export interface LibraryActions {
   toggleFav(id: string): void;
   setGoal(id: string, words: number): void;
   setTags(id: string, tags: string[]): void;
+  /** Saves a search under Smart Folders and shows it; returns the name used. */
+  saveSmartFolder(name: string, query: string): string;
+  removeSmartFolder(name: string): void;
   saveMeta(): Promise<void>;
 }
 
@@ -53,6 +57,7 @@ export const initialLibraryState: LibraryState = {
   tagsMeta: {},
   goals: {},
   trash: [],
+  smartFolders: [],
   selection: [],
   filter: '',
   loaded: false,

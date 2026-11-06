@@ -1,15 +1,16 @@
 // Left panel: Locations, Favorites (a drop target), Smart Folders and
 // Hashtags, laid out as in the prototype. Every row is a focusable button.
 
-import { useMemo } from 'react';
+import { useMemo, type MouseEvent } from 'react';
 import type { Node } from '../../lib/backend/types';
 import { useDropTarget } from '../../hooks/useDragMove';
 import { useEditor } from '../../stores/editor';
 import { pathOf, tagCounts, useLibrary } from '../../stores/library';
+import { smartCwd } from '../../stores/smartFolders';
 import { useView } from '../../stores/view';
 import { useTextIndex } from '../library/textIndex';
 import { IconButton } from '../shared/IconButton';
-import { ClockIcon, SidebarIcon, TrashIcon } from '../shared/icons';
+import { ClockIcon, SidebarIcon, SmartFolderIcon, TrashIcon } from '../shared/icons';
 import { FavoriteRow } from './FavoriteRow';
 import { LocationRow, type LocationKind } from './LocationRow';
 import { favoriteAll, trashAll } from './sidebarActions';
@@ -61,9 +62,21 @@ function FavoritesSection({ cwd, activeId }: { cwd: string; activeId: string | n
   );
 }
 
+function SavedSearchRow({ name, active }: { name: string; active: boolean }) {
+  const onContextMenu = (e: MouseEvent<HTMLButtonElement>): void => {
+    e.preventDefault();
+    useView.getState().openCtx({ kind: 'smart', id: name, x: e.clientX, y: e.clientY });
+  };
+  return (
+    <SideRow name={name} icon={<SmartFolderIcon />} active={active}
+      onSelect={() => useLibrary.getState().setCwd(smartCwd(name))} onContextMenu={onContextMenu} />
+  );
+}
+
 function SmartFolders({ cwd }: { cwd: string }) {
   const setCwd = useLibrary((s) => s.setCwd);
   const trashCount = useLibrary((s) => s.trash.length);
+  const saved = useLibrary((s) => s.smartFolders);
   const drop = useDropTarget((ids) => void trashAll(ids));
   return (
     <div role="group" aria-label="Smart Folders">
@@ -80,6 +93,7 @@ function SmartFolders({ cwd }: { cwd: string }) {
         onDragLeave={drop.onDragLeave}
         onDrop={drop.onDrop}
       />
+      {saved.map((f) => <SavedSearchRow key={f.name} name={f.name} active={cwd === smartCwd(f.name)} />)}
     </div>
   );
 }

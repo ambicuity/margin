@@ -1,4 +1,5 @@
 /** Context menu entries per target kind, ported from the prototype `ctxItems`. */
+import { smartCwd } from '../../stores/smartFolders';
 import { getBackend } from '../../lib/backend';
 import type { Node } from '../../lib/backend';
 import { splitExt, stripExt } from '../../lib/text/names';
@@ -86,9 +87,18 @@ function folderItems(id: string, isFolder: boolean): CtxEntry[] {
   return out;
 }
 
+/** A saved search: removing it never touches the documents it lists. */
+function smartItems(name: string): CtxEntry[] {
+  return [
+    { label: 'Open', run: () => lib().setCwd(smartCwd(name)) }, SEP,
+    { label: 'Remove Smart Folder', run: () => lib().removeSmartFolder(name) },
+  ];
+}
+
 export function contextItems(ctx: CtxMenu): CtxEntry[] {
   if (ctx.kind === 'editor') return editorItems();
   if (ctx.kind === 'trash') return trashItems(ctx.id);
+  if (ctx.kind === 'smart' && ctx.id !== null) return smartItems(ctx.id);
   const node = lib().nodes.find((n) => n.id === ctx.id);
   if (ctx.kind === 'location' && ctx.id !== null) return folderItems(ctx.id, false);
   if (!node) return [];
