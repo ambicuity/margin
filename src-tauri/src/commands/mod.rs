@@ -99,12 +99,23 @@ fn to_string(path: PathBuf) -> String {
 
 #[tauri::command]
 pub fn get_root(app: AppHandle) -> Result<String, String> {
-    current_root(&app).map(to_string)
+    let root = current_root(&app)?;
+    allow_images(&app, &root);
+    Ok(to_string(root))
+}
+
+/// Lets the preview load images from the library, wherever the user keeps it.
+fn allow_images(app: &AppHandle, root: &Path) {
+    if let Err(err) = app.asset_protocol_scope().allow_directory(root, true) {
+        log::warn!("Could not allow images from {}: {err}", root.display());
+    }
 }
 
 #[tauri::command]
 pub fn set_root(app: AppHandle, path: String) -> Result<String, String> {
-    root::set_root(&config_dir(&app)?, &path).map(to_string)
+    let root = root::set_root(&config_dir(&app)?, &path)?;
+    allow_images(&app, &root);
+    Ok(to_string(root))
 }
 
 #[tauri::command]
@@ -117,9 +128,27 @@ pub fn read_file(app: AppHandle, rel: String) -> Result<String, String> {
     files::read_file(&current_root(&app)?, &rel)
 }
 
+#[derive(serde::Serialize)]
+pub struct Stamped {
+    text: String,
+    mtime_ms: u64,
+}
+
 #[tauri::command]
-pub fn write_file(app: AppHandle, rel: String, text: String) -> Result<(), String> {
-    files::write_file(&current_root(&app)?, &rel, &text)
+pub fn read_file_stamped(app: AppHandle, rel: String) -> Result<Stamped, String> {
+    let (text, mtime_ms) = files::read_file_stamped(&current_root(&app)?, &rel)?;
+    Ok(Stamped { text, mtime_ms })
+}
+
+/// Modification time of a document, or None when it no longer exists.
+#[tauri::command]
+pub fn stat_file(app: AppHandle, rel: String) -> Result<Option<u64>, String> {
+    Ok(files::mtime_ms(&resolve(&current_root(&app)?, &rel)?))
+}
+
+#[tauri::command]
+pub fn write_file(app: AppHandle, rel: String, text: String, expected_ms: Option<u64>) -> Result<u64, String> {
+    files::write_checked(&current_root(&app)?, &rel, &text, expected_ms)
 }
 
 #[tauri::command]

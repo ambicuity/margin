@@ -27,9 +27,7 @@
       "csp": "default-src 'self'; img-src 'self' asset: data: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self'",
       "assetProtocol": {
         "enable": true,
-        "scope": [
-          "$HOME/**"
-        ]
+        "scope": []
       }
     }
   },
@@ -47,7 +45,7 @@
       "icons/icon.ico"
     ],
     "category": "public.app-category.productivity",
-    "copyright": "\u00a9 2026 Ritesh Rana",
+    "copyright": "© 2026 Ritesh Rana",
     "macOS": {
       "minimumSystemVersion": "13.0",
       "signingIdentity": "-"

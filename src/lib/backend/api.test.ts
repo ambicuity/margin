@@ -41,7 +41,7 @@ describe('createTauriBackend', () => {
     await b.readFile('a.md');
     expect(invoke).toHaveBeenCalledWith('read_file', { rel: 'a.md' });
     await b.writeFile('a.md', 'hi');
-    expect(invoke).toHaveBeenCalledWith('write_file', { rel: 'a.md', text: 'hi' });
+    expect(invoke).toHaveBeenCalledWith('write_file', { rel: 'a.md', text: 'hi', expectedMs: null });
     await b.createFile('', 'Untitled.md');
     expect(invoke).toHaveBeenCalledWith('create_file', { parent: '', name: 'Untitled.md' });
     await b.rename('a.md', 'b.md');

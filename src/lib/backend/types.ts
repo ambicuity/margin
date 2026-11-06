@@ -37,6 +37,14 @@ export interface Meta {
   listW: number;
 }
 
+export interface Stamped {
+  text: string;
+  stamp: number;
+}
+
+export const CHANGED_ON_DISK = 'changed-on-disk';
+export const MISSING_ON_DISK = 'missing-on-disk';
+
 export interface Hit {
   rel: string;
   line: number;
@@ -48,7 +56,15 @@ export interface Backend {
   setRoot(path: string): Promise<string>;
   listTree(): Promise<Node[]>;
   readFile(rel: string): Promise<string>;
-  writeFile(rel: string, text: string): Promise<void>;
+  /** Text plus its on-disk stamp (modification time), for conflict-checked saves. */
+  readStamped(rel: string): Promise<Stamped>;
+  /** The current stamp, or null when the file no longer exists. */
+  stat(rel: string): Promise<number | null>;
+  /**
+   * Writes and returns the new stamp. With `expectedStamp`, rejects with
+   * CHANGED_ON_DISK / MISSING_ON_DISK when the file changed or vanished outside Margin.
+   */
+  writeFile(rel: string, text: string, expectedStamp?: number | null): Promise<number>;
   createFile(parent: string, name: string): Promise<Node>;
   createFolder(parent: string, name: string): Promise<Node>;
   rename(rel: string, newName: string): Promise<Node>;

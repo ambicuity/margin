@@ -2,26 +2,65 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::UNIX_EPOCH;
 
 use super::tree::{Node, node_for};
 use super::atomic::write_atomic;
+use super::versions::move_history;
 use super::{join_rel, name_of, parent_of, resolve, valid_name};
 
 const CYCLE_ERROR: &str = "Can’t move a folder into itself";
 
+/// Save refused: the file was modified outside Margin since it was read.
+pub const CHANGED_ON_DISK: &str = "changed-on-disk";
+/// Save refused: the file was moved or deleted outside Margin since it was read.
+pub const MISSING_ON_DISK: &str = "missing-on-disk";
+
+/// Modification time in whole milliseconds, or None when the file is gone.
+pub fn mtime_ms(path: &Path) -> Option<u64> {
+    let modified = fs::metadata(path).ok()?.modified().ok()?;
+    modified.duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as u64)
+}
+
+/// Reads a document as UTF-8. Other encodings are refused rather than decoded
+/// lossily, because saving a lossy decode would destroy the original bytes.
 pub fn read_file(root: &Path, rel: &str) -> Result<String, String> {
     let path = resolve(root, rel)?;
     let bytes = fs::read(&path).map_err(|e| format!("Can’t read {rel}: {e}"))?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    String::from_utf8(bytes).map_err(|_| {
+        format!("“{}” isn’t UTF-8 text, so Margin won’t open it (to avoid damaging it)", name_of(rel))
+    })
 }
 
-/// Writes `text`, creating missing parent folders (recreates a file deleted in Finder).
-pub fn write_file(root: &Path, rel: &str, text: &str) -> Result<(), String> {
+/// The text plus its modification time, for conflict-checked saves.
+pub fn read_file_stamped(root: &Path, rel: &str) -> Result<(String, u64), String> {
+    let text = read_file(root, rel)?;
+    let stamp = mtime_ms(&resolve(root, rel)?).unwrap_or(0);
+    Ok((text, stamp))
+}
+
+/// Writes `text` unconditionally, creating missing parent folders.
+pub fn write_file(root: &Path, rel: &str, text: &str) -> Result<u64, String> {
+    write_checked(root, rel, text, None)
+}
+
+/// Writes `text` and returns the new modification time. With `expected_ms`,
+/// refuses when the file changed on disk (`CHANGED_ON_DISK`) or vanished
+/// (`MISSING_ON_DISK`) since Margin last read or wrote it.
+pub fn write_checked(root: &Path, rel: &str, text: &str, expected_ms: Option<u64>) -> Result<u64, String> {
     let path = resolve(root, rel)?;
+    if let Some(expected) = expected_ms {
+        match mtime_ms(&path) {
+            None => return Err(MISSING_ON_DISK.to_string()),
+            Some(actual) if actual != expected => return Err(CHANGED_ON_DISK.to_string()),
+            Some(_) => {}
+        }
+    }
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("Can’t create folder for {rel}: {e}"))?;
     }
-    write_atomic(&path, text.as_bytes()).map_err(|e| format!("Can’t save {rel}: {e}"))
+    write_atomic(&path, text.as_bytes()).map_err(|e| format!("Can’t save {rel}: {e}"))?;
+    Ok(mtime_ms(&path).unwrap_or(0))
 }
 
 /// Returns `name` if free in `dir`, otherwise "Stem 2.ext", "Stem 3.ext", ...
@@ -80,7 +119,16 @@ pub fn rename(root: &Path, rel: &str, new_name: &str) -> Result<Node, String> {
         return Err(format!("“{new_name}” already exists"));
     }
     fs::rename(&src, &dest).map_err(|e| format!("Can’t rename {rel}: {e}"))?;
-    node_for(root, &join_rel(&parent, new_name))
+    let new_rel = join_rel(&parent, new_name);
+    keep_history(root, rel, &new_rel);
+    node_for(root, &new_rel)
+}
+
+/// The document moved already; losing its history must not fail the rename.
+fn keep_history(root: &Path, old_rel: &str, new_rel: &str) {
+    if let Err(err) = move_history(root, old_rel, new_rel) {
+        log::warn!("{err}");
+    }
 }
 
 pub fn move_node(root: &Path, rel: &str, new_parent: &str) -> Result<Node, String> {
@@ -95,7 +143,9 @@ pub fn move_node(root: &Path, rel: &str, new_parent: &str) -> Result<Node, Strin
     let dir = existing_dir(root, new_parent)?;
     let name = unique_name(&dir, &name_of(rel));
     fs::rename(&src, dir.join(&name)).map_err(|e| format!("Can’t move {rel}: {e}"))?;
-    node_for(root, &join_rel(new_parent, &name))
+    let new_rel = join_rel(new_parent, &name);
+    keep_history(root, rel, &new_rel);
+    node_for(root, &new_rel)
 }
 
 /// Copies an image from anywhere on disk into `parent`, returning its relative path.
@@ -193,5 +243,44 @@ mod tests {
         assert!(read_file(dir.path(), "link/secret.txt").is_err());
         assert!(write_file(dir.path(), "link/new.md", "x").is_err());
         assert!(!outside.path().join("new.md").exists());
+    }
+
+    #[test]
+    fn checked_write_refuses_a_file_changed_outside_margin() {
+        let dir = tempfile::tempdir().unwrap();
+        let stamp = write_file(dir.path(), "a.md", "mine").unwrap();
+        assert!(write_checked(dir.path(), "a.md", "mine 2", Some(stamp)).is_ok());
+        let stamp = mtime_ms(&dir.path().join("a.md")).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        fs::write(dir.path().join("a.md"), "theirs").unwrap();
+        assert_eq!(write_checked(dir.path(), "a.md", "mine 3", Some(stamp)).unwrap_err(), CHANGED_ON_DISK);
+        assert_eq!(read_file(dir.path(), "a.md").unwrap(), "theirs");
+    }
+
+    #[test]
+    fn checked_write_does_not_recreate_a_file_moved_outside_margin() {
+        let dir = tempfile::tempdir().unwrap();
+        let stamp = write_file(dir.path(), "a.md", "x").unwrap();
+        fs::rename(dir.path().join("a.md"), dir.path().join("b.md")).unwrap();
+        assert_eq!(write_checked(dir.path(), "a.md", "y", Some(stamp)).unwrap_err(), MISSING_ON_DISK);
+        assert!(!dir.path().join("a.md").exists());
+    }
+
+    #[test]
+    fn refuses_to_open_non_utf8_text() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("latin1.md"), [0x63, 0x61, 0x66, 0xE9]).unwrap();
+        let err = read_file(dir.path(), "latin1.md").unwrap_err();
+        assert!(err.contains("isn’t UTF-8"));
+        assert_eq!(fs::read(dir.path().join("latin1.md")).unwrap(), vec![0x63, 0x61, 0x66, 0xE9]);
+    }
+
+    #[test]
+    fn rename_carries_version_history() {
+        let dir = tempfile::tempdir().unwrap();
+        write_file(dir.path(), "a.md", "x").unwrap();
+        super::super::versions::snapshot_at(dir.path(), "a.md", "old", 7).unwrap();
+        rename(dir.path(), "a.md", "b.md").unwrap();
+        assert_eq!(super::super::versions::read_version(dir.path(), "b.md", 7).unwrap(), "old");
     }
 }

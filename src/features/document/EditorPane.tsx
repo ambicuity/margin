@@ -14,7 +14,7 @@ import { useFileRefs } from './useActiveDoc';
 function MissingNotice() {
   const missing = useEditor((s) => s.activeId !== null && s.missing.includes(s.activeId));
   if (!missing) return null;
-  return <div className="editor-pane__notice" role="status">This file was moved or deleted. Saving will recreate it.</div>;
+  return <div className="editor-pane__notice" role="status">This file was moved or deleted outside Margin. Your text is kept here; press ⌘S to save it again.</div>;
 }
 
 function useEditorCallbacks(files: { id: string; name: string }[]) {

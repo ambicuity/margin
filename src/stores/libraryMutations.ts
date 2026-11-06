@@ -1,0 +1,78 @@
+// Rename, move, trash and restore. Pending edits are saved first so an
+// autosave can never recreate a path that just moved.
+
+import { getBackend } from '../lib/backend';
+import type { Node } from '../lib/backend';
+import { sanitizeName } from '../lib/text/names';
+import { useEditor } from './editor';
+import { dropState, errorMessage, fileNameFor, remapState } from './libraryHelpers';
+import { openFallback } from './libraryLoad';
+import { pathOf } from './librarySelectors';
+import type { LibraryCtx } from './libraryTypes';
+import { isWithin } from './paths';
+import { useView } from './view';
+
+const flash = (msg: string): void => useView.getState().flash(msg);
+
+async function relocated(ctx: LibraryCtx, id: string, node: Node): Promise<void> {
+  await ctx.get().refresh();
+  ctx.set(remapState(ctx.get(), id, node.id));
+  useEditor.getState().remapId(id, node.id);
+  void ctx.get().saveMeta();
+}
+
+export async function rename(ctx: LibraryCtx, id: string, name: string): Promise<void> {
+  const node = ctx.get().nodes.find((n) => n.id === id);
+  const clean = sanitizeName(name);
+  if (!node || !clean) return;
+  const finalName = fileNameFor(node, clean);
+  if (finalName === node.name) return;
+  if (!(await useEditor.getState().flushAll())) return;
+  try {
+    await relocated(ctx, id, await getBackend().rename(id, finalName));
+  } catch (error) {
+    flash(`Couldn’t rename “${node.name}”: ${errorMessage(error)}`);
+  }
+}
+
+export async function moveNode(ctx: LibraryCtx, id: string, parent: string): Promise<void> {
+  const node = ctx.get().nodes.find((n) => n.id === id);
+  if (!node || node.parent === parent) return;
+  if (!(await useEditor.getState().flushAll())) return;
+  try {
+    await relocated(ctx, id, await getBackend().moveNode(id, parent));
+    flash(`Moved to ${pathOf(ctx.get(), parent)}`);
+  } catch (error) {
+    flash(errorMessage(error));
+  }
+}
+
+export async function trashNode(ctx: LibraryCtx, id: string): Promise<void> {
+  const node = ctx.get().nodes.find((n) => n.id === id);
+  if (!node) return;
+  await useEditor.getState().flushAll();
+  try {
+    await getBackend().trashNode(id);
+  } catch (error) {
+    flash(`Couldn’t move “${node.name}” to Trash: ${errorMessage(error)}`);
+    return;
+  }
+  await ctx.get().refresh();
+  ctx.set(dropState(ctx.get(), id, node.parent));
+  const editor = useEditor.getState();
+  const wasActive = editor.activeId !== null && isWithin(editor.activeId, id);
+  editor.forget([id]);
+  if (wasActive) await openFallback(ctx);
+  flash(`Moved “${node.name}” to Trash`);
+  void ctx.get().saveMeta();
+}
+
+export async function restore(ctx: LibraryCtx, tid: string): Promise<void> {
+  try {
+    const node = await getBackend().restore(tid);
+    await ctx.get().refresh();
+    flash(`Restored “${node.name}”`);
+  } catch (error) {
+    flash(`Couldn’t restore: ${errorMessage(error)}`);
+  }
+}

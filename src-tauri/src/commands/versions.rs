@@ -1,4 +1,5 @@
-//! Text snapshots under `.margin/versions/<rel with / as __>/<ms>.md`, newest 40 kept.
+//! Text snapshots under `.margin/versions/<percent-encoded rel>/<ms>.md`, newest 40 kept.
+//! History follows a document through renames and moves (`move_history`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,9 +25,49 @@ pub fn count_words(text: &str) -> u32 {
     re.find_iter(text).count() as u32
 }
 
+fn versions_root(root: &Path) -> PathBuf {
+    root.join(MARGIN_DIR).join("versions")
+}
+
+/// Reversible folder name for a document id: `%` and `/` are percent-encoded,
+/// so `a/b.md` and a root file literally named `a__b.md` never share history.
+pub fn encode_key(rel: &str) -> String {
+    rel.replace('%', "%25").replace('/', "%2F")
+}
+
+pub fn decode_key(key: &str) -> String {
+    key.replace("%2F", "/").replace("%25", "%")
+}
+
 fn versions_dir(root: &Path, rel: &str) -> Result<PathBuf, String> {
     resolve(root, rel)?;
-    Ok(root.join(MARGIN_DIR).join("versions").join(rel.replace('/', "__")))
+    let dir = versions_root(root).join(encode_key(rel));
+    let legacy = versions_root(root).join(rel.replace('/', "__"));
+    if !dir.exists() && rel.contains('/') && legacy.is_dir() {
+        // Adopt history written by the first build, which joined segments with `__`.
+        let _ = fs::rename(&legacy, &dir);
+    }
+    Ok(dir)
+}
+
+/// Moves the history of `old_rel` (a file, or every file inside a folder) to `new_rel`.
+pub fn move_history(root: &Path, old_rel: &str, new_rel: &str) -> Result<(), String> {
+    let base = versions_root(root);
+    let Ok(entries) = fs::read_dir(&base) else { return Ok(()) };
+    let prefix = format!("{old_rel}/");
+    for entry in entries.filter_map(|e| e.ok()) {
+        let key = decode_key(&entry.file_name().to_string_lossy());
+        let moved = if key == old_rel {
+            new_rel.to_string()
+        } else if let Some(rest) = key.strip_prefix(&prefix) {
+            format!("{new_rel}/{rest}")
+        } else {
+            continue;
+        };
+        fs::rename(entry.path(), base.join(encode_key(&moved)))
+            .map_err(|e| format!("Can’t move version history: {e}"))?;
+    }
+    Ok(())
 }
 
 fn version_file(dir: &Path, ms: u64) -> PathBuf {
@@ -102,5 +143,27 @@ mod tests {
     #[test]
     fn counts_words_like_the_prototype() {
         assert_eq!(count_words("Don’t worry—it's fine, 123 go"), 5);
+    }
+
+    #[test]
+    fn similar_names_keep_separate_histories() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("a")).unwrap();
+        snapshot_at(dir.path(), "a/b.md", "nested", 1).unwrap();
+        snapshot_at(dir.path(), "a__b.md", "flat", 2).unwrap();
+        assert_eq!(list_versions(dir.path(), "a/b.md").unwrap().len(), 1);
+        assert_eq!(list_versions(dir.path(), "a__b.md").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn history_follows_renamed_files_and_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        snapshot_at(dir.path(), "Drafts/x.md", "one", 1).unwrap();
+        snapshot_at(dir.path(), "y.md", "two", 2).unwrap();
+        move_history(dir.path(), "Drafts", "Final").unwrap();
+        move_history(dir.path(), "y.md", "z.md").unwrap();
+        assert_eq!(read_version(dir.path(), "Final/x.md", 1).unwrap(), "one");
+        assert_eq!(read_version(dir.path(), "z.md", 2).unwrap(), "two");
+        assert!(list_versions(dir.path(), "y.md").unwrap().is_empty());
     }
 }

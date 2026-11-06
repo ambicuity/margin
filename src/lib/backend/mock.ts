@@ -3,7 +3,7 @@
 // contain "/" plus an explicit `folders` set so empty folders exist.
 
 import type { Backend, Meta, Node, TrashEntry, Version } from './types';
-import { DEFAULT_META, MAX_VERSIONS } from './types';
+import { CHANGED_ON_DISK, DEFAULT_META, MAX_VERSIONS, MISSING_ON_DISK } from './types';
 import type { MockState } from './mockState';
 import {
   collect, countWords, createState, ensureFolders, insertSubtree, isWithin, joinPath, listTree,
@@ -80,8 +80,19 @@ function readVersion(versions: Map<string, VersionRecord[]>, rel: string, ms: nu
   return found.text;
 }
 
+/**
+ * The mock's stand-in for a modification time: a hash of the content, so an
+ * edit made "outside" (tests writing `files` directly) changes it, while
+ * renames and moves keep it, as they keep mtime on disk.
+ */
+export function stampOf(text: string): number {
+  let hash = 7;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  return hash >>> 0;
+}
+
 function fileOps(s: MockState): Pick<Backend,
-  'listTree' | 'readFile' | 'writeFile' | 'createFile' | 'createFolder' | 'rename' | 'moveNode' |
+  'listTree' | 'readFile' | 'readStamped' | 'stat' | 'writeFile' | 'createFile' | 'createFolder' | 'rename' | 'moveNode' |
   'trashNode' | 'listTrash' | 'restore' | 'purge' | 'emptyTrash' | 'search' | 'importImage'
 > {
   return {
@@ -90,9 +101,21 @@ function fileOps(s: MockState): Pick<Backend,
       requireExists(s, rel);
       return s.files.get(rel) ?? '';
     },
-    writeFile: async (rel, text) => {
+    readStamped: async (rel) => {
+      requireExists(s, rel);
+      const text = s.files.get(rel) ?? '';
+      return { text, stamp: stampOf(text) };
+    },
+    stat: async (rel) => (s.files.has(rel) ? stampOf(s.files.get(rel) ?? '') : null),
+    writeFile: async (rel, text, expectedStamp = null) => {
+      if (expectedStamp !== null) {
+        const current = s.files.get(rel);
+        if (current === undefined) throw MISSING_ON_DISK;
+        if (stampOf(current) !== expectedStamp) throw CHANGED_ON_DISK;
+      }
       ensureFolders(s, rel);
       s.files.set(rel, text);
+      return stampOf(text);
     },
     createFile: async (parent, name) => createEntry(s, parent, name, 'file'),
     createFolder: async (parent, name) => createEntry(s, parent, name, 'folder'),

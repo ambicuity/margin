@@ -96,7 +96,10 @@ export function createTauriBackend(): Backend {
     setRoot: (path) => invoke<string>('set_root', { path }).then(rememberRoot),
     listTree: () => invoke<RustNode[]>('list_tree').then((nodes) => nodes.map(fromRustNode)),
     readFile: (rel) => invoke<string>('read_file', { rel }),
-    writeFile: (rel, text) => invoke<void>('write_file', { rel, text }),
+    readStamped: (rel) =>
+      invoke<{ text: string; mtime_ms: number }>('read_file_stamped', { rel }).then((r) => ({ text: r.text, stamp: r.mtime_ms })),
+    stat: (rel) => invoke<number | null>('stat_file', { rel }),
+    writeFile: (rel, text, expectedStamp = null) => invoke<number>('write_file', { rel, text, expectedMs: expectedStamp }),
     createFile: (parent, name) => invoke<RustNode>('create_file', { parent, name }).then(fromRustNode),
     createFolder: (parent, name) => invoke<RustNode>('create_folder', { parent, name }).then(fromRustNode),
     rename: (rel, newName) => invoke<RustNode>('rename', { rel, newName }).then(fromRustNode),

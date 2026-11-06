@@ -78,20 +78,15 @@ function useCursorScroll(cursor: string | null) {
   }, [cursor]);
 }
 
-export function LibraryList() {
-  const { folders, files, trashRows, texts } = useListData();
-  const nodes = useLibrary((s) => s.nodes);
-  const root = useLibrary((s) => s.root);
-  const cwd = useLibrary((s) => s.cwd);
-  const filter = useLibrary((s) => s.filter);
+function useListModel() {
+  const data = useListData();
   const selection = useLibrary((s) => s.selection);
   const activeId = useEditor((s) => s.activeId);
-  const listFocus = useView((s) => s.listFocus);
   const [cursor, setCursor] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   useEffect(() => onRenameRequest(setRenamingId), []);
   useCursorScroll(cursor);
-
+  const { folders, files } = data;
   const order: ListItem[] = useMemo(() => [
     ...folders.map((f): ListItem => ({ id: f.id, kind: 'folder', name: f.name })),
     ...files.map((f): ListItem => ({ id: f.id, kind: 'file', name: f.name })),
@@ -100,13 +95,43 @@ export function LibraryList() {
   const onKeyDown = useListKeys({ order, cursor, setCursor });
   const rowClick = useRowSelection(fileOrder, setCursor);
   const cursorIndex = order.findIndex((o) => o.id === (cursor ?? activeId));
-  const isEmpty = order.length === 0 && trashRows.length === 0;
+  return { ...data, selection, activeId, cursor, renamingId, setRenamingId, onKeyDown, rowClick, cursorIndex, order };
+}
 
+type ListModel = ReturnType<typeof useListModel>;
+
+function ListRows({ model }: { model: ListModel }) {
+  const nodes = useLibrary((s) => s.nodes);
+  const root = useLibrary((s) => s.root);
+  const listFocus = useView((s) => s.listFocus);
+  const { folders, files, trashRows, texts, selection, activeId, cursor, renamingId, setRenamingId, rowClick } = model;
   const dragIds = (id: string) => (): string[] =>
     selection.length > 1 && selection.includes(id) ? selection : [id];
   const childCount = (id: string): number => nodes.filter((n) => n.parent === id).length;
   const isCursor = (id: string): boolean => listFocus && cursor === id;
+  return (
+    <>
+      {folders.map((f, i) => (
+        <FolderRow key={f.id} rowId={rowDomId(i)} node={f} count={childCount(f.id)} cursor={isCursor(f.id)}
+          renaming={renamingId === f.id} onStartRename={() => setRenamingId(f.id)} onEndRename={() => setRenamingId(null)} />
+      ))}
+      {files.map((f, i) => (
+        <FileRow key={f.id} rowId={rowDomId(folders.length + i)} node={f} time={fmtTime(f.modifiedMs)}
+          excerpt={excerpt(texts[f.id] ?? '', f.name)} active={f.id === activeId} selected={selection.includes(f.id)}
+          cursor={isCursor(f.id)} dragIds={dragIds(f.id)} onClick={(e) => rowClick(e, f.id)} />
+      ))}
+      {trashRows.map((t) => (
+        <TrashRow key={t.tid} entry={t} sub={`Deleted ${fmtTime(t.deletedMs)} · from ${pathOf({ root }, t.parent)}`} />
+      ))}
+    </>
+  );
+}
 
+export function LibraryList() {
+  const model = useListModel();
+  const cwd = useLibrary((s) => s.cwd);
+  const filter = useLibrary((s) => s.filter);
+  const isEmpty = model.order.length === 0 && model.trashRows.length === 0;
   return (
     <div className="lib">
       <LibraryToolbar />
@@ -114,42 +139,14 @@ export function LibraryList() {
         role="listbox"
         aria-label="Documents"
         aria-multiselectable="true"
-        aria-activedescendant={cursorIndex >= 0 ? rowDomId(cursorIndex) : undefined}
+        aria-activedescendant={model.cursorIndex >= 0 ? rowDomId(model.cursorIndex) : undefined}
         tabIndex={0}
         className="lib-list"
-        onKeyDown={onKeyDown}
+        onKeyDown={model.onKeyDown}
         onFocus={(e) => e.target === e.currentTarget && useView.getState().set({ listFocus: true })}
         onBlur={(e) => e.target === e.currentTarget && useView.getState().set({ listFocus: false })}
       >
-        {folders.map((f, i) => (
-          <FolderRow
-            key={f.id}
-            rowId={rowDomId(i)}
-            node={f}
-            count={childCount(f.id)}
-            cursor={isCursor(f.id)}
-            renaming={renamingId === f.id}
-            onStartRename={() => setRenamingId(f.id)}
-            onEndRename={() => setRenamingId(null)}
-          />
-        ))}
-        {files.map((f, i) => (
-          <FileRow
-            key={f.id}
-            rowId={rowDomId(folders.length + i)}
-            node={f}
-            time={fmtTime(f.modifiedMs)}
-            excerpt={excerpt(texts[f.id] ?? '', f.name)}
-            active={f.id === activeId}
-            selected={selection.includes(f.id)}
-            cursor={isCursor(f.id)}
-            dragIds={dragIds(f.id)}
-            onClick={(e) => rowClick(e, f.id)}
-          />
-        ))}
-        {trashRows.map((t) => (
-          <TrashRow key={t.tid} entry={t} sub={`Deleted ${fmtTime(t.deletedMs)} · from ${pathOf({ root }, t.parent)}`} />
-        ))}
+        <ListRows model={model} />
         {isEmpty && <div className="lib-list__empty">{emptyMessage(cwd, filter)}</div>}
       </div>
       <FilterField />

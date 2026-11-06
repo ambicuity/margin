@@ -3,6 +3,8 @@ import { createMockBackend, setBackendForTests, WELCOME_LIBRARY } from '../lib/b
 import type { Backend } from '../lib/backend';
 import type { MockBackend } from '../lib/backend/mock';
 import { initialEditorState, useEditor } from './editor';
+import { resetEditorCaches } from './editorCache';
+import { useView } from './view';
 
 const WELCOME = 'Welcome.md';
 const EARTH = 'Research/Earth.md';
@@ -16,6 +18,7 @@ describe('useEditor', () => {
     vi.useFakeTimers();
     backend = createMockBackend(WELCOME_LIBRARY);
     setBackendForTests(backend);
+    resetEditorCaches();
     useEditor.setState({ ...initialEditorState });
   });
 
@@ -63,25 +66,70 @@ describe('useEditor', () => {
     expect(useEditor.getState().tabs).toEqual([EARTH, RABBIT]);
   });
 
-  it('keeps text and marks missing when readFile rejects, and a later save writes it', async () => {
+  it('keeps text and marks missing when the file is gone, and a later save writes it', async () => {
     const failing: Backend = {
       ...backend,
-      readFile: async () => {
+      readStamped: async () => {
         throw new Error('ENOENT');
       },
+      stat: async () => null,
     };
     setBackendForTests(failing);
     useEditor.setState({ texts: { [WELCOME]: 'cached words' } });
     await useEditor.getState().open(WELCOME);
     expect(useEditor.getState().texts[WELCOME]).toBe('cached words');
     expect(useEditor.getState().missing).toEqual([WELCOME]);
-    await useEditor.getState().save(WELCOME);
+    await useEditor.getState().saveNow(WELCOME);
     expect(backend.files.get(WELCOME)).toBe('cached words');
     expect(useEditor.getState().missing).toEqual([]);
   });
 
+  it('does not open a file that exists but cannot be read, so nothing can overwrite it', async () => {
+    setBackendForTests({
+      ...backend,
+      readStamped: () => Promise.reject('“Welcome.md” isn’t UTF-8 text, so Margin won’t open it (to avoid damaging it)'),
+    });
+    await useEditor.getState().open(WELCOME);
+    expect(useEditor.getState().activeId).toBeNull();
+    expect(useView.getState().toast).toContain('isn’t UTF-8');
+  });
+
+  it('keeps both versions when the file changed outside Margin during an edit', async () => {
+    await useEditor.getState().open(WELCOME);
+    backend.files.set(WELCOME, 'edited in another app');
+    useEditor.getState().setText(WELCOME, 'edited in Margin');
+    await expect(useEditor.getState().save(WELCOME)).resolves.toBe(true);
+    expect(backend.files.get(WELCOME)).toBe('edited in another app');
+    expect(backend.files.get('Welcome (conflict).md')).toBe('edited in Margin');
+    expect(useEditor.getState().texts[WELCOME]).toBe('edited in another app');
+    expect(useEditor.getState().dirty).toEqual([]);
+  });
+
+  it('does not recreate a file moved away outside Margin until the user saves with ⌘S', async () => {
+    await useEditor.getState().open(WELCOME);
+    backend.files.delete(WELCOME);
+    useEditor.getState().setText(WELCOME, 'still here');
+    await expect(useEditor.getState().save(WELCOME)).resolves.toBe(false);
+    expect(backend.files.has(WELCOME)).toBe(false);
+    expect(useEditor.getState().missing).toEqual([WELCOME]);
+    expect(useEditor.getState().dirty).toEqual([WELCOME]);
+    await expect(useEditor.getState().saveNow(WELCOME)).resolves.toBe(true);
+    expect(backend.files.get(WELCOME)).toBe('still here');
+  });
+
+  it('revalidate reloads a clean document changed on disk but leaves unsaved edits alone', async () => {
+    await useEditor.getState().open(WELCOME);
+    backend.files.set(WELCOME, 'new from git');
+    await useEditor.getState().revalidate(WELCOME);
+    expect(useEditor.getState().texts[WELCOME]).toBe('new from git');
+    useEditor.getState().setText(WELCOME, 'typing');
+    backend.files.set(WELCOME, 'another outside edit');
+    await useEditor.getState().revalidate(WELCOME);
+    expect(useEditor.getState().texts[WELCOME]).toBe('typing');
+  });
+
   it('uses empty text when nothing is cached and the read fails', async () => {
-    setBackendForTests({ ...backend, readFile: async () => Promise.reject(new Error('gone')) });
+    setBackendForTests({ ...backend, readStamped: async () => Promise.reject(new Error('gone')), stat: async () => null });
     await useEditor.getState().open('Nowhere.md');
     expect(useEditor.getState().texts['Nowhere.md']).toBe('');
     expect(useEditor.getState().missing).toEqual(['Nowhere.md']);

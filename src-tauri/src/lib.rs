@@ -25,6 +25,8 @@ pub fn run() {
             commands::list_tree,
             commands::read_file,
             commands::write_file,
+            commands::read_file_stamped,
+            commands::stat_file,
             commands::create_file,
             commands::create_folder,
             commands::rename,
