@@ -283,6 +283,12 @@
       "label": "Insert Table"
     },
     {
+      "id": "formatTable",
+      "group": "format",
+      "label": "Format Table",
+      "accelerator": "CmdOrCtrl+Alt+T"
+    },
+    {
       "id": "insertImage",
       "group": "format",
       "label": "Insert Image…"

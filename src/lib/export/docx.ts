@@ -15,6 +15,7 @@ import {
   type IParagraphOptions,
 } from 'docx';
 import type { Blockquote, List, ListItem, Root, RootContent, Table as MdTable } from 'mdast';
+import { evaluateTableFormulas } from '../markdown/tableFormulas';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -61,7 +62,10 @@ interface Ctx {
 }
 
 function parse(markdown: string): Root {
-  return unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter).use(remarkMath).parse(markdown);
+  const tree = unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter).use(remarkMath).parse(markdown);
+  // Word gets the same formula results as the preview.
+  evaluateTableFormulas(tree);
+  return tree;
 }
 
 function paragraph(children: InlineChild[], extra: Omit<IParagraphOptions, 'children'> = {}): Paragraph {

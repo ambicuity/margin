@@ -7,6 +7,7 @@ import { normalizeText } from './outline';
 import { createBaseParser } from './parse';
 import { rehypeSourceLines } from './rehypeSourceLines';
 import { remarkMargin, type RemarkMarginOptions } from './remarkMargin';
+import { remarkTableFormulas } from './tableFormulas';
 import { marginSchema } from './schema';
 
 /**
@@ -22,6 +23,7 @@ export function renderMarkdown(text: string, opts: RemarkMarginOptions, flags: R
   const source = normalizeText(text);
   const processor = createBaseParser()
     .use(remarkMargin, opts)
+    .use(remarkTableFormulas)
     .use(remarkRehype, { allowDangerousHtml: false })
     .use(rehypeSourceLines, flags.sourceLines === true) // `false` turns a unified plugin off
     .use(rehypeKatex, { output: 'mathml' })

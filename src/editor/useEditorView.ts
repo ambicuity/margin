@@ -12,6 +12,7 @@ import { authorship, authorsChanged, authorSpans, setAuthors } from './extension
 import type { AuthorSpan } from '../lib/authors/spans';
 import type { Author } from '../stores/settingsSchema';
 import { dropTarget } from './extensions/dropTarget';
+import { tableEditing } from './extensions/tableEditing';
 import { typewriter } from './extensions/typewriter';
 import { wikilinkClick } from './extensions/wikilinkClick';
 import { wikilinkComplete } from './extensions/wikilinkComplete';
@@ -109,6 +110,8 @@ function buildExtensions(refs: Refs): Extension[] {
   return [
     refs.theme.of(marginTheme({ font: p().font, fontSize: p().fontSize, lineChars: p().lineChars })),
     refs.spell.of(spellAttributes(p().spell)),
+    // Before markdownSetup's keys: inside a table, Tab and Return edit the table.
+    tableEditing(),
     markdownSetup({ smartQuotes: () => p().smartQuotes }),
     placeholder(EMPTY_DOC_PLACEHOLDER),
     markdownHighlight(),

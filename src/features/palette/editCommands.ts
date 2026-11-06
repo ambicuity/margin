@@ -5,6 +5,7 @@ import {
 import { toggleInline, type InlineKind } from '../../editor/inlineFormat';
 import { makeLink, toggleCodeBlock } from '../../editor/blockFormat';
 import type { Behaviors } from './commandTypes';
+import { formatTableAt } from '../../editor/extensions/tableEditing';
 import { copyDocument } from '../export/copyDoc';
 import { activeId, prefs, withEditor } from './commandContext';
 import { insertImages } from './importFiles';
@@ -37,5 +38,6 @@ export const EDIT_COMMANDS: Behaviors = {
   codeBlock: { run: withEditor((v) => v.dispatch(toggleCodeBlock(v.state))) },
   divider: block('---'),
   insertTable: block(TABLE),
+  formatTable: { run: withEditor((v) => { formatTableAt(v); }) },
   insertImage: { run: withEditor(insertImages) },
 };

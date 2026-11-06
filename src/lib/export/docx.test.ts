@@ -70,6 +70,13 @@ describe('markdownToDocxChildren', () => {
     expect(s).toContain('"2"');
   });
 
+  it('Word gets formula results, not formulas', () => {
+    const [table] = markdownToDocxChildren('| Item | Words |\n|---|--:|\n| A | 2,183 |\n| B | 9 |\n| Total | =SUM(above) |', 'modern');
+    const s = json(table);
+    expect(s).toContain('"2,192"');
+    expect(s).not.toContain('SUM');
+  });
+
   it('renders code blocks one paragraph per line in Courier New with shading', () => {
     const children = markdownToDocxChildren('```js\nconst a = 1;\nconst b = 2;\n```', 'classic');
     expect(children).toHaveLength(2);

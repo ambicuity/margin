@@ -62,3 +62,28 @@ describe('findTaskPositions', () => {
     expect(findTaskPositions('hello\n- item')).toEqual([]);
   });
 });
+
+describe('csvRows (RFC 4180)', () => {
+  it('keeps commas, quotes and line breaks inside quoted fields', () => {
+    expect(csvRows('name,note\n"Smith, Jane","She said ""hi"""\n"Two\nlines",x')).toEqual([
+      ['name', 'note'],
+      ['Smith, Jane', 'She said "hi"'],
+      ['Two\nlines', 'x'],
+    ]);
+  });
+
+  it('detects semicolon and tab separated files', () => {
+    expect(csvRows('a;b;c\n1;2,5;3')).toEqual([['a', 'b', 'c'], ['1', '2,5', '3']]);
+    expect(csvRows('a\tb\n1\t2')).toEqual([['a', 'b'], ['1', '2']]);
+  });
+
+  it('handles CRLF, a BOM, blank lines and ragged rows', () => {
+    expect(csvRows('\uFEFFa,b\r\n\r\n1\r\n2,3,4\r\n')).toEqual([['a', 'b', ''], ['1', '', ''], ['2', '3', '4']]);
+  });
+
+  it('an empty file has no rows', () => {
+    expect(csvRows('')).toEqual([]);
+    expect(csvRows('\n\n')).toEqual([]);
+  });
+});
+
