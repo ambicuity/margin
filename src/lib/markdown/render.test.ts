@@ -126,7 +126,7 @@ describe('renderMarkdown: content blocks', () => {
     expect(html).toContain('<section class="embed" data-src="Notes.md">');
     expect(html).toContain('<h2>Inner</h2>');
     expect(html).toContain('<p class="missing">/Elements.csv</p>');
-    expect(html).toContain('<input type="checkbox" disabled>');
+    expect(html).toContain('<input type="checkbox" aria-label="inner task" disabled>');
     expect(html).not.toContain('data-pos');
   });
 
@@ -138,8 +138,8 @@ describe('renderMarkdown: content blocks', () => {
 describe('renderMarkdown: tasks and safety', () => {
   test('task checkbox carries data-pos and is not disabled', () => {
     const html = render('- [ ] task\n- [x] done');
-    expect(html).toContain('<input type="checkbox" data-pos="3"> task');
-    expect(html).toContain('<input type="checkbox" checked data-pos="14"> done');
+    expect(html).toContain('<input type="checkbox" aria-label="task" data-pos="3"> task');
+    expect(html).toContain('<input type="checkbox" checked aria-label="done" data-pos="14"> done');
     expect(html).not.toContain('disabled');
   });
 
@@ -160,5 +160,13 @@ describe('renderMarkdown: tasks and safety', () => {
 
   test('CRLF input renders like LF input', () => {
     expect(render('# A\r\n\r\ntext')).toBe(render('# A\n\ntext'));
+  });
+});
+
+describe('renderMarkdown: accessibility', () => {
+  test('task checkboxes are labelled with the task text for screen readers', () => {
+    const html = render('- [x] Try a *task* list\n- [ ] Tick it');
+    expect(html).toContain('aria-label="Try a task list"');
+    expect(html).toContain('aria-label="Tick it"');
   });
 });

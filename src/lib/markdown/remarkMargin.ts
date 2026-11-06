@@ -5,6 +5,7 @@ import { resolveWikilink } from '../text/wikilinks';
 import { csvRows } from './blocks';
 import { normalizeText } from './outline';
 import { createBaseParser } from './parse';
+import { toString } from 'mdast-util-to-string';
 
 export type EmbedResult = { kind: 'csv'; text: string } | { kind: 'doc'; name: string; text: string } | null;
 
@@ -150,8 +151,9 @@ function taskPosition(node: ListItem, source: string): number | null {
   return bracket === -1 ? null : bracket + 1;
 }
 
-function checkboxNode(checked: boolean, pos: number | null): CustomNode {
-  const props: Record<string, unknown> = { type: 'checkbox', checked };
+function checkboxNode(checked: boolean, pos: number | null, label: string): CustomNode {
+  // Named by its task, so a screen reader says "Buy milk, checkbox, checked".
+  const props: Record<string, unknown> = { type: 'checkbox', checked, ariaLabel: label };
   if (pos === null) props.disabled = true;
   else props.dataPos = pos;
   return custom('taskCheckbox', 'input', props);
@@ -164,7 +166,8 @@ function transformTasks(tree: Root, source: string, interactive: boolean): void 
     const first = node.children[0];
     if (!first || first.type !== 'paragraph') return;
     const pos = interactive ? taskPosition(node, source) : null;
-    first.children.unshift(checkboxNode(node.checked, pos) as unknown as PhrasingContent, text(' '));
+    const label = toString(first).trim();
+    first.children.unshift(checkboxNode(node.checked, pos, label) as unknown as PhrasingContent, text(' '));
     node.checked = null;
     node.data = { hProperties: { className: ['task-list-item'] } } as ListItem['data'];
   });

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import './shared.css';
+import { createPortal } from 'react-dom';
 
 export interface AnchorRect {
   top: number;
@@ -122,7 +123,7 @@ export function Popover(props: PopoverProps) {
     }
   };
 
-  return (
+  const panel = (
     <div
       ref={panelRef}
       role={role}
@@ -136,4 +137,8 @@ export function Popover(props: PopoverProps) {
       {children}
     </div>
   );
+  // Anchored popovers live at the top of the page: a blurred (backdrop-filter)
+  // ancestor would otherwise become their containing block in WebKit, moving
+  // them and dropping their background.
+  return style ? createPortal(panel, document.body) : panel;
 }

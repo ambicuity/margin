@@ -63,7 +63,7 @@ export const marginSchema: Schema = {
     ...baseAttributes,
     ...MATHML_ATTRIBUTES,
     '*': [...(baseAttributes['*'] ?? []), 'className', 'data*', 'align'],
-    input: [['type', 'checkbox'], 'checked', ['disabled', true]],
+    input: [['type', 'checkbox'], 'checked', ['disabled', true], 'ariaLabel'],
     img: [...(baseAttributes.img ?? []), 'alt', 'src'],
   },
   // The default forces `disabled` onto every input; Margin's checkboxes are live.

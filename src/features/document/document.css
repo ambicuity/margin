@@ -82,7 +82,7 @@
 .doc-btn--on.icon-btn,
 .doc-btn--on.icon-btn:hover:not(:disabled) {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .view-menu__dot {
@@ -259,7 +259,7 @@
 .where-picker__row:hover,
 .where-picker__row:focus-visible {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   outline: none;
 }
 

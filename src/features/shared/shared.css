@@ -117,9 +117,15 @@
 
 .menu-item:hover:not(:disabled),
 .menu-item:focus-visible {
-  background: oklch(0.62 0.15 55);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   outline: none;
+}
+
+/* Text on the orange highlight must stay readable (WCAG AA). */
+.menu-item:hover:not(:disabled) .menu-item__kbd,
+.menu-item:focus-visible .menu-item__kbd {
+  color: inherit;
 }
 
 .menu-item--danger {

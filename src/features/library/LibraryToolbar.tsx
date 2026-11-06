@@ -10,6 +10,7 @@ import { Popover } from '../shared/Popover';
 import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, PlusIcon } from '../shared/icons';
 import './library.css';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
+import { anchorOf } from '../document/anchor';
 
 export const SORT_LABELS: Record<SortKey, string> = {
   modified: 'Date Modified',
@@ -57,7 +58,7 @@ function NewButton() {
         <ChevronDownIcon />
       </button>
       {pop.open && (
-        <Popover role="menu" label="New" onClose={pop.close} ignoreRef={triggerRef} className="lib-pop lib-pop--new">
+        <Popover role="menu" label="New" onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} align="right" className="lib-pop lib-pop--new">
           <MenuItem label="New Document" kbd="⌘N" onSelect={run('newDoc')} />
           <MenuItem label="New Folder" kbd="⇧⌘N" onSelect={run('newFolder')} />
         </Popover>
@@ -88,7 +89,7 @@ function SortRow() {
         </button>
       )}
       {pop.open && (
-        <Popover role="menu" label="Sort by" onClose={pop.close} ignoreRef={triggerRef} className="lib-pop lib-pop--sort">
+        <Popover role="menu" label="Sort by" onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} className="lib-pop lib-pop--sort">
           {SORT_KEYS.map((key) => (
             <MenuItem key={key} label={SORT_LABELS[key]} checked={sort === key} onSelect={choose(key)} />
           ))}

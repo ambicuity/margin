@@ -65,4 +65,18 @@ describe('Popover', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(onSelect).not.toHaveBeenCalled();
   });
+
+  test('an anchored popover renders at the top of the page, outside its parent', () => {
+    render(
+      <div data-testid="parent">
+        <Popover label="Anchored" onClose={() => {}} anchor={{ top: 10, left: 20, bottom: 30, right: 60 }}>
+          <button type="button">Item</button>
+        </Popover>
+      </div>,
+    );
+    const panel = screen.getByRole('menu', { name: 'Anchored' });
+    expect(screen.getByTestId('parent').contains(panel)).toBe(false);
+    expect(panel.parentElement).toBe(document.body);
+    expect(panel).toHaveStyle({ top: '36px', left: '20px' });
+  });
 });

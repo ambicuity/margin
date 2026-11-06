@@ -122,3 +122,20 @@ test('a file dropped beside the text is imported and the app stays put', async (
   await expect(page.locator('.cm-content')).toContainText('/drop-test.png');
   expect(page.url()).toBe(url);
 });
+
+test('library menus open just below their button and nothing shows through them', async ({ page }) => {
+  await page.getByRole('button', { name: 'New…' }).focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'New' });
+  await expect(menu).toBeVisible();
+  const trigger = await page.getByRole('button', { name: 'New…' }).boundingBox();
+  const box = (await menu.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(trigger!.y + trigger!.height);
+  expect(box.y).toBeLessThan(trigger!.y + trigger!.height + 20);
+  expect(box.width).toBeGreaterThanOrEqual(200);
+  const topIsMenu = await page.evaluate(([x, y]) => {
+    const el = document.elementFromPoint(x, y);
+    return !!el?.closest('[role="menu"]');
+  }, [box.x + box.width / 2, box.y + box.height / 2]);
+  expect(topIsMenu).toBe(true);
+});

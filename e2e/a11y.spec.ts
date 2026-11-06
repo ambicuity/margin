@@ -26,6 +26,14 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
   ['palette', async (page) => { await page.keyboard.press('Meta+Shift+p'); await expect(page.getByRole('combobox')).toBeVisible(); }],
   ['find', async (page) => { await page.locator('.cm-content').focus(); await page.keyboard.press('Meta+f'); await expect(page.getByRole('dialog', { name: 'Find' })).toBeVisible(); }],
   ['view menu', async (page) => { await page.getByRole('button', { name: 'View options' }).click(); await expect(page.getByRole('menu', { name: 'View options' })).toBeVisible(); }],
+  // A highlighted menu item (orange row) and the active Preview button.
+  ['highlighted menu item', async (page) => {
+    await page.getByRole('button', { name: 'New…' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menu', { name: 'New' })).toBeVisible();
+    await page.getByRole('menuitem', { name: /New Document/ }).focus();
+  }],
+  ['preview on', async (page) => { await page.keyboard.press('Meta+r'); await expect(page.locator('[data-pv-article]').first()).toBeVisible(); }],
 ];
 
 for (const theme of ['light', 'dark']) {
