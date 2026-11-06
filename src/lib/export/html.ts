@@ -1,7 +1,7 @@
 import katexCss from 'katex/dist/katex.min.css?raw';
 import type { TemplateFiles } from '../backend/types';
 import { applyShell } from './customTemplate';
-import { TEMPLATES, type TemplateId } from './templates';
+import { TEMPLATES, templateRules, type TemplateId } from './templates';
 
 export interface HtmlExportOptions {
   title: string;
@@ -55,6 +55,7 @@ function templateCss(template: TemplateId): string {
     '@media print{body{margin:0 auto;max-width:none}}',
     'h1,h2,h3{break-after:avoid}',
     'table,figure,pre,blockquote{break-inside:avoid}',
+    templateRules(template, 'body'),
   ].join('');
 }
 

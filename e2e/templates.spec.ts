@@ -36,3 +36,20 @@ test('the template menu opens above the preview bar and fits in the window', asy
   expect(menu!.y + menu!.height).toBeLessThanOrEqual(bar!.y);
   expect(menu!.y).toBeGreaterThanOrEqual(0);
 });
+
+test('Book, Report and Docs change the preview layout, not just the font', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.keyboard.press('Meta+r');
+  const firstPara = page.locator('[data-pv-article] p').nth(1);
+  await expect(firstPara).toHaveCSS('text-align', 'start');
+  await page.locator('.pv-bar__tpl').click();
+  await page.getByRole('menuitem', { name: 'Book (Serif)' }).click();
+  await expect(page.locator('.pv-bar__tpl')).toContainText('Book (Serif)');
+  await expect(firstPara).toHaveCSS('text-align', 'justify');
+  await expect(page.locator('[data-pv-article] h1').first()).toHaveCSS('text-align', 'center');
+  await page.locator('.pv-bar__tpl').click();
+  await page.getByRole('menuitem', { name: 'Docs (Plain)' }).click();
+  await expect(firstPara).toHaveCSS('text-align', 'start');
+  await expect(page.locator('[data-pv-article] h1').first()).toHaveCSS('border-bottom-style', 'solid');
+});

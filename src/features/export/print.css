@@ -13,3 +13,55 @@
 
   #print-root .print-article { color: #222120; max-width: none; margin: 0; padding: 0; }
 }
+
+/* Paged PDF (pagedPrint.ts): measured on screen out of sight, then printed sheet by sheet. */
+#print-root.print-root--measuring {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: -100000px;
+  visibility: hidden;
+}
+
+#print-root.print-root--measuring .print-article { max-width: none; margin: 0; padding: 0; }
+
+@media print {
+  #print-root .print-page {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  #print-root .print-page:last-child { break-after: auto; page-break-after: auto; }
+
+  /* A block taller than a page runs on over several sheets instead of being cut. */
+  #print-root .print-page--tall { height: auto !important; overflow: visible; }
+
+  #print-root .print-page__header,
+  #print-root .print-page__footer {
+    position: absolute;
+    font-size: 9pt;
+    color: #777777;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #print-root .print-page__header { top: 26pt; }
+  #print-root .print-page__footer { bottom: 26pt; }
+
+  #print-root .print-page--title {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #222120;
+  }
+
+  #print-root .print-title__name { font-size: 28pt; line-height: 1.2; margin: 0 0 14pt; }
+  #print-root .print-title__date { font-size: 11pt; color: #777777; margin: 0; }
+}

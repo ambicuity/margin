@@ -1,6 +1,7 @@
 // The shape of user settings, their defaults, and validation of persisted values
 // (including migration from older saved formats).
 
+import { TEMPLATE_IDS, type TemplateId } from '../lib/export/templates';
 import type { PosClass } from '../lib/style/pos';
 import type { Language } from '../lib/text/language';
 
@@ -10,7 +11,7 @@ export type LineChars = 56 | 66 | 80;
 export type LanguageSetting = 'auto' | Language;
 
 /** A built-in template, or `custom:<name>` for one kept in the library (lib/export/customTemplate.ts). */
-export type Template = 'modern' | 'classic' | 'manuscript' | `custom:${string}`;
+export type Template = TemplateId | `custom:${string}`;
 export type SortKey = 'modified' | 'created' | 'name';
 export type FocusUnit = 'sentence' | 'paragraph';
 export type StyleCategory = 'fillers' | 'cliches' | 'redundancies' | 'custom';
@@ -48,6 +49,10 @@ export interface Settings {
   /** Hide Authors: fade text written by these authors. */
   authorsHidden: boolean;
   hiddenAuthors: Author[];
+  /** PDF export: a title page, the title atop each page, and "n of N" at the foot. */
+  pdfTitlePage: boolean;
+  pdfHeader: boolean;
+  pdfPageNumbers: boolean;
   /** Secret that margin://write links must carry (Settings ▸ Automation); '' until created. */
   automationToken: string;
 }
@@ -76,6 +81,9 @@ export const DEFAULT_SETTINGS: Settings = {
   styleCustom: [],
   authorsHidden: false,
   hiddenAuthors: ['ai', 'reference'],
+  pdfTitlePage: false,
+  pdfHeader: false,
+  pdfPageNumbers: false,
   automationToken: '',
 };
 
@@ -84,7 +92,7 @@ type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown
 /** 128 random bits as hex (settings/automation.ts), or none yet. */
 const TOKEN_RE = /^(?:[0-9a-f]{32})?$/;
 
-const BUILTIN_TEMPLATES: readonly unknown[] = ['modern', 'classic', 'manuscript'];
+const BUILTIN_TEMPLATES: readonly unknown[] = TEMPLATE_IDS;
 /** Same limits as the templates folder (src-tauri/src/commands/templates.rs): a plain name. */
 const CUSTOM_TEMPLATE_RE = /^custom:(?!\.)[^/\\]{1,120}$/;
 
@@ -108,6 +116,9 @@ const RULES: { [K in keyof Settings]: Rule } = {
   styleCustom: 'words',
   authorsHidden: 'boolean',
   hiddenAuthors: { list: AUTHORS },
+  pdfTitlePage: 'boolean',
+  pdfHeader: 'boolean',
+  pdfPageNumbers: 'boolean',
   automationToken: 'token',
 };
 

@@ -113,6 +113,9 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
         <ToggleRows section="writing" />
         <StyleWordsRow />
       </Section>
+      <Section id="pdf" title="PDF">
+        <ToggleRows section="pdf" />
+      </Section>
       <Section id="library" title="Library">
         <LibraryRows {...library} />
       </Section>

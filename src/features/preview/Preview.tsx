@@ -15,6 +15,7 @@ import { useSplitScrollSync } from './scrollSync';
 import { usePreviewHtml } from './usePreviewHtml';
 import { useCustomTemplateCss } from './customTemplates';
 import { builtinFor } from '../../lib/export/customTemplate';
+import { templateRules } from '../../lib/export/templates';
 import { pagesFrom, pageSignature, usePagination, useWidth } from './usePagination';
 import './preview.css';
 
@@ -56,7 +57,8 @@ export function Preview() {
   const isSplit = useView((s) => s.layout === 'split');
   // Split view (web only; PDF pages are paginated): the preview follows the editor.
   useSplitScrollSync(desk, isSplit && !pdf, blocks);
-  const builtin = TEMPLATES[builtinFor(template)];
+  const builtinId = builtinFor(template);
+  const builtin = TEMPLATES[builtinId];
   const customCss = useCustomTemplateCss();
   const custom = customCss !== '';
   const style: CSSProperties = { fontFamily: builtin.font, fontSize: builtin.size };
@@ -65,8 +67,10 @@ export function Preview() {
   };
 
   return (
-    <div className="preview" data-testid="preview">
-      {custom && <style data-testid="custom-template-css">{customCss}</style>}
+    <div className="preview" data-testid="preview" data-template={custom ? undefined : builtinId}>
+      {custom
+        ? <style data-testid="custom-template-css">{customCss}</style>
+        : <style>{templateRules(builtinId, `.preview[data-template="${builtinId}"] .pv-article`)}</style>}
       <div ref={desk} className={pdf ? 'preview__desk preview__desk--pdf' : 'preview__desk'} onClick={onClick}>
         {blocks.length === 0 ? (
           <div className="preview__empty">No content to preview</div>

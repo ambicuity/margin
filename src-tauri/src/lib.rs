@@ -61,6 +61,7 @@ pub fn run() {
             menu::set_menu_label,
             commands::quit_app,
             print::print_page,
+            print::print_paper,
             display::reduce_transparency,
             display::haptic_align,
             display::system_accent,

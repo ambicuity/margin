@@ -1,4 +1,6 @@
 /** Export orchestration: build the bytes, ask where to save, write, report. */
+import { A4_PAPER } from '../../lib/backend/types';
+import { layoutPages, wantsPagedLayout, type PrintDecor } from './pagedPrint';
 import { getBackend } from '../../lib/backend';
 import { buildDocx } from '../../lib/export/docx';
 import { exportFileName } from '../../lib/export/filename';
@@ -15,7 +17,7 @@ import { useTextIndex } from '../library/textIndex';
 import { buildRenderOptions } from '../preview/renderOptions';
 import { activeCustomTemplate, scopedTemplateCss } from '../preview/customTemplates';
 import { builtinFor } from '../../lib/export/customTemplate';
-import { preparePrintRoot } from './printRoot';
+import { preparePrintRoot, printRoot } from './printRoot';
 
 export type ExportKind = 'html' | 'md' | 'docx' | 'pdf';
 
@@ -71,7 +73,22 @@ const nextFrame = () =>
 
 /** PDF: render into the print container, then open the system print panel (Save as PDF lives there). */
 async function printPdf(doc: Doc): Promise<void> {
-  preparePrintRoot(renderBody(doc), builtinFor(useSettings.getState().template), scopedTemplateCss(await activeCustomTemplate()));
+  const settings = useSettings.getState();
+  const article = preparePrintRoot(renderBody(doc), builtinFor(settings.template), scopedTemplateCss(await activeCustomTemplate()));
+  const decor: PrintDecor = {
+    title: stripExt(doc.name),
+    date: new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }),
+    titlePage: settings.pdfTitlePage,
+    header: settings.pdfHeader,
+    pageNumbers: settings.pdfPageNumbers,
+  };
+  if (wantsPagedLayout(decor)) {
+    const paper = await getBackend().printPaper().catch((error: unknown) => {
+      console.warn('Could not read the paper size; using A4', error);
+      return A4_PAPER;
+    });
+    await layoutPages(printRoot(), article, decor, paper);
+  }
   await nextFrame();
   try {
     // The document name becomes the print job's name: Save as PDF suggests "<name>.pdf".

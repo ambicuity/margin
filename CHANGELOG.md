@@ -7,6 +7,10 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Templates Book, Report and Docs** with their own layout, not just a font, in
+  the preview, PDF, HTML and Word. **PDF title page, header and page numbers**
+  (Settings ▸ PDF), laid out for the Mac's paper size. Word export follows each
+  template's fonts.
 - **IBM Plex Sans and Serif** as editor fonts, keeping the same characters per
   line as the monospace fonts; Chinese, Japanese and Korean fall back to the
   Mac's PingFang, Hiragino and Apple SD Gothic Neo.

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { HeadingLevel, Paragraph, Table } from 'docx';
+import JSZip from 'jszip';
 import { buildDocx, markdownToDocxChildren } from './docx';
+import { TEMPLATE_IDS } from './templates';
+
+const stylesXml = async (template: (typeof TEMPLATE_IDS)[number]): Promise<string> => {
+  const bytes = await buildDocx({ title: 'Doc', markdown: '# Title\n\nText.', template });
+  return (await JSZip.loadAsync(bytes)).file('word/styles.xml')!.async('string');
+};
 
 const json = (value: unknown): string => JSON.stringify(value);
 
@@ -14,10 +21,26 @@ describe('buildDocx', () => {
   });
 
   it('works for every template and for an empty document', async () => {
-    for (const template of ['modern', 'classic', 'manuscript'] as const) {
+    for (const template of TEMPLATE_IDS) {
       const bytes = await buildDocx({ title: 'Doc', markdown: '', template });
       expect(bytes[0]).toBe(0x50);
     }
+  });
+});
+
+describe('Word export follows the template', () => {
+  it('Report: Arial text, Georgia headings', async () => {
+    const xml = await stylesXml('report');
+    expect(xml).toMatch(/<w:docDefaults>[\s\S]*w:ascii="Arial"/);
+    expect(xml).toMatch(/w:styleId="Heading1"[\s\S]*?w:ascii="Georgia"/);
+  });
+
+  it('Book: justified paragraphs with a first-line indent', async () => {
+    const xml = await stylesXml('book');
+    expect(xml).toMatch(/<w:docDefaults>[\s\S]*<w:jc w:val="both"\/>/);
+    expect(xml).toMatch(/<w:docDefaults>[\s\S]*<w:ind w:firstLine="\d+"\/>/);
+    expect(xml).toMatch(/w:styleId="Heading1"[\s\S]*?<w:jc w:val="center"\/>[\s\S]*?<w:ind w:firstLine="0"\/>/);
+    expect(await stylesXml('modern')).not.toContain('w:val="both"');
   });
 });
 

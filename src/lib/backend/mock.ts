@@ -3,7 +3,7 @@
 // contain "/" plus an explicit `folders` set so empty folders exist.
 
 import type { Backend, Meta, Node, TemplateFiles, TrashEntry, Version } from './types';
-import { CHANGED_ON_DISK, DEFAULT_META, MAX_VERSIONS, MISSING_ON_DISK } from './types';
+import { A4_PAPER, CHANGED_ON_DISK, DEFAULT_META, MAX_VERSIONS, MISSING_ON_DISK } from './types';
 import type { MockState } from './mockState';
 import {
   collect, countWords, createState, ensureFolders, insertSubtree, isWithin, joinPath, listTree,
@@ -183,6 +183,7 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     pickImport: async () => [],
     openExternal: async () => undefined,
     print: async () => window.print(),
+    printPaper: async () => A4_PAPER,
     setFullscreen: async () => undefined,
     readAuthors: async (rel) => s.authors.get(rel) ?? null,
     writeAuthors: async (rel, json) => {

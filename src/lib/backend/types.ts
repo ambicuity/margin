@@ -26,6 +26,14 @@ export interface Version {
   words: number;
 }
 
+export interface PaperSize {
+  width: number;
+  height: number;
+}
+
+/** A4 in points. */
+export const A4_PAPER: PaperSize = { width: 595, height: 842 };
+
 /** A saved search under Smart Folders. */
 export interface SmartFolder {
   name: string;
@@ -95,6 +103,8 @@ export interface Backend {
   openExternal(url: string): Promise<void>;
   /** Opens the system print panel for the current page (PDF export). */
   print(title?: string): Promise<void>;
+  /** The print panel's paper size in points (A4 or US Letter by region); A4 where unknown. */
+  printPaper(): Promise<PaperSize>;
   /** Sets the window title (Window menu, Mission Control, and the name the print panel gives a PDF). */
   setWindowTitle(title: string): Promise<void>;
   /** Native macOS full screen for the window. */

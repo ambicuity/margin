@@ -22,7 +22,7 @@ import remarkMath from 'remark-math';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { CODE_FONT, inlineRuns, type InlineChild, type RunMarks } from './docxInline';
-import { TEMPLATES, type TemplateId } from './templates';
+import { TEMPLATES, type Template, type TemplateId } from './templates';
 
 export interface DocxExportOptions {
   title: string;
@@ -185,7 +185,7 @@ function numberingLevels(format: (typeof LevelFormat)[keyof typeof LevelFormat],
   }));
 }
 
-function headingStyles(font: string) {
+function headingStyles(font: string, centered = false) {
   return HEADINGS.map((id, index) => ({
     id,
     name: `heading ${index + 1}`,
@@ -193,21 +193,33 @@ function headingStyles(font: string) {
     next: 'Normal',
     quickFormat: true,
     run: { bold: true, size: HEADING_SIZES[index], font, color: '000000' },
-    paragraph: { keepNext: true, spacing: { before: 320, after: 120 }, outlineLevel: index },
+    paragraph: {
+      keepNext: true, spacing: { before: 320, after: 120 }, outlineLevel: index, indent: { firstLine: 0 },
+      ...(centered ? { alignment: AlignmentType.CENTER } : {}),
+    },
   }));
+}
+
+/** Twips: a book's first-line indent (about 1.5 em at 12 pt). */
+const BOOK_INDENT = 360;
+
+/** Default paragraph: spaced blocks, or a book's justified, indented, unspaced ones. */
+function bodyParagraph(template: Template) {
+  if (!template.docxBookParagraphs) return { spacing: { after: 160, line: 300 } };
+  return { spacing: { after: 0, line: 300 }, alignment: AlignmentType.JUSTIFIED, indent: { firstLine: BOOK_INDENT } };
 }
 
 /** Builds a Word document for the given Markdown and returns the .docx bytes. */
 export async function buildDocx(opts: DocxExportOptions): Promise<Uint8Array> {
-  const font = TEMPLATES[opts.template].docxFont;
+  const template = TEMPLATES[opts.template];
   const doc = new Document({
     title: opts.title,
     creator: 'Margin',
     styles: {
       default: {
-        document: { run: { font, size: BODY_SIZE }, paragraph: { spacing: { after: 160, line: 300 } } },
+        document: { run: { font: template.docxFont, size: BODY_SIZE }, paragraph: bodyParagraph(template) },
       },
-      paragraphStyles: headingStyles(font),
+      paragraphStyles: headingStyles(template.docxHeadingFont, template.docxBookParagraphs),
     },
     numbering: {
       config: [
