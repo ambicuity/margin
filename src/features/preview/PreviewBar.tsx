@@ -11,15 +11,16 @@ import { ChevronUpDown } from '../document/icons';
 import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
 import { Segmented } from '../shared/Segmented';
+import { t } from '../../i18n';
 
 const KIND_OPTIONS: { value: PreviewKind; label: string }[] = [
-  { value: 'web', label: 'Web' },
+  { value: 'web', label: t('Web') },
   { value: 'pdf', label: 'PDF' },
 ];
 
 const LAYOUT_OPTIONS: { value: Layout; label: string }[] = [
-  { value: 'split', label: 'Split' },
-  { value: 'full', label: 'Full' },
+  { value: 'split', label: t('Split') },
+  { value: 'full', label: t('Full') },
 ];
 
 function TemplatePill() {
@@ -38,7 +39,7 @@ function TemplatePill() {
         <ChevronUpDown />
       </button>
       {open && (
-        <Popover label="Template" onClose={closePop} anchor={anchorOf(anchor)} ignoreRef={anchor} className="pv-bar__menu">
+        <Popover label={t('Template')} onClose={closePop} anchor={anchorOf(anchor)} ignoreRef={anchor} className="pv-bar__menu">
           {TEMPLATE_IDS.map((id) => (
             <MenuItem key={id} label={TEMPLATES[id].label} checked={id === template}
               onSelect={() => { set({ template: id }); closePop(); }} />
@@ -49,7 +50,7 @@ function TemplatePill() {
               onSelect={() => { set({ template: templateValue(name) }); closePop(); }} />
           ))}
           <div className="ctx-menu__sep" role="separator" />
-          <MenuItem label="Add Template…" onSelect={() => { closePop(); void useCustomTemplates.getState().add(); }} />
+          <MenuItem label={t('Add Template…')} onSelect={() => { closePop(); void useCustomTemplates.getState().add(); }} />
         </Popover>
       )}
     </>
@@ -63,11 +64,11 @@ export function PreviewBar() {
   const setLayout = useView((s) => s.setLayout);
   return (
     <div className="pv-bar">
-      <Segmented label="Preview kind" value={pkind} options={KIND_OPTIONS} onChange={setPkind} />
+      <Segmented label={t('Preview kind')} value={pkind} options={KIND_OPTIONS} onChange={setPkind} />
       <span className="pv-bar__sep" />
       <TemplatePill />
       <span className="pv-bar__sep" />
-      <Segmented label="Layout" value={layout} options={LAYOUT_OPTIONS} onChange={setLayout} />
+      <Segmented label={t('Layout')} value={layout} options={LAYOUT_OPTIONS} onChange={setLayout} />
     </div>
   );
 }

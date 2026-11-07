@@ -11,6 +11,7 @@ import './history.css';
 import { useDialogFocus } from '../shared/useDialogFocus';
 import { EmptyState } from '../shared/EmptyState';
 import { ClockIcon } from '../shared/icons';
+import { t } from '../../i18n';
 
 const NO_VERSIONS: never[] = [];
 
@@ -24,7 +25,7 @@ function useVersionText(id: string | null, ms: number | null, current: string): 
       .then((text) => live && setLoaded({ key, text }))
       .catch((error: unknown) => {
         console.warn(`Could not read version ${ms} of ${id}`, error);
-        if (live) setLoaded({ key, text: 'This version could not be read.' });
+        if (live) setLoaded({ key, text: t('This version could not be read.') });
       });
     return () => { live = false; };
   }, [id, ms, key]);
@@ -34,7 +35,7 @@ function useVersionText(id: string | null, ms: number | null, current: string): 
 
 function VersionList({ rows, selected, empty, onPick }: { rows: HistoryRow[]; selected: HistoryRow; empty: boolean; onPick(i: number): void }) {
   return (
-    <div className="history__list" role="listbox" aria-label="Versions">
+    <div className="history__list" role="listbox" aria-label={t('Versions')}>
       {rows.map((row, i) => (
         <div key={row.ms ?? 'current'} role="option" aria-selected={row === selected}
           className={row === selected ? 'history__row history__row--on' : 'history__row'} onClick={() => onPick(i)}>
@@ -44,8 +45,8 @@ function VersionList({ rows, selected, empty, onPick }: { rows: HistoryRow[]; se
       ))}
       {empty ? (
         <div className="history__empty">
-          <strong>No earlier versions yet</strong>
-          <span>Versions are saved automatically while you write, and every time you press ⌘S.</span>
+          <strong>{t('No earlier versions yet')}</strong>
+          <span>{t('Versions are saved automatically while you write, and every time you press ⌘S.')}</span>
         </div>
       ) : null}
     </div>
@@ -57,8 +58,8 @@ function VersionText({ text, isCurrent }: { text: string; isCurrent: boolean }) 
   if (isCurrent && !text) {
     return (
       <div className="history__text history__text--empty" data-testid="history-text">
-        <EmptyState icon={<ClockIcon width={28} height={28} />} title="Nothing written yet"
-          detail="The current version has no text. Earlier versions appear on the left as you write." />
+        <EmptyState icon={<ClockIcon width={28} height={28} />} title={t('Nothing written yet')}
+          detail={t('The current version has no text. Earlier versions appear on the left as you write.')} />
       </div>
     );
   }
@@ -88,7 +89,7 @@ function useHistoryPanel() {
   const restore = async () => {
     if (id === null || selected.ms === null) return;
     await useEditor.getState().restoreVersion(id, selected.ms);
-    useView.getState().flash(`Restored the version from ${formatVersionTime(selected.ms)}`);
+    useView.getState().flash(t('Restored the version from {time}', { time: formatVersionTime(selected.ms) }));
     closePop();
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -105,14 +106,14 @@ export function HistoryPanel() {
 
   return (
     <div className="history-backdrop" onMouseDown={closePop}>
-      <div ref={dialogRef} className="history" role="dialog" aria-modal="true" aria-label="Version History" tabIndex={-1}
+      <div ref={dialogRef} className="history" role="dialog" aria-modal="true" aria-label={t('Version History')} tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
         <div className="history__head">
-          <span className="history__title">Version History</span>
+          <span className="history__title">{t('Version History')}</span>
           <span className="history__doc">{stripExt(nameOf(id))}</span>
           <span className="history__spacer" />
-          <button type="button" className="history__pill" disabled={selected.ms === null} onClick={() => void restore()}>Restore</button>
-          <button type="button" className="history__pill" onClick={closePop}>Done</button>
+          <button type="button" className="history__pill" disabled={selected.ms === null} onClick={() => void restore()}>{t('Restore')}</button>
+          <button type="button" className="history__pill" onClick={closePop}>{t('Done')}</button>
         </div>
         <div className="history__body">
           <VersionList rows={rows} selected={selected} empty={versions.length === 0} onPick={setIndex} />

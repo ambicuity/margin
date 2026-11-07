@@ -7,6 +7,7 @@ import { useEditor } from '../../stores/editor';
 import { EmptyState } from '../shared/EmptyState';
 import { jumpToHeading } from './outlineActions';
 import { useOutlineMoves } from './useOutlineMoves';
+import { t } from '../../i18n';
 
 function OutlineGlyph() {
   return (
@@ -35,11 +36,11 @@ export function OutlinePanel() {
   const moves = useOutlineMoves(id, text, entries);
   if (id === null) return null;
   if (entries.length === 0) {
-    return <EmptyState icon={<OutlineGlyph />} title="No headings yet" detail="Start a line with # and a space to make a heading; it appears here." />;
+    return <EmptyState icon={<OutlineGlyph />} title={t('No headings yet')} detail={t('Start a line with # and a space to make a heading; it appears here.')} />;
   }
   const { drag } = moves;
   return (
-    <nav className="outline" aria-label="Outline">
+    <nav className="outline" aria-label={t('Outline')}>
       <div ref={moves.listRef} className="outline__list">
         {entries.map((entry: OutlineEntry, i) => (
           <button key={`${entry.offset}:${entry.text}`} type="button" draggable
@@ -62,7 +63,7 @@ export function OutlinePanel() {
             aria-hidden="true" {...moves.dragProps(entries.length)} />
         )}
       </div>
-      <p id="outline-hint" className="outline__hint">Drag a heading, or press ⌥↑ ⌥↓, to move its section.</p>
+      <p id="outline-hint" className="outline__hint">{t('Drag a heading, or press ⌥↑ ⌥↓, to move its section.')}</p>
     </nav>
   );
 }

@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { Node } from '../../lib/backend';
 import { foldersIn, useLibrary } from '../../stores/library';
 import { rootName } from '../../stores/librarySelectors';
+import { t } from '../../i18n';
 
 interface Row {
   id: string;
@@ -39,7 +40,7 @@ export function WherePicker({ docId, parent, onPicked }: WherePickerProps) {
   const moveNode = useLibrary((s) => s.moveNode);
   const rows = useMemo(() => folderRows(nodes, root), [nodes, root]);
   return (
-    <div className="where-picker" role="listbox" aria-label="Move to folder">
+    <div className="where-picker" role="listbox" aria-label={t('Move to folder')}>
       {rows.map((row) => (
         <button
           key={row.id}

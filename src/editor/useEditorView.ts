@@ -18,6 +18,7 @@ import { typewriter } from './extensions/typewriter';
 import { wikilinkClick } from './extensions/wikilinkClick';
 import { wikilinkComplete } from './extensions/wikilinkComplete';
 import { marginTheme } from './theme';
+import { t } from '../i18n';
 
 export interface EditorViewProps {
   docId: string;
@@ -67,7 +68,7 @@ const externalSync = Annotation.define<boolean>();
 function spellAttributes(spell: boolean, language: Language): Extension {
   return EditorView.contentAttributes.of({
     lang: language,
-    'aria-label': 'Document text',
+    'aria-label': t('Document text'),
     spellcheck: spell ? 'true' : 'false',
     autocorrect: spell ? 'on' : 'off',
     autocapitalize: 'off',
@@ -107,7 +108,7 @@ interface Refs {
 }
 
 /** Shown only while a document has no text (docs/design/audit.md E-01). */
-const EMPTY_DOC_PLACEHOLDER = 'Start writing…';
+const EMPTY_DOC_PLACEHOLDER = t('Start writing…');
 
 function buildExtensions(refs: Refs): Extension[] {
   const p = () => refs.props.current as EditorViewProps;

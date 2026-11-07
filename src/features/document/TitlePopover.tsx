@@ -12,6 +12,7 @@ import { baseNameEnd, normalizeTitle, parseGoal, parseTags } from './titleCommit
 import { useActiveDoc } from './useActiveDoc';
 import { WherePicker } from './WherePicker';
 import { consumeTitleIntent } from '../palette/intents';
+import { t, tn } from '../../i18n';
 
 interface Fields {
   name: string;
@@ -105,32 +106,33 @@ export function TitlePopover({ anchorRef }: { anchorRef?: RefObject<HTMLElement 
   const { fields, patch, commit, nameRef, whereOpen, setWhereOpen, onKey } = useTitlePopoverState(id, open, closePop);
 
   if (!open || id === null || !node) return null;
-  const info = `Created ${formatTime(node.createdMs)} · Modified ${formatTime(node.modifiedMs)} · ${words} words`;
+  const info = tn('Created {created} · Modified {modified} · {n} word', 'Created {created} · Modified {modified} · {n} words', words,
+    { created: formatTime(node.createdMs), modified: formatTime(node.modifiedMs) });
 
   return (
-    <Popover label="Document info" onClose={closePop} anchor={anchorRef ? anchorOf(anchorRef) : undefined} ignoreRef={anchorRef} role="dialog" className="title-pop-panel">
+    <Popover label={t('Document info')} onClose={closePop} anchor={anchorRef ? anchorOf(anchorRef) : undefined} ignoreRef={anchorRef} role="dialog" className="title-pop-panel">
       <div className="title-pop">
-        <span className="title-pop__label" aria-hidden="true">Name:</span>
-        <input id="title-pop-name" aria-label="Name" ref={nameRef} className="title-pop__field title-pop__field--name" value={fields.name} spellCheck={false}
+        <span className="title-pop__label" aria-hidden="true">{t('Name:')}</span>
+        <input id="title-pop-name" aria-label={t('Name')} ref={nameRef} className="title-pop__field title-pop__field--name" value={fields.name} spellCheck={false}
           onChange={(e) => patch({ name: e.target.value })} onKeyDown={onKey} onBlur={commit} />
-        <span className="title-pop__label" aria-hidden="true">Tags:</span>
-        <input id="title-pop-tags" aria-label="Tags" className="title-pop__field" value={fields.tags} placeholder="#draft #alice" spellCheck={false}
+        <span className="title-pop__label" aria-hidden="true">{t('Tags:')}</span>
+        <input id="title-pop-tags" aria-label={t('Tags')} className="title-pop__field" value={fields.tags} placeholder="#draft #alice" spellCheck={false}
           onChange={(e) => patch({ tags: e.target.value })} onKeyDown={onKey} onBlur={commit} />
-        <span className="title-pop__label">Where:</span>
-        <button type="button" className="title-pop__where" aria-label={`Where: ${pathOf({ root }, node.parent)}`}
+        <span className="title-pop__label">{t('Where:')}</span>
+        <button type="button" className="title-pop__where" aria-label={t('Where: {folder}', { folder: pathOf({ root }, node.parent) })}
           aria-expanded={whereOpen} onClick={() => setWhereOpen((w) => !w)}>
           <FolderIcon />
           <span className="title-pop__where-label">{pathOf({ root }, node.parent)}</span>
           <ChevronUpDown />
         </button>
         {whereOpen && <WherePicker docId={id} parent={node.parent} onPicked={() => setWhereOpen(false)} />}
-        <span className="title-pop__label" aria-hidden="true">Goal:</span>
+        <span className="title-pop__label" aria-hidden="true">{t('Goal:')}</span>
         <div className="title-pop__goal-row">
-          <input id="title-pop-goal" aria-label="Goal" className="title-pop__field title-pop__field--goal" value={fields.goal} inputMode="numeric" placeholder="None" spellCheck={false}
+          <input id="title-pop-goal" aria-label={t('Goal')} className="title-pop__field title-pop__field--goal" value={fields.goal} inputMode="numeric" placeholder={t('None')} spellCheck={false}
             onChange={(e) => patch({ goal: e.target.value.replace(/\D/g, '') })} onKeyDown={onKey} onBlur={commit} />
-          <span className="title-pop__unit">words</span>
+          <span className="title-pop__unit">{t('words')}</span>
           <span className="title-pop__spacer" />
-          <button type="button" className="title-pop__link" onClick={() => openPop('history')}>Version History…</button>
+          <button type="button" className="title-pop__link" onClick={() => openPop('history')}>{t('Version History…')}</button>
         </div>
         <div className="title-pop__info">{info}</div>
       </div>

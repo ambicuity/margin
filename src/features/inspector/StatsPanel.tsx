@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { textStats, type TextStats } from '../../lib/text/stats';
 import { useEditor } from '../../stores/editor';
 import { getEditorHandle } from '../document/editorRef';
+import { t } from '../../i18n';
 
 export const STATS_DELAY_MS = 300;
 
@@ -30,16 +31,16 @@ function useSelectionText(): string {
 }
 
 const ROWS: [label: string, show: (s: TextStats) => string][] = [
-  ['Words', (s) => s.words.toLocaleString()],
-  ['Characters', (s) => s.characters.toLocaleString()],
-  ['Without spaces', (s) => s.charactersNoSpaces.toLocaleString()],
-  ['Sentences', (s) => s.sentences.toLocaleString()],
-  ['Paragraphs', (s) => s.paragraphs.toLocaleString()],
-  ['Reading time', (s) => `${s.readingMinutes} min`],
+  [t('Words'), (s) => s.words.toLocaleString()],
+  [t('Characters'), (s) => s.characters.toLocaleString()],
+  [t('Without spaces'), (s) => s.charactersNoSpaces.toLocaleString()],
+  [t('Sentences'), (s) => s.sentences.toLocaleString()],
+  [t('Paragraphs'), (s) => s.paragraphs.toLocaleString()],
+  [t('Reading time'), (s) => t('{minutes} min', { minutes: s.readingMinutes })],
 ];
 
-function StatsGroup({ title, stats }: { title: string; stats: TextStats }) {
-  const id = `stats-${title.toLowerCase()}`;
+function StatsGroup({ kind, title, stats }: { kind: 'selection' | 'document'; title: string; stats: TextStats }) {
+  const id = `stats-${kind}`;
   return (
     <section className="stats__group" role="group" aria-labelledby={id}>
       <h3 id={id} className="stats__title">{title}</h3>
@@ -62,8 +63,8 @@ export function StatsPanel() {
   const selection = useMemo(() => (selected.trim() ? textStats(selected) : null), [selected]);
   return (
     <div className="stats">
-      {selection && <StatsGroup title="Selection" stats={selection} />}
-      <StatsGroup title="Document" stats={doc} />
+      {selection && <StatsGroup kind="selection" title={t('Selection')} stats={selection} />}
+      <StatsGroup kind="document" title={t('Document')} stats={doc} />
     </div>
   );
 }

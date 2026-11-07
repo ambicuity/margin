@@ -8,6 +8,7 @@ import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
 import { anchorOf } from './anchor';
 import { ShareIcon } from './icons';
+import { t } from '../../i18n';
 
 type ExportKind = 'html' | 'md' | 'docx' | 'pdf';
 
@@ -30,18 +31,18 @@ export function ExportMenu() {
     closePop();
     exportDoc(kind).catch((error: unknown) => {
       console.error(`Export as ${kind} failed`, error);
-      flash('Couldn’t export the document');
+      flash(t('Couldn’t export the document'));
     });
   };
 
   return (
     <div ref={anchor} className="export-menu">
-      <IconButton className="doc-btn" label="Export" aria-haspopup="menu" aria-expanded={open} title="Export  ⌘E" onClick={() => (open ? closePop() : openPop('export'))}>
+      <IconButton className="doc-btn" label={t('Export')} aria-haspopup="menu" aria-expanded={open} title={`${t('Export')}  ⌘E`} onClick={() => (open ? closePop() : openPop('export'))}>
         <ShareIcon />
       </IconButton>
       {open && (
-        <Popover label="Export as" onClose={closePop} anchor={anchorOf(anchor)} align="right" ignoreRef={anchor} className="doc-menu">
-          <div className="popover__heading">Export as</div>
+        <Popover label={t('Export as')} onClose={closePop} anchor={anchorOf(anchor)} align="right" ignoreRef={anchor} className="doc-menu">
+          <div className="popover__heading">{t('Export as')}</div>
           {EXPORT_OPTIONS.map((o) => (
             <MenuItem key={o.kind} label={o.label} kbd={o.kbd} onSelect={() => run(o.kind)} />
           ))}

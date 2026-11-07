@@ -18,6 +18,7 @@ import { builtinFor } from '../../lib/export/customTemplate';
 import { templateRules } from '../../lib/export/templates';
 import { pagesFrom, pageSignature, usePagination, useWidth } from './usePagination';
 import './preview.css';
+import { t } from '../../i18n';
 
 /** Outer HTML of each top-level block of `html`. */
 export function splitBlocks(html: string): string[] {
@@ -41,7 +42,7 @@ function Pages({ blocks, style, breaks, custom }: { blocks: string[]; style: CSS
   return (
     <>
       {pages.map((page, i) => (
-        <PreviewArticle key={i} html={page.join('')} style={style} paged pageLabel={`${i + 1} of ${pages.length}`} custom={custom} />
+        <PreviewArticle key={i} html={page.join('')} style={style} paged pageLabel={t('{page} of {total}', { page: i + 1, total: pages.length })} custom={custom} />
       ))}
     </>
   );
@@ -73,7 +74,7 @@ export function Preview() {
         : <style>{templateRules(builtinId, `.preview[data-template="${builtinId}"] .pv-article`)}</style>}
       <div ref={desk} className={pdf ? 'preview__desk preview__desk--pdf' : 'preview__desk'} onClick={onClick}>
         {blocks.length === 0 ? (
-          <div className="preview__empty">No content to preview</div>
+          <div className="preview__empty">{t('No content to preview')}</div>
         ) : pdf ? (
           <Pages blocks={blocks} style={style} breaks={breaks} custom={custom} />
         ) : (

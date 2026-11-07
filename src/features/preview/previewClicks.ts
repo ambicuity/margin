@@ -7,6 +7,7 @@ import { resolveWikilink } from '../../lib/text/wikilinks';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { useView } from '../../stores/view';
+import { t } from '../../i18n';
 
 function toggleTask(box: HTMLInputElement): void {
   const pos = Number(box.dataset.pos);
@@ -21,13 +22,13 @@ function openWikilink(link: HTMLElement): void {
   const name = link.dataset.name ?? link.textContent ?? '';
   const id = link.dataset.id ?? resolveWikilink(name, files);
   if (id) void useEditor.getState().open(id);
-  else useView.getState().flash(`No document named “${name}”`);
+  else useView.getState().flash(t('No document named “{name}”', { name }));
 }
 
 function openLink(href: string): void {
   getBackend().openExternal(href).catch((error: unknown) => {
     console.error(`Could not open ${href}`, error);
-    useView.getState().flash('Couldn’t open the link');
+    useView.getState().flash(t('Couldn’t open the link'));
   });
 }
 

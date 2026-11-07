@@ -2,6 +2,8 @@
 // exports. The first three set font and size only; Book, Report and Docs add
 // layout rules (templateRules), scoped so they never reach the app.
 
+import { t } from '../../i18n';
+
 export type TemplateId = 'modern' | 'classic' | 'manuscript' | 'book' | 'report' | 'docs';
 
 export interface Template {
@@ -24,28 +26,28 @@ const SYSTEM_SANS = "-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-ser
 
 export const TEMPLATES: Record<TemplateId, Template> = {
   modern: {
-    label: 'Modern (Sans)',
+    label: t('Modern (Sans)'),
     font: SYSTEM_SANS,
     size: '17px',
     docxFont: 'Helvetica Neue',
     docxHeadingFont: 'Helvetica Neue',
   },
   classic: {
-    label: 'Classic (Serif)',
+    label: t('Classic (Serif)'),
     font: "'Source Serif 4', Georgia, serif",
     size: '19px',
     docxFont: 'Georgia',
     docxHeadingFont: 'Georgia',
   },
   manuscript: {
-    label: 'Manuscript (Mono)',
+    label: t('Manuscript (Mono)'),
     font: "'IBM Plex Mono', ui-monospace, monospace",
     size: '15.5px',
     docxFont: 'Courier New',
     docxHeadingFont: 'Courier New',
   },
   book: {
-    label: 'Book (Serif)',
+    label: t('Book (Serif)'),
     font: "'IBM Plex Serif', Georgia, serif",
     size: '18px',
     docxFont: 'Georgia',
@@ -53,14 +55,14 @@ export const TEMPLATES: Record<TemplateId, Template> = {
     docxBookParagraphs: true,
   },
   report: {
-    label: 'Report (Sans)',
+    label: t('Report (Sans)'),
     font: "'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif",
     size: '16px',
     docxFont: 'Arial',
     docxHeadingFont: 'Georgia',
   },
   docs: {
-    label: 'Docs (Plain)',
+    label: t('Docs (Plain)'),
     font: SYSTEM_SANS,
     size: '16px',
     docxFont: 'Arial',

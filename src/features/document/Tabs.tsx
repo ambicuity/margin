@@ -5,6 +5,7 @@ import { stripExt } from '../../lib/text/names';
 import { useEditor } from '../../stores/editor';
 import { nameOf } from '../../stores/paths';
 import { useView } from '../../stores/view';
+import { t } from '../../i18n';
 
 export const TABS_HEIGHT = 36;
 const MIDDLE_BUTTON = 1;
@@ -31,7 +32,7 @@ function Tab({ id, active }: { id: string; active: boolean }) {
       >
         {name}
       </div>
-      <button type="button" className="tab__close" aria-label={`Close ${name}`} title="Close tab" onClick={close}>×</button>
+      <button type="button" className="tab__close" aria-label={t('Close {name}', { name })} title={t('Close tab')} onClick={close}>×</button>
     </div>
   );
 }
@@ -44,7 +45,7 @@ export function Tabs() {
   return (
     <div className="tabs" role="tablist" style={{ height: TABS_HEIGHT }}>
       {tabs.map((id) => <Tab key={id} id={id} active={id === activeId} />)}
-      <button type="button" className="tabs__new" aria-label="New tab" title="New tab  ⌘T" onClick={() => openPop('palette:tab')}>+</button>
+      <button type="button" className="tabs__new" aria-label={t('New tab')} title={`${t('New tab')}  ⌘T`} onClick={() => openPop('palette:tab')}>+</button>
     </div>
   );
 }

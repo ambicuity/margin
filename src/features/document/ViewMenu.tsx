@@ -11,6 +11,7 @@ import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
 import { anchorOf } from './anchor';
 import { ChevronDown, LinesIcon } from './icons';
+import { t } from '../../i18n';
 
 const ACCELERATORS = new Map((registry.commands as { id: string; accelerator?: string }[]).map((c) => [c.id, c.accelerator]));
 const SYNTAX_SWATCH: Record<string, string> = { syntaxAdj: 'adj', syntaxNoun: 'noun', syntaxAdv: 'adv', syntaxVerb: 'verb', syntaxConj: 'conj' };
@@ -24,7 +25,7 @@ function GroupItems({ group, close }: { group: ModeGroup; close(): void }) {
   };
   return (
     <>
-      <MenuItem label={group.toggleId === 'toggleAuthors' ? group.label : `Enable ${group.label}`} kbd={kbdGlyphs(ACCELERATORS.get(group.toggleId))}
+      <MenuItem label={group.toggleId === 'toggleAuthors' ? group.label : t('Enable {mode}', { mode: group.label })} kbd={kbdGlyphs(ACCELERATORS.get(group.toggleId))}
         checked={group.isOn(settings)} onSelect={pick(group.toggle(settings))} />
       {group.options.map((o) => (
         <div key={o.id} className={group.isOn(settings) ? 'view-menu__opt' : 'view-menu__opt view-menu__opt--idle'}
@@ -48,7 +49,7 @@ function ViewMenuItems({ close }: { close(): void }) {
           <div className="popover__sep" />
         </Fragment>
       ))}
-      <MenuItem label="Dark appearance" kbd="⇧⌘L" checked={dark}
+      <MenuItem label={t('Dark appearance')} kbd="⇧⌘L" checked={dark}
         onSelect={() => { set({ appearance: dark ? 'light' : 'dark' }); close(); }} />
     </>
   );
@@ -66,13 +67,13 @@ export function ViewMenu() {
   const open = pop === 'view';
   return (
     <div ref={anchor} className="view-menu">
-      <IconButton className="doc-btn doc-btn--wide" label="View options" aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? closePop() : openPop('view'))}>
+      <IconButton className="doc-btn doc-btn--wide" label={t('View options')} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? closePop() : openPop('view'))}>
         <LinesIcon />
         <span className={anyMode ? 'view-menu__dot view-menu__dot--on' : 'view-menu__dot'} />
         <ChevronDown />
       </IconButton>
       {open && (
-        <Popover label="View options" onClose={closePop} anchor={anchorOf(anchor)} align="right" ignoreRef={anchor} className="doc-menu">
+        <Popover label={t('View options')} onClose={closePop} anchor={anchorOf(anchor)} align="right" ignoreRef={anchor} className="doc-menu">
           <ViewMenuItems close={closePop} />
         </Popover>
       )}
