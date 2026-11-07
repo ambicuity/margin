@@ -122,3 +122,41 @@
   user-select: text;
   -webkit-user-select: text;
 }
+
+/* Swipe left on a file (swipe.ts): the row slides over a red Trash button. */
+.lib-swipe {
+  position: relative;
+}
+
+.lib-row--settling {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.lib-swipe__trash {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--danger);
+  color: var(--on-danger);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.lib-swipe__label {
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-row--settling {
+    transition: none;
+  }
+}

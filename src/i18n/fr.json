@@ -634,5 +634,6 @@
   "Check Grammar": "Vérifier la grammaire",
   "No Guesses Found": "Aucune suggestion",
   "Learn Spelling": "Mémoriser l’orthographe",
-  "Ignore Spelling": "Ignorer l’orthographe"
+  "Ignore Spelling": "Ignorer l’orthographe",
+  "Move “{name}” to Trash": "Placer « {name} » dans la corbeille"
 }

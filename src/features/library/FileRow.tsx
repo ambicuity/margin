@@ -1,8 +1,11 @@
-import type { MouseEvent } from 'react';
+import { useCallback, useRef, type MouseEvent } from 'react';
 import type { Node } from '../../lib/backend/types';
 import { useDragSource } from '../../hooks/useDragMove';
 import { useView } from '../../stores/view';
-import { FileIcon } from '../shared/icons';
+import { FileIcon, TrashIcon } from '../shared/icons';
+import { useLibrary } from '../../stores/library';
+import { t } from '../../i18n';
+import { useSwipeRow } from './swipe';
 import './rows.css';
 
 export interface FileRowProps {
@@ -19,23 +22,42 @@ export interface FileRowProps {
 
 export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, dragIds, onClick }: FileRowProps) {
   const drag = useDragSource(dragIds);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const trash = useCallback(() => void useLibrary.getState().trashNode(node.id), [node.id]);
+  const swipe = useSwipeRow(node.id, rowRef, trash);
   const classes = ['lib-row', 'lib-row--file', active ? 'lib-row--active' : '', selected ? 'lib-row--selected' : '',
-    cursor ? 'lib-row--cursor' : ''].filter(Boolean).join(' ');
+    cursor ? 'lib-row--cursor' : '', swipe.moving ? '' : 'lib-row--settling'].filter(Boolean).join(' ');
+  const click = (e: MouseEvent<HTMLDivElement>): void => {
+    if (!swipe.closeIfOpen()) onClick(e);
+  };
 
   const onContextMenu = (e: MouseEvent<HTMLDivElement>): void => {
     e.preventDefault();
     useView.getState().openCtx({ kind: 'file', id: node.id, x: e.clientX, y: e.clientY });
   };
 
+  const label = t('Move “{name}” to Trash', { name: node.name });
   return (
+    // Swipe left to show the Trash button behind the row (swipe.ts). Keyboard and
+    // VoiceOver users have the same action in the row's menu and with ⌘⌫.
+    <div className="lib-swipe" onWheel={swipe.onWheel}>
+      {swipe.offset < 0 && (
+        <button type="button" className="lib-swipe__trash" style={{ width: -swipe.offset }} tabIndex={-1} aria-label={label} title={label}
+          onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); trash(); }}>
+          <TrashIcon />
+          <span className="lib-swipe__label">{t('Trash')}</span>
+        </button>
+      )}
     <div
+      ref={rowRef}
       id={rowId}
       role="option"
       aria-selected={selected || active}
       data-name={node.name}
       data-row={node.id}
       className={classes}
-      onClick={onClick}
+      style={swipe.offset ? { transform: `translateX(${swipe.offset}px)` } : undefined}
+      onClick={click}
       onContextMenu={onContextMenu}
       {...drag}
     >
@@ -48,6 +70,7 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
         <div className="lib-row__excerpt">{excerpt}</div>
         <div className="lib-row__rule" aria-hidden="true" />
       </div>
+    </div>
     </div>
   );
 }
