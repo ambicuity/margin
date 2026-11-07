@@ -7,6 +7,11 @@ describe('speakable', () => {
       .toEqual(['Title', 'Some bold and italic text with a link and code.', 'item one', 'task', 'a picture']);
   });
 
+  it('skips content-block lines; reads table rows as their cells; skips tag-only lines', () => {
+    const doc = 'Intro.\n\n/margin.png\n/Earth.md\n\n| Chapter | Words |\n|---|--:|\n| 1 | 2,183 |\n\nA #draft about #work.\n\n#guide #notes';
+    expect(speakable(doc)).toEqual(['Intro.', 'Chapter, Words', '1, 2,183', 'A draft about work.']);
+  });
+
   it('reads a wikilink by its shown name', () => {
     expect(speakable('See [[Earth]] and [[Research/Mars|the red planet]].')).toEqual(['See Earth and the red planet.']);
   });

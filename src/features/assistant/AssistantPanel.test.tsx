@@ -95,6 +95,16 @@ describe('AssistantPanel', () => {
     expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
   });
 
+  test('an answer that changes a link or tag is flagged before it replaces anything', async () => {
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: 'See [[Earth]] and #draft.' }, selection: { anchor: 0, head: 25 } });
+    const fake = fakeTransport([{ kind: 'text', text: 'Voir [[Terre]] et #brouillon.' }, { kind: 'done', refused: false, truncated: false }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Translate' }), { target: { value: 'Français' } }); });
+    expect(screen.getByRole('status')).toHaveTextContent('Check before replacing: this answer changes [[Earth]], #draft');
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeEnabled();
+  });
+
   test('Ask sends the writer’s own instruction', async () => {
     const fake = fakeTransport([{ kind: 'done', refused: false, truncated: false }]);
     setAiTransportForTests(fake.transport);

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t, tn } from '../../i18n';
 import { aiTransport } from '../../lib/ai/client';
+import { markupChanges } from '../../lib/ai/markup';
 import { wordCount } from '../../lib/text/words';
 import { ACTIONS, TONE_LABELS, TONES, TRANSLATE_TO, type AssistantAction, type Tone } from '../../lib/ai/prompts';
 import { useSettings } from '../../stores/settings';
@@ -122,6 +123,8 @@ export function AssistantPanel() {
     run({ id: 'ask', instruction: question });
   };
   const running = state.status === 'running';
+  // Links and tags an answer drops or changes would break; name them before Replace.
+  const changed = state.status === 'done' && mode === 'replace' && target ? markupChanges(target.text, state.answer) : [];
   const words = target ? wordCount(target.text) : 0;
   const scope = !target
     ? t('No document is open')
@@ -147,7 +150,11 @@ export function AssistantPanel() {
             {state.status !== 'idle' && (
               <section className="assistant__answer" aria-label={t('Answer')}>
                 <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? (state.thinking ? t('Thinking…') : t('Writing…')) : '')}</div>
-                {state.note && <p className={state.status === 'error' ? 'assistant__note assistant__note--error' : 'assistant__note'} role="status">{state.note}</p>}
+                {(state.note || changed.length > 0) && (
+                  <p className={state.status === 'error' ? 'assistant__note assistant__note--error' : 'assistant__note'} role="status">
+                    {state.note || t('Check before replacing: this answer changes {items}', { items: changed.join(', ') })}
+                  </p>
+                )}
                 <div className="assistant__actions">
                   {running && <button type="button" className="assistant__chip" onClick={stop}>{t('Stop')}</button>}
                   {state.status === 'done' && state.answer && (

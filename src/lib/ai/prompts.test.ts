@@ -9,6 +9,15 @@ describe('assistant prompts', () => {
     expect(r.prompt).toMatch(/spelling, grammar and punctuation/);
   });
 
+  it('every request asks to keep Margin’s markup: link targets, tags, content blocks, URLs, code', () => {
+    const { system } = buildRequest({ id: 'translate', language: 'Deutsch' }, 'x');
+    expect(system).toMatch(/\[\[link targets\]\]/);
+    expect(system).toMatch(/\[\[Earth\|Terre\]\]/);
+    expect(system).toMatch(/#tags/);
+    expect(system).toMatch(/start with a slash/);
+    expect(system).toMatch(/Don’t add links, tags or content blocks/);
+  });
+
   it('tone, translation and free questions fill in their instruction', () => {
     expect(buildRequest({ id: 'tone', tone: 'friendly' }, 'x').prompt).toMatch(/friendly tone/);
     expect(buildRequest({ id: 'translate', language: 'Deutsch' }, 'x').prompt).toMatch(/into Deutsch/);

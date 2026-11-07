@@ -62,6 +62,12 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Assistant: translations no longer rename [[link targets]] or #tags (they broke
+  links and tag lists), answers add no links or content blocks of their own, and
+  Shorten really shortens. An answer that still changes a link, tag, content
+  block or URL is flagged before Replace. Found by running every action on every
+  library document (`scripts/ai-eval.ts`).
+- Listen no longer reads content-block paths, table pipes or tag signs aloud.
 - AI: a saved key is checked with the service (Ollama Cloud lists models without
   one, so a wrong key looked fine); Ollama's error reasons are shown; a model
   with a single thinking level shows no choice; an empty document or an empty
