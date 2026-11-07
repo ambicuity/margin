@@ -12,6 +12,7 @@ import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
 import { Segmented } from '../shared/Segmented';
 import { t } from '../../i18n';
+import { useLayoutMode } from '../shell/stack';
 
 const KIND_OPTIONS: { value: PreviewKind; label: string }[] = [
   { value: 'web', label: t('Web') },
@@ -62,13 +63,19 @@ export function PreviewBar() {
   const layout = useView((s) => s.layout);
   const setPkind = useView((s) => s.setPkind);
   const setLayout = useView((s) => s.setLayout);
+  // A phone shows the preview full screen: no Split.
+  const isStack = useLayoutMode() === 'stack';
   return (
     <div className="pv-bar">
       <Segmented label={t('Preview kind')} value={pkind} options={KIND_OPTIONS} onChange={setPkind} />
       <span className="pv-bar__sep" />
       <TemplatePill />
-      <span className="pv-bar__sep" />
-      <Segmented label={t('Layout')} value={layout} options={LAYOUT_OPTIONS} onChange={setLayout} />
+      {!isStack && (
+        <>
+          <span className="pv-bar__sep" />
+          <Segmented label={t('Layout')} value={layout} options={LAYOUT_OPTIONS} onChange={setLayout} />
+        </>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
  *  saved beside it as `<Name>-1.png`… and referenced as content blocks. */
 import { invoke } from '@tauri-apps/api/core';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 import { getBackend } from '../../lib/backend';
 import { docxToMarkdown, type SavedImage } from '../../lib/import/docxToMarkdown';
 import { htmlToMarkdown } from '../../lib/import/htmlToMarkdown';
@@ -39,7 +40,8 @@ async function toMarkdown(fileName: string, bytes: Uint8Array, parent: string): 
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     return docxToMarkdown(buffer, { saveImage: imageSaver(splitExt(fileName)[0], parent) });
   }
-  if (!isTauri()) throw new Error(t('Importing .{ext} files needs the desktop app', { ext }));
+  // .doc, .rtf and .odt go through macOS `textutil`; .docx (above) is read here on every device.
+  if (!isTauri() || !can('officeImport')) throw new Error(t('Importing .{ext} files needs the desktop app', { ext }));
   const html = await invoke<string>('office_to_html', { bytes: Array.from(bytes), extension: ext });
   return htmlToMarkdown(html);
 }

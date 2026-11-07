@@ -7,6 +7,7 @@ import { useView } from '../../stores/view';
 import { GoalRing } from './GoalRing';
 import { useActiveDoc } from './useActiveDoc';
 import { activeModes } from '../modes/modes';
+import { can } from '../../platform';
 import { t, tn } from '../../i18n';
 
 export const STATUS_HEIGHT = 30;
@@ -44,7 +45,7 @@ export function StatusBar() {
   return (
     <div className="status-bar" style={{ height: STATUS_HEIGHT }}>
       <span className="status-bar__left">
-        <button type="button" className="status-bar__btn status-bar__hint" onClick={() => openPop('palette')}>⇧⌘P {t('Commands')}</button>
+        <button type="button" className="status-bar__btn status-bar__hint" onClick={() => openPop('palette')}>{can('shortcutHints') ? `⇧⌘P ${t('Commands')}` : t('Commands')}</button>
         <span className="status-bar__modes">{modes}</span>
       </span>
       {id !== null && (

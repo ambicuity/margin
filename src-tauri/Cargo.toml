@@ -41,15 +41,19 @@ keyring = { version = "3", features = ["apple-native"] }
 tokio = { version = "1", features = ["sync", "time"] }
 url = "2"
 
-# Native printing with a job title (src/print.rs) and display settings
-# (src/display.rs). Versions match what wry uses.
-[target.'cfg(target_os = "macos")'.dependencies]
+# Apple frameworks shared by the Mac and iPhone/iPad: Foundation and
+# LocalAuthentication (the app lock, src/lock.rs). Versions match what wry uses.
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSLocale", "NSArray", "NSScriptCommand", "NSDictionary", "NSValue", "NSError", "NSRange", "NSObjCRuntime"] }
-objc2-app-kit = { version = "0.3", features = ["NSPrintOperation", "NSPrintInfo", "NSWindow", "NSView", "NSResponder", "NSWorkspace", "NSHapticFeedback", "NSApplication", "NSMenu", "NSMenuItem", "NSColor", "NSColorSpace", "NSSpellChecker"] }
-objc2-web-kit = { version = "0.3", features = ["WKWebView", "objc2-app-kit"] }
 objc2-local-authentication = { version = "0.3", features = ["LAContext", "LAError", "LABiometryType", "block2"] }
 block2 = "0.6"
+
+# The Mac only: native printing with a job title (src/print.rs), display
+# settings (src/display.rs), the menu bar, spelling and Writing Tools.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", features = ["NSPrintOperation", "NSPrintInfo", "NSWindow", "NSView", "NSResponder", "NSWorkspace", "NSHapticFeedback", "NSApplication", "NSMenu", "NSMenuItem", "NSColor", "NSColorSpace", "NSSpellChecker"] }
+objc2-web-kit = { version = "0.3", features = ["WKWebView", "objc2-app-kit"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread", "net", "io-util"] }

@@ -14,6 +14,10 @@ import { TitlePopover } from './TitlePopover';
 import { useActiveDoc } from './useActiveDoc';
 import { ViewMenu } from './ViewMenu';
 import { t } from '../../i18n';
+import { useLayoutMode, useStack } from '../shell/stack';
+import { BackButton } from '../shell/BackButton';
+import { listTitle } from '../library/LibraryToolbar';
+import { useLibrary } from '../../stores/library';
 
 export const HEADER_HEIGHT = 56;
 
@@ -22,13 +26,26 @@ const docName = (id: string): string => stripExt(nameOf(id));
 const backLabelFor = (id: string | undefined): string => (id ? t('Back to {name}', { name: docName(id) }) : t('Back'));
 const forwardLabelFor = (id: string | undefined): string => (id ? t('Forward to {name}', { name: docName(id) }) : t('Forward'));
 
+/** The phone layout: back to the document's list, as in Notes ("‹ Margin"). */
+function StackBackButton() {
+  const root = useLibrary((s) => s.root);
+  const cwd = useLibrary((s) => s.cwd);
+  return (
+    <div className="doc-header__nav">
+      <BackButton to={listTitle(root, cwd)} onPress={() => useStack.getState().show('list')} />
+    </div>
+  );
+}
+
 function HistoryButtons() {
+  const isStack = useLayoutMode() === 'stack';
   const backTo = useEditor((s) => s.hist[s.hist.length - 1]);
   const forwardTo = useEditor((s) => s.fwd[0]);
   const back = useEditor((s) => s.back);
   const forward = useEditor((s) => s.forward);
   const backLabel = backLabelFor(backTo);
   const forwardLabel = forwardLabelFor(forwardTo);
+  if (isStack) return <StackBackButton />;
   return (
     <div className="doc-header__nav">
       <ShowPanelsButton className="doc-btn" />
@@ -72,6 +89,7 @@ function TitleButton() {
 }
 
 export function DocHeader() {
+  const isStack = useLayoutMode() === 'stack';
   const preview = useView((s) => s.preview);
   const toggle = useView((s) => s.toggle);
   const openPop = useView((s) => s.openPop);
@@ -81,11 +99,16 @@ export function DocHeader() {
       <HistoryButtons />
       <TitleButton />
       <div className="doc-header__actions">
-        <ViewMenu />
-        <ExportMenu />
-        <IconButton className="doc-btn" label={t('Search')} title={`${t('Search')}  ⌘F`} onClick={() => openPop('search')}>
-          <SearchIcon />
-        </IconButton>
+        {/* The phone layout keeps these in its bottom toolbar (PhoneToolbar). */}
+        {!isStack && (
+          <>
+            <ViewMenu />
+            <ExportMenu />
+            <IconButton className="doc-btn" label={t('Search')} title={`${t('Search')}  ⌘F`} onClick={() => openPop('search')}>
+              <SearchIcon />
+            </IconButton>
+          </>
+        )}
         <IconButton className={preview ? 'doc-btn doc-btn--on' : 'doc-btn'} label={t('Preview')} title={`${t('Preview')}  ⌘R`} aria-pressed={preview} onClick={() => toggle('preview')}>
           <PlayIcon />
         </IconButton>

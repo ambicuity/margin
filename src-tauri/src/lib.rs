@@ -5,9 +5,18 @@ mod i18n;
 mod lock;
 mod textcheck;
 mod display;
+// The menu bar and the Settings window are the Mac's; iOS has its own (src/mobile).
+#[cfg(desktop)]
+mod menu;
+#[cfg(mobile)]
+#[path = "mobile/menu.rs"]
 mod menu;
 mod print;
 mod scripting;
+#[cfg(desktop)]
+mod settings_window;
+#[cfg(mobile)]
+#[path = "mobile/settings_window.rs"]
 mod settings_window;
 mod watch;
 mod writing_tools;

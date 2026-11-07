@@ -3,13 +3,14 @@
 
 import { useEffect } from 'react';
 import { setDistractionFree } from '../features/palette/viewCommands';
+import { can } from '../platform';
 import { useView } from '../stores/view';
 
 const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export function useZenFullscreenSync(): void {
   useEffect(() => {
-    if (!isTauri()) return undefined;
+    if (!isTauri() || !can('windowChrome')) return undefined;
     let disposed = false;
     let unlisten: (() => void) | null = null;
     void import('@tauri-apps/api/window').then(async ({ getCurrentWindow }) => {

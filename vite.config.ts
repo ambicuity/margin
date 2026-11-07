@@ -16,6 +16,8 @@ export default defineConfig({
       ].map(([pkg, entry]) => [pkg, fileURLToPath(new URL(`./node_modules/${pkg}/${entry}`, import.meta.url))]),
     ),
   },
+  // TAURI_ENV_PLATFORM tells the page which platform it was built for (src/platform).
+  envPrefix: ['VITE_', 'TAURI_ENV_'],
   clearScreen: false,
   server: {
     port: 1420,

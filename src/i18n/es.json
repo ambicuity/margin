@@ -649,5 +649,9 @@
   "“{name}” isn’t an image Margin can import (PNG, JPEG, GIF or WebP)": "«{name}» no es una imagen que Margin pueda importar (PNG, JPEG, GIF o WebP)",
   "“{name}” is too large to import (the limit is 50 MB)": "«{name}» es demasiado grande para importarlo (el límite es de 50 MB)",
   "Can’t save {path}: it is larger than 200 MB": "No se puede guardar {path}: supera los 200 MB",
-  "Can’t move version history: {error}": "No se puede mover el historial de versiones: {error}"
+  "Can’t move version history: {error}": "No se puede mover el historial de versiones: {error}",
+  "Printing isn’t available on this device yet.": "La impresión aún no está disponible en este dispositivo.",
+  "Settings open inside the window on this device.": "En este dispositivo, los ajustes se abren dentro de la ventana.",
+  "PDF export isn’t available on this device yet. Export as HTML or Word instead.": "La exportación a PDF aún no está disponible en este dispositivo. Exporta como HTML o Word.",
+  "On this device: Listen reads the selection aloud. Apple’s Writing Tools are in the menu that appears when you select text.": "En este dispositivo: «Escuchar» lee la selección en voz alta. Las Herramientas de escritura de Apple están en el menú que aparece al seleccionar texto."
 }

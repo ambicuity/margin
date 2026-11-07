@@ -4,6 +4,7 @@ import { LockScreen } from './features/lock/LockScreen';
 import { useAutoLock } from './features/lock/useAutoLock';
 import { useLock } from './stores/lock';
 import { AppShell } from './features/shell/AppShell';
+import { bindStackNavigation, useLayoutMode, useStack } from './features/shell/stack';
 import { Sidebar } from './features/sidebar/Sidebar';
 import { LibraryList } from './features/library/LibraryList';
 import { DocumentPane } from './features/document/DocumentPane';
@@ -75,6 +76,9 @@ function Workspace() {
   const listOpen = useView((s) => s.list);
   const zen = useView((s) => s.zen);
   const widths = usePanelWidths();
+  const layout = useLayoutMode();
+  const stackScreen = useStack((s) => s.screen);
+  useEffect(() => bindStackNavigation(), []);
   const locked = useLock((s) => s.locked);
   useAutoLock();
   useEffect(() => {
@@ -94,6 +98,7 @@ function Workspace() {
         zen={zen}
         {...widths}
         onDetent={alignmentHaptic}
+        stack={layout === 'stack' ? stackScreen : null}
       />
       <CommandPalette />
       <AssistantPanel />

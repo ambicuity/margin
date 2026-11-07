@@ -8,6 +8,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import type { Backend, Hit, Meta, Node, PaperSize, TrashEntry, Version, TemplateFiles } from './types';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 
 interface RustNode {
   id: string;
@@ -40,8 +41,10 @@ export interface RustMeta {
   smart_folders?: { name: string; query: string }[];
 }
 
-// Word, RTF and OpenDocument are converted to Markdown (features/palette/importDocument.ts).
-const IMPORT_EXTENSIONS = ['md', 'markdown', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'docx', 'doc', 'rtf', 'odt'];
+// Word, RTF and OpenDocument become Markdown (features/palette/importDocument.ts): .docx on
+// every device, the others where the system converts them (macOS `textutil`).
+const SYSTEM_CONVERTED = ['doc', 'rtf', 'odt'];
+const IMPORT_EXTENSIONS = ['md', 'markdown', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'docx', ...(can('officeImport') ? SYSTEM_CONVERTED : [])];
 
 const fromRustNode = (n: RustNode): Node => ({
   id: n.id,
@@ -134,8 +137,9 @@ export function createTauriBackend(): Backend {
     openExternal: (url) => openUrl(url),
     print: (title) => invoke<void>('print_page', { title: title ?? null }),
     printPaper: () => invoke<PaperSize>('print_paper'),
-    setWindowTitle: (title) => getCurrentWindow().setTitle(title),
-    setFullscreen: (on) => getCurrentWindow().setFullscreen(on),
+    // iPhone and iPad have one full-screen window without a title.
+    setWindowTitle: (title) => (can('windowChrome') ? getCurrentWindow().setTitle(title) : Promise.resolve()),
+    setFullscreen: (on) => (can('windowChrome') ? getCurrentWindow().setFullscreen(on) : Promise.resolve()),
     readAuthors: (rel) => invoke<string | null>('read_authors', { rel }),
     writeAuthors: (rel, json) => invoke<void>('write_authors', { rel, json }),
     assetUrl: (rel) => (root ? convertFileSrc(`${root}/${rel}`) : ''),

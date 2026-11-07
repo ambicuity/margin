@@ -6,6 +6,9 @@
 //! read the open document's saved file. macOS asks the writer before another
 //! app may script Margin, so these need no token.
 
+// AppleScript is the Mac's: on iOS only the page's front-document report remains.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::sync::{Mutex, OnceLock};
 
 use tauri::{AppHandle, Emitter};

@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t, tn } from '../../i18n';
+import { can } from '../../platform';
 import { aiTransport } from '../../lib/ai/client';
 import { markupChanges } from '../../lib/ai/markup';
 import { wordCount } from '../../lib/text/words';
@@ -42,10 +43,15 @@ function OnDevice({ close }: { close(): void }) {
   return (
     <div className="assistant__section">
       <p className="assistant__hint">
-        {t('On this Mac: Apple’s Writing Tools proofread and rewrite the selection, and Listen reads it aloud.')}
+        {can('writingToolsButton')
+          ? t('On this Mac: Apple’s Writing Tools proofread and rewrite the selection, and Listen reads it aloud.')
+          // iOS offers Writing Tools in the text menu (select text, then Writing Tools).
+          : t('On this device: Listen reads the selection aloud. Apple’s Writing Tools are in the menu that appears when you select text.')}
       </p>
       <div className="assistant__actions">
-        <button type="button" className="assistant__chip" onClick={() => { close(); void openWritingTools(); }}>{t('Writing Tools')}</button>
+        {can('writingToolsButton') && (
+          <button type="button" className="assistant__chip" onClick={() => { close(); void openWritingTools(); }}>{t('Writing Tools')}</button>
+        )}
         <button type="button" className="assistant__chip" onClick={() => { close(); toggleListen(); }}>{t('Listen')}</button>
       </div>
     </div>

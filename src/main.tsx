@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { SettingsWindow } from './features/settings/SettingsWindow';
 import { applyInitialTheme } from './app/useTheme';
+import { applyPlatformClass } from './platform';
 import './styles/global.css';
 
+applyPlatformClass();
 applyInitialTheme();
 
 const container = document.getElementById('root');

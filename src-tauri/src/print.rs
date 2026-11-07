@@ -2,6 +2,7 @@
 //! the print job, so the Save as PDF dialog always suggested "Margin.pdf"; on
 //! macOS the job is created here so it carries the document's name.
 
+#[cfg(desktop)]
 use crate::i18n::trf;
 
 #[tauri::command]
@@ -11,10 +12,15 @@ pub fn print_page(window: tauri::WebviewWindow, title: Option<String>) -> Result
     {
         print_named(&window, title.unwrap_or_default())
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(all(desktop, not(target_os = "macos")))]
     {
         let _ = title;
         window.print().map_err(|e| trf("Can’t open the print panel: {error}", &[("error", &e.to_string())]))
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (window, title);
+        Err(crate::i18n::tr("Printing isn’t available on this device yet."))
     }
 }
 
@@ -67,6 +73,7 @@ pub struct PaperSize {
 const A4: PaperSize = PaperSize { width: 595.0, height: 842.0 };
 
 /// Sanity limits: anything outside these is not a real sheet of paper.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn plausible(size: PaperSize) -> PaperSize {
     let ok = |v: f64| v.is_finite() && (144.0..=2_000.0).contains(&v);
     if ok(size.width) && ok(size.height) { size } else { A4 }

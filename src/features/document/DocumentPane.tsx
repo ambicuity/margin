@@ -6,27 +6,31 @@ import { Preview } from '../preview/Preview';
 import { SearchPopover } from '../search/SearchPopover';
 import { DocHeader } from './DocHeader';
 import { EditorPane } from './EditorPane';
+import { PhoneToolbar } from './PhoneToolbar';
 import { StatusBar } from './StatusBar';
+import { useLayoutMode } from '../shell/stack';
 import { Tabs } from './Tabs';
 import './document.css';
 
 export function DocumentPane() {
   const preview = useView((s) => s.preview);
-  const split = useView((s) => s.layout === 'split');
+  const isStack = useLayoutMode() === 'stack';
+  // A phone is too narrow to write and read side by side: the preview fills the screen.
+  const split = useView((s) => s.layout === 'split') && !isStack;
   const zen = useView((s) => s.zen);
   const inspector = useView((s) => s.inspector);
   const showEditor = !preview || split;
   return (
     <div className={zen ? 'doc-pane doc-pane--zen' : 'doc-pane'} data-testid="document-pane">
       {!zen && <DocHeader />}
-      {!zen && <Tabs />}
+      {!zen && !isStack && <Tabs />}
       <div className={preview && split ? 'doc-pane__body doc-pane__body--split' : 'doc-pane__body'}>
         {showEditor && <EditorPane />}
         {preview && split && <div className="doc-pane__divider" />}
         {preview && <Preview />}
         {showEditor && !zen && inspector && <Inspector tab={inspector} />}
       </div>
-      {!zen && !(preview && !split) && <StatusBar />}
+      {!zen && !(preview && !split) && (isStack ? <PhoneToolbar /> : <StatusBar />)}
       <SearchPopover />
     </div>
   );

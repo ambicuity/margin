@@ -8,6 +8,10 @@
   --fs-title3: 15px;
   --fs-title2: 17px;
   --fs-title1: 20px;
+  /* iOS large title (navigation bars on the phone layout, features/shell/stack.ts) */
+  --fs-large-title: 30px;
+  /* The smallest comfortable touch target (Apple HIG: 44 × 44 pt). */
+  --touch-min: 44px;
 
   /* Spacing: 4-point grid */
   --sp-half: 2px;

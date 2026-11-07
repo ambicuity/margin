@@ -2,6 +2,7 @@
 // optional trailing count. Drop handling is layered on by the specific rows.
 
 import type { DragEvent, MouseEvent, ReactNode } from 'react';
+import { useStack } from '../shell/stack';
 import './sidebar.css';
 
 export interface SideRowProps {
@@ -26,7 +27,11 @@ export function SideRow(props: SideRowProps) {
       type="button"
       className={classes}
       aria-current={active ? 'true' : undefined}
-      onClick={onSelect}
+      onClick={() => {
+        onSelect();
+        // The phone layout: a chosen place shows its documents (a document opening shows itself).
+        useStack.getState().show('list');
+      }}
       onContextMenu={onContextMenu}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}

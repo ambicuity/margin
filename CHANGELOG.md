@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Margin for iPhone and iPad (in progress, runs in the iOS Simulator)**: the same engine as the Mac — library, editor, preview, assistant, versions, lock — in one window. On a phone the panels become screens, as in Notes: Places → Documents → Document, with labelled back buttons, a large title, Settings and Commands buttons, 44 pt touch targets and a bottom toolbar (View, Share, Search, word count); the preview fills the screen. Wider screens keep the Mac's columns. The library lives in the app's own folder, visible in the Files app. Not on iOS yet: PDF export, printing, .doc/.rtf/.odt import, grammar (spelling comes later), the menu bar and AppleScript.
+
 - Swipe left with two fingers on a document in the library list to show a red Trash button, as in Mail: a short swipe opens it; past the button the row resists, and only a long swipe arms the Trash (a darker “Release to Trash” button and a trackpad tick). Momentum after a flick never trashes a document. Scrolling the list never opens a row; clicking elsewhere closes it.
 
 - Lock Margin with Touch ID (or the Mac's password): Settings ▸ Privacy, at opening, on switching away or after minutes away, and Margin ▸ Lock Margin (⌃⌘L). While locked nothing is shown or reachable — commands, Settings, AppleScript text and links wait. The lock state lives in the app, not the page; it is a privacy screen, not encryption (FileVault protects files on disk).

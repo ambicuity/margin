@@ -13,6 +13,8 @@ import './library.css';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { anchorOf } from '../document/anchor';
 import { t, tn } from '../../i18n';
+import { useLayoutMode, useStack } from '../shell/stack';
+import { BackButton } from '../shell/BackButton';
 import { confirmAction } from '../../lib/confirm';
 
 export const SORT_LABELS: Record<SortKey, string> = {
@@ -123,9 +125,14 @@ export function LibraryToolbar() {
   const cwd = useLibrary((s) => s.cwd);
   const parent = parentCwd(cwd);
   const isFolder = !isSmartCwd(cwd);
+  // The phone layout: at the top of a place, back goes to the places (the sidebar).
+  const toPlaces = useLayoutMode() === 'stack' && parent === null;
   return (
     <>
       <div className="lib-toolbar">
+        {toPlaces ? (
+          <BackButton to={t('Locations')} onPress={() => useStack.getState().show('places')} />
+        ) : (
         <button
           type="button"
           className="lib-glass-btn"
@@ -136,6 +143,7 @@ export function LibraryToolbar() {
         >
           <ChevronLeftIcon />
         </button>
+        )}
         <h2 className="lib-toolbar__title">
           {isFolder && <FolderIcon className="lib-toolbar__folder" />}
           {cwd === 'recents' && <ClockIcon className="lib-toolbar__recents" />}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { t } from '../../i18n';
+import type { StackScreen } from './stack';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -16,6 +17,8 @@ export interface AppShellProps {
   onResizeList(w: number): void;
   /** A divider drag has just settled into a panel's default width. */
   onDetent?(): void;
+  /** The phone layout (features/shell/stack.ts): only this panel shows, full width. */
+  stack?: StackScreen | null;
 }
 
 import {
@@ -105,7 +108,23 @@ function Divider({ panel, onMouseDown }: DividerProps) {
   );
 }
 
+/** One panel at a time, full width; all three stay mounted so the editor keeps its state. */
+function StackShell({ sidebar, list, main, stack }: AppShellProps & { stack: StackScreen }) {
+  return (
+    <div className="shell shell--stack" data-screen={stack}>
+      <aside data-testid="sidebar" className="shell__sidebar" hidden={stack !== 'places'}>{sidebar}</aside>
+      <section data-testid="list" aria-label={t('Library')} className="shell__list" hidden={stack !== 'list'}>{list}</section>
+      <main data-testid="main" className="shell__main" hidden={stack !== 'document'}>{main}</main>
+    </div>
+  );
+}
+
 export function AppShell(props: AppShellProps) {
+  if (props.stack) return <StackShell {...props} stack={props.stack} />;
+  return <ColumnShell {...props} />;
+}
+
+function ColumnShell(props: AppShellProps) {
   const { sidebar, list, main, sidebarOpen, listOpen, sideW, listW } = props;
   const { isDragging, start } = usePanelDrag(props);
   const shellClass = isDragging ? 'shell shell--dragging' : 'shell';

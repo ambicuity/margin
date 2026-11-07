@@ -88,3 +88,106 @@
   border-radius: 0;
   box-shadow: none;
 }
+
+/* The phone layout (stack.ts): one panel fills the window, inside the safe
+   area (the notch, the Dynamic Island, the home indicator). */
+.shell--stack {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.shell--stack > [hidden] { display: none; }
+
+.shell--stack .shell__sidebar,
+.shell--stack .shell__list,
+.shell--stack .shell__main {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  --controls-inset: 0px;
+  --controls-top: 0px;
+}
+
+/* Apple HIG on the phone: 44 pt touch targets, body text at 17 pt, a large
+   title on the first screen and back buttons that name where they go. */
+.shell--stack .doc-btn.icon-btn,
+.shell--stack .lib-glass-btn,
+.shell--stack .icon-btn {
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+}
+
+.shell--stack .lib-toolbar,
+.shell--stack .side__top {
+  height: 56px;
+}
+
+.shell--stack .side-row {
+  height: var(--touch-min);
+  font-size: var(--fs-title2);
+}
+
+.shell--stack .side__top {
+  padding: 0 8px 0 18px;
+  justify-content: space-between;
+}
+
+.side__large-title {
+  margin: 0;
+  font-size: var(--fs-large-title);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.stack-back {
+  height: var(--touch-min);
+  min-width: var(--touch-min);
+  max-width: 9em;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px 0 2px;
+  color: var(--accent);
+  font-size: var(--fs-title2);
+}
+
+.stack-back svg { flex: none; width: 20px; height: 20px; }
+
+.stack-back__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack-back:active { opacity: 0.5; }
+
+/* The phone's bottom toolbar (PhoneToolbar.tsx), above the home indicator. */
+.phone-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 0.5px solid var(--line);
+}
+
+.phone-toolbar__spacer { flex: 1; }
+
+.phone-toolbar__words {
+  height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: var(--fs-footnote);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* The title gets the room the toolbar freed. */
+.shell--stack .doc-header__title { min-width: 0; flex: 1; }

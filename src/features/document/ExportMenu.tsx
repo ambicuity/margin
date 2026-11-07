@@ -9,6 +9,7 @@ import { Popover } from '../shared/Popover';
 import { anchorOf } from './anchor';
 import { ShareIcon } from './icons';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 
 type ExportKind = 'html' | 'md' | 'docx' | 'pdf';
 
@@ -18,6 +19,9 @@ const EXPORT_OPTIONS: { kind: ExportKind; label: string; kbd?: string }[] = [
   { kind: 'docx', label: 'Word (.docx)' },
   { kind: 'pdf', label: 'PDF', kbd: '⌘P' },
 ];
+
+/** What this device can export: PDF needs the system print panel. */
+const exportOptions = () => EXPORT_OPTIONS.filter((o) => o.kind !== 'pdf' || can('print'));
 
 export function ExportMenu() {
   const pop = useView((s) => s.pop);
@@ -43,7 +47,7 @@ export function ExportMenu() {
       {open && (
         <Popover label={t('Export as')} onClose={closePop} anchor={anchorOf(anchor)} align="right" ignoreRef={anchor} className="doc-menu">
           <div className="popover__heading">{t('Export as')}</div>
-          {EXPORT_OPTIONS.map((o) => (
+          {exportOptions().map((o) => (
             <MenuItem key={o.kind} label={o.label} kbd={o.kbd} onSelect={() => run(o.kind)} />
           ))}
         </Popover>

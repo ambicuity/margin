@@ -10,11 +10,13 @@ import { smartCwd } from '../../stores/smartFolders';
 import { useView } from '../../stores/view';
 import { useTextIndex } from '../library/textIndex';
 import { IconButton } from '../shared/IconButton';
-import { ClockIcon, SidebarIcon, SmartFolderIcon, TrashIcon } from '../shared/icons';
+import { ClockIcon, GearIcon, SidebarIcon, SmartFolderIcon, TrashIcon } from '../shared/icons';
+import { openSettings } from '../settings/windowBridge';
 import { FavoriteRow } from './FavoriteRow';
 import { LocationRow, type LocationKind } from './LocationRow';
 import { favoriteAll, trashAll } from './sidebarActions';
 import { SideRow } from './SideRow';
+import { useLayoutMode } from '../shell/stack';
 import { TagRow } from './TagRow';
 import './sidebar.css';
 import { t } from '../../i18n';
@@ -121,15 +123,29 @@ export function Sidebar() {
   const cwd = useLibrary((s) => s.cwd);
   const activeId = useEditor((s) => s.activeId);
   const toggle = useView((s) => s.toggle);
+  const isStack = useLayoutMode() === 'stack';
   const locations = useMemo(() => locationsOf(root, nodes), [root, nodes]);
 
   return (
     <nav className="side" aria-label={t('Sidebar')}>
       <div className="side__top">
-        <span className="side__lights" aria-hidden="true" />
-        <IconButton label={t('Hide sidebar')} title={`${t('Hide sidebar')}  ⌘1`} onClick={() => toggle('sidebar')}>
-          <SidebarIcon />
-        </IconButton>
+        {isStack ? (
+          // The phone layout: the first screen, with a large title and Settings (iOS navigation bar).
+          <>
+            <h1 className="side__large-title">Margin</h1>
+            <IconButton className="side__settings" label={t('Settings')} onClick={openSettings}>
+              <GearIcon />
+            </IconButton>
+          </>
+        ) : (
+          <span className="side__lights" aria-hidden="true" />
+        )}
+        {/* The phone layout has no sidebar to hide: it is a screen of its own. */}
+        {!isStack && (
+          <IconButton label={t('Hide sidebar')} title={`${t('Hide sidebar')}  ⌘1`} onClick={() => toggle('sidebar')}>
+            <SidebarIcon />
+          </IconButton>
+        )}
       </div>
       <div className="side__scroll">
         <div role="group" aria-label={t('Locations')}>

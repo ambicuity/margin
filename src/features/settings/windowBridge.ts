@@ -9,6 +9,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { emit, emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { useEffect } from 'react';
+import { can } from '../../platform';
 import { useView } from '../../stores/view';
 import { restoreSampleDocuments, switchLibraryRoot } from './libraryRoot';
 import { startSettingsSync, type SettingsMessage, type SettingsTransport } from './settingsSync';
@@ -33,9 +34,9 @@ export function parseLibraryAction(payload: unknown): LibraryAction | null {
   return null;
 }
 
-/** ⌘,: the Settings window in the app, the sheet in a browser. */
+/** ⌘,: the Settings window on the Mac, the sheet on iPhone, iPad and in a browser. */
 export function openSettings(): void {
-  if (!isTauri()) {
+  if (!can('settingsWindow')) {
     useView.getState().openPop('prefs');
     return;
   }

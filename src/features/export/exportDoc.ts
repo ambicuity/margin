@@ -19,6 +19,7 @@ import { activeCustomTemplate, scopedTemplateCss } from '../preview/customTempla
 import { builtinFor } from '../../lib/export/customTemplate';
 import { preparePrintRoot, printRoot } from './printRoot';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 
 export type ExportKind = 'html' | 'md' | 'docx' | 'pdf';
 
@@ -113,7 +114,14 @@ export async function exportDoc(kind: ExportKind): Promise<void> {
     flash(t('Open a document to export it'));
     return;
   }
-  if (kind === 'pdf') return printPdf(doc);
+  if (kind === 'pdf') {
+    // PDF is printed to a file through the system print panel, which iPhone and iPad don't offer here yet.
+    if (!can('print')) {
+      flash(t('PDF export isn’t available on this device yet. Export as HTML or Word instead.'));
+      return;
+    }
+    return printPdf(doc);
+  }
   // The name it would be saved under, for a message if anything fails on the way.
   let name = kind === 'md' ? doc.name : exportFileName(doc.name, kind);
   try {

@@ -4,6 +4,7 @@
 import { useState, type MouseEvent } from 'react';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
+import { useStack } from '../shell/stack';
 
 export function useRowSelection(fileOrder: string[], setCursor: (id: string | null) => void) {
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -30,6 +31,8 @@ export function useRowSelection(fileOrder: string[], setCursor: (id: string | nu
     useLibrary.getState().setSelection([]);
     setAnchor(id);
     setCursor(id);
+    // The phone layout: tapping a document shows it, even the one already open.
+    useStack.getState().show('document');
     void useEditor.getState().open(id);
   };
 }
