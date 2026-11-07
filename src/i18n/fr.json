@@ -92,7 +92,6 @@
   "View options": "Options de présentation",
   "Move to folder": "Déplacer vers un dossier",
   "Margin can’t open “{name}”": "Margin ne peut pas ouvrir “{name}”",
-  "Couldn’t import the dropped file": "Impossible d’importer le fichier déposé",
   "Copied the selection as HTML": "Sélection copiée en HTML",
   "Copied the selection as rich text": "Sélection copiée en texte enrichi",
   "Copied the document as HTML": "Document copié en HTML",
@@ -643,5 +642,8 @@
   "You can’t undo this.": "Cette action est irréversible.",
   "Delete “{name}” immediately?": "Supprimer « {name} » immédiatement ?",
   "Delete": "Supprimer",
-  "Nothing in this document is called “{name}”": "Rien dans ce document ne s’appelle « {name} »"
+  "Nothing in this document is called “{name}”": "Rien dans ce document ne s’appelle « {name} »",
+  "Couldn’t export {name}: {reason}": "Impossible d’exporter {name} : {reason}",
+  "Couldn’t import “{name}”: {reason}": "Impossible d’importer « {name} » : {reason}",
+  "“{name}” isn’t an image Margin can show (JPEG, PNG, GIF or WebP)": "« {name} » n’est pas une image que Margin peut afficher (JPEG, PNG, GIF ou WebP)"
 }

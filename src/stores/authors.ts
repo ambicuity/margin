@@ -18,19 +18,25 @@ interface AuthorsState {
   loaded: Record<string, LoadedAuthors>;
   load(id: string): Promise<void>;
   changed(id: string, spans: AuthorSpan[]): void;
-  flush(): Promise<void>;
+  /** Writes pending marks; false if any couldn't be written. */
+  flush(): Promise<boolean>;
 }
 
 const pending = new Map<string, AuthorSpan[]>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-async function save(id: string, spans: AuthorSpan[]): Promise<void> {
+/** False when the marks couldn't be written (quitting and switching libraries then ask or stop). */
+async function save(id: string, spans: AuthorSpan[]): Promise<boolean> {
   const text = useEditor.getState().texts[id];
-  if (text === undefined) return;
+  if (text === undefined) return true;
   try {
     await getBackend().writeAuthors(id, authorsFileFor(text, spans));
+    return true;
   } catch (error) {
     console.warn(`Could not save authorship for ${id}`, error);
+    // Kept, so a later flush tries again.
+    if (!pending.has(id)) pending.set(id, spans);
+    return false;
   }
 }
 
@@ -60,7 +66,8 @@ export const useAuthors = create<AuthorsState>()((set, get) => ({
     timer = null;
     const jobs = [...pending];
     pending.clear();
-    await Promise.all(jobs.map(([id, spans]) => save(id, spans)));
+    const results = await Promise.all(jobs.map(([id, spans]) => save(id, spans)));
+    return results.every(Boolean);
   },
 }));
 

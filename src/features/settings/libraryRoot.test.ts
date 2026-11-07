@@ -4,6 +4,7 @@ import type { MockBackend } from '../../lib/backend/mock';
 import { initialEditorState, useEditor } from '../../stores/editor';
 import { initialLibraryState, useLibrary } from '../../stores/library';
 import { changeLibraryRoot } from './libraryRoot';
+import { useAuthors } from '../../stores/authors';
 
 const WELCOME = 'Welcome.md';
 let backend: MockBackend;
@@ -36,4 +37,19 @@ describe('changeLibraryRoot', () => {
     expect(useEditor.getState().texts[WELCOME]).toBe('must not be lost');
     expect(useEditor.getState().dirty).toContain(WELCOME);
   });
+
+  it('saves the authorship marks before switching, and stays when they can’t be saved', async () => {
+    const written: string[] = [];
+    backend.writeAuthors = async (id: string) => { written.push(id); };
+    useAuthors.getState().changed(WELCOME, [{ from: 0, to: 4, author: 'ai' }]);
+    await changeLibraryRoot();
+    expect(written).toEqual([WELCOME]);
+
+    (backend.setRoot as ReturnType<typeof vi.fn>).mockClear();
+    useAuthors.getState().changed(WELCOME, [{ from: 0, to: 4, author: 'ai' }]);
+    backend.writeAuthors = () => Promise.reject(new Error('disk full'));
+    await changeLibraryRoot();
+    expect(backend.setRoot).not.toHaveBeenCalled();
+  });
 });
+

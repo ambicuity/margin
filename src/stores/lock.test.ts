@@ -87,3 +87,26 @@ describe('when Margin locks itself', () => {
     expect(lockAfterAway('60', 59 * MIN)).toBe(false);
   });
 });
+
+describe('locking with unsaved work', () => {
+  afterEach(() => setLockTransportForTests(null));
+
+  it('pending edits are saved before the lock (the app refuses file access while locked); after unlocking the library is reread', async () => {
+    const order: string[] = [];
+    const { useEditor } = await import('./editor');
+    const { useLibrary } = await import('./library');
+    vi.spyOn(useEditor.getState(), 'flushAll').mockImplementation(async () => { order.push('save'); return true; });
+    vi.spyOn(useLibrary.getState(), 'refresh').mockImplementation(async () => { order.push('refresh'); });
+    setLockTransportForTests({
+      info: async () => ({ locked: false, available: true, touchId: true }),
+      lock: async () => { order.push('lock'); },
+      unlock: async () => true,
+    });
+    useLock.setState({ locked: false, available: true, unlocking: false, error: '' });
+    await useLock.getState().lockNow();
+    await useLock.getState().unlock();
+    expect(order).toEqual(['save', 'lock', 'save', 'refresh']);
+    vi.restoreAllMocks();
+  });
+});
+

@@ -5,6 +5,7 @@ import { initialEditorState, useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { useView } from '../../stores/view';
 import { useTextIndex } from '../library/textIndex';
+import { useAuthors } from '../../stores/authors';
 
 const flash = (msg: string) => useView.getState().flash(msg);
 
@@ -23,7 +24,9 @@ export async function changeLibraryRoot(): Promise<void> {
 export async function switchLibraryRoot(picked: string): Promise<void> {
   const backend = getBackend();
   try {
-    if (!(await useEditor.getState().flushAll())) {
+    // Documents and their authorship marks are written to this library before leaving it.
+    const marksSaved = await useAuthors.getState().flush();
+    if (!(await useEditor.getState().flushAll()) || !marksSaved) {
       flash(t('Your changes couldn’t be saved, so the library wasn’t switched'));
       return;
     }

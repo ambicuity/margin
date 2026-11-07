@@ -66,4 +66,17 @@ describe('exportDoc', () => {
     await exportDoc('pdf');
     expect(useView.getState().toast).toBe('Couldn’t open the print panel');
   });
+
+  it('a failed save says so, with the reason, instead of failing silently', async () => {
+    backend.saveBytes = vi.fn(async () => { throw new Error('The disk is full'); });
+    await expect(exportDoc('html')).resolves.toBeUndefined();
+    expect(useView.getState().toast).toBe('Couldn’t export Welcome.html: The disk is full');
+  });
+
+  it('a failed conversion says so too', async () => {
+    backend.pickSavePath = vi.fn(async () => { throw new Error('dialog broke'); });
+    await expect(exportDoc('docx')).resolves.toBeUndefined();
+    expect(useView.getState().toast).toBe('Couldn’t export Welcome.docx: dialog broke');
+  });
 });
+

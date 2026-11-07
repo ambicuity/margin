@@ -29,9 +29,10 @@ export function splitBlocks(html: string): string[] {
 
 function useRenderedBlocks(): { text: string; blocks: string[] } {
   const text = useEditor((s) => (s.activeId === null ? '' : s.texts[s.activeId] ?? ''));
+  const activeId = useEditor((s) => s.activeId);
   const nodes = useLibrary((s) => s.nodes);
   const indexTexts = useTextIndex((s) => s.texts);
-  const html = usePreviewHtml(text, nodes, indexTexts);
+  const html = usePreviewHtml(text, nodes, indexTexts, activeId);
   const blocks = useMemo(() => (html ? splitBlocks(html) : []), [html]);
   return { text, blocks };
 }

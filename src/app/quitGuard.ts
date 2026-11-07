@@ -13,13 +13,13 @@ const UNSAVED_PROMPT = t('Some changes couldn’t be saved. Quit anyway?');
 /** Saves every document and the library metadata; false if a document failed to save. */
 export async function saveEverything(): Promise<boolean> {
   const isSaved = await useEditor.getState().flushAll();
-  await useAuthors.getState().flush();
+  const marksSaved = await useAuthors.getState().flush();
   if (useLibrary.getState().loaded) {
     await useLibrary.getState().saveMeta().catch((error: unknown) => {
       console.warn('Could not save library metadata on quit', error);
     });
   }
-  return isSaved;
+  return isSaved && marksSaved;
 }
 
 /** True when it is safe to quit: everything saved, or the user accepted the loss. */

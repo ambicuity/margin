@@ -114,10 +114,19 @@ export async function exportDoc(kind: ExportKind): Promise<void> {
     return;
   }
   if (kind === 'pdf') return printPdf(doc);
-  const payload = await payloadFor(kind, doc);
-  const backend = getBackend();
-  const path = await backend.pickSavePath(payload.fileName);
-  if (!path) return;
-  await backend.saveBytes(path, payload.bytes);
-  flash(t('Exported {name}', { name: basename(path) }));
+  // The name it would be saved under, for a message if anything fails on the way.
+  let name = kind === 'md' ? doc.name : exportFileName(doc.name, kind);
+  try {
+    const payload = await payloadFor(kind, doc);
+    name = payload.fileName;
+    const backend = getBackend();
+    const path = await backend.pickSavePath(payload.fileName);
+    if (!path) return;
+    name = basename(path);
+    await backend.saveBytes(path, payload.bytes);
+    flash(t('Exported {name}', { name }));
+  } catch (error) {
+    console.error(`Could not export ${name}`, error);
+    flash(t('Couldn’t export {name}: {reason}', { name, reason: error instanceof Error ? error.message : String(error) }));
+  }
 }

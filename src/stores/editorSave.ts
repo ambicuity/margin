@@ -82,9 +82,28 @@ function markMissing({ set }: EditorCtx, id: string): false {
   return false;
 }
 
-/** Writes one document; `force` (⌘S) also recreates a file that vanished. False when not saved. */
-export async function persist(ctx: EditorCtx, id: string, force: boolean): Promise<boolean> {
+/** The save in progress per document: the next one waits for it. */
+const inFlight = new Map<string, Promise<boolean>>();
+
+/**
+ * Writes one document; `force` (⌘S) also recreates a file that vanished. False
+ * when not saved. Saves of one document run one after another: two at once would
+ * both expect the old stamp, and the second would take the first for an outside
+ * change and keep a needless "(conflict)" copy of the writer's own text.
+ */
+export function persist(ctx: EditorCtx, id: string, force: boolean): Promise<boolean> {
   cancelPending(id);
+  const previous = inFlight.get(id);
+  const run = (previous ?? Promise.resolve(true))
+    .catch(() => false)
+    // Queued behind another save: write only if there is something new (or ⌘S insists).
+    .then(() => (previous && !force && !ctx.get().dirty.includes(id) ? true : writeNow(ctx, id, force)));
+  inFlight.set(id, run);
+  void run.finally(() => { if (inFlight.get(id) === run) inFlight.delete(id); });
+  return run;
+}
+
+async function writeNow(ctx: EditorCtx, id: string, force: boolean): Promise<boolean> {
   const text = ctx.get().texts[id];
   if (text === undefined) return true;
   const isMissing = ctx.get().missing.includes(id);
@@ -99,7 +118,10 @@ export async function persist(ctx: EditorCtx, id: string, force: boolean): Promi
     flash(t('Couldn’t save “{name}”', { name: nameOf(id) }));
     return false;
   }
-  ctx.set((s) => ({ dirty: without(s.dirty, id), missing: without(s.missing, id) }));
+  // Edited again while this was being written: still dirty, the next save writes that.
+  ctx.set((s) => (s.texts[id] === text
+    ? { dirty: without(s.dirty, id), missing: without(s.missing, id) }
+    : { missing: without(s.missing, id) }));
   try {
     await snapshotIfDue(ctx, id, text, force);
   } catch (error) {

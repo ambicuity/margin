@@ -86,5 +86,11 @@ describe('section folding', () => {
     const heading = view.contentDOM.querySelector('.cm-line')!;
     expect(heading.textContent).toBe('# Book');
   });
+
+  test('Fold All puts the caret on the heading of the section it was in, not the first one', () => {
+    const view = setup(DOC.indexOf('End.'));
+    foldAllSections(view);
+    expect(view.state.selection.main.head).toBe(DOC.indexOf('# Appendix') + '# Appendix'.length);
+  });
 });
 

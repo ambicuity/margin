@@ -46,11 +46,15 @@ async function loadDoc(before: EditorStore, id: string): Promise<Loaded | null> 
   }
 }
 
+/** Bumped by every open: a slower, earlier open never replaces a later one. */
+let opening = 0;
+
 export async function open({ set, get }: EditorCtx, id: string, opts: OpenOptions = {}): Promise<void> {
   const before = get();
   if (id === before.activeId) return;
+  const mine = ++opening;
   const loaded = await loadDoc(before, id);
-  if (!loaded) return;
+  if (!loaded || mine !== opening) return;
   const s = get();
   const push = opts.push !== false && s.activeId !== null;
   set({

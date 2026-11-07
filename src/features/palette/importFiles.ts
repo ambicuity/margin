@@ -59,13 +59,22 @@ export async function importFiles(): Promise<void> {
   else if (imported > 1) flash(tn('Imported {n} file', 'Imported {n} files', imported));
 }
 
+/** The picked files that are images, and the name of the first one that isn't. */
+export function splitImages(paths: readonly string[]): { images: string[]; notImage: string | null } {
+  const images = paths.filter((p) => IMAGE_RE.test(p));
+  const other = paths.find((p) => !IMAGE_RE.test(p));
+  return { images, notImage: other ? basename(other) : null };
+}
+
 /** Picks images, copies them next to the active document and inserts `/name.ext` lines. */
 export async function insertImages(v: EditorView): Promise<void> {
   if (!isTauri()) {
     flash(DESKTOP_ONLY);
     return;
   }
-  const images = (await getBackend().pickImport()).filter((p) => IMAGE_RE.test(p));
+  const { images, notImage } = splitImages(await getBackend().pickImport());
+  // A picked file that isn't an image is named, not silently left out.
+  if (notImage) flash(t('“{name}” isn’t an image Margin can show (JPEG, PNG, GIF or WebP)', { name: notImage }));
   if (!images.length) return;
   const id = activeId();
   const parent = id ? parentOf(id) : '';

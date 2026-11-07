@@ -90,6 +90,7 @@ export const useLock = create<LockState>()((set, get) => ({
     try {
       const ok = await lockTransport().unlock(t('unlock Margin'));
       set({ locked: !ok, unlocking: false });
+      if (ok) await catchUpAfterUnlock();
     } catch (e) {
       set({ unlocking: false, error: errorText(e) });
     }
@@ -109,12 +110,40 @@ export function whenUnlocked(): Promise<void> {
   });
 }
 
-/** Hide first, then tell Rust: nothing stays on screen while the call runs. */
+/**
+ * Hide first (nothing stays on screen), save what's pending (the app refuses
+ * file access while locked), then lock the app. A save that fails stays pending
+ * and is written after unlocking.
+ */
 async function lockSteps(): Promise<void> {
   useLock.setState({ locked: true, error: '' });
   useView.getState().set({ pop: null, ctx: null });
   stopListening();
+  await saveBeforeLocking();
   await lockTransport().lock();
+}
+
+async function saveBeforeLocking(): Promise<void> {
+  try {
+    const { useEditor } = await import('./editor');
+    const { useAuthors } = await import('./authors');
+    await useEditor.getState().flushAll();
+    await useAuthors.getState().flush();
+  } catch (error) {
+    console.error('Could not save before locking', error);
+  }
+}
+
+/** Back from the lock: write anything that waited, and reread the library (outside changes were refused meanwhile). */
+async function catchUpAfterUnlock(): Promise<void> {
+  try {
+    const { useEditor } = await import('./editor');
+    const { useLibrary } = await import('./library');
+    await useEditor.getState().flushAll();
+    await useLibrary.getState().refresh();
+  } catch (error) {
+    console.error('Could not catch up after unlocking', error);
+  }
 }
 
 const MINUTE = 60_000;

@@ -52,17 +52,21 @@ describe('listen', () => {
 
   it('a stopped reading’s late “end” doesn’t end a new one; an error ends it', () => {
     const utterances: { onend: (() => void) | null; onerror: (() => void) | null }[] = [];
+    const cancel = vi.fn();
     vi.stubGlobal('speechSynthesis', {
       speak: (u: { onend: (() => void) | null; onerror: (() => void) | null }) => utterances.push(u),
-      cancel: vi.fn(), getVoices: () => [],
+      cancel, getVoices: () => [],
     });
     listen('One.\n\nTwo.', 'en');
     const first = utterances.slice();
     listen('Three.', 'en');
     first.forEach((u) => u.onend?.());
     expect(isListening()).toBe(true);
+    cancel.mockClear();
     utterances.at(-1)!.onerror?.();
     expect(isListening()).toBe(false);
+    // The rest of that reading is dropped too: nothing keeps speaking after Listen says it stopped.
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 
   it('nothing to read, nothing spoken', () => {

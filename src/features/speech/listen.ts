@@ -63,13 +63,20 @@ export function listen(markdown: string, lang: string): boolean {
   const id = ++reading;
   active = true;
   const end = (): void => { if (reading === id) active = false; };
+  // A paragraph that fails ends the reading: the queued ones are cancelled with it.
+  const fail = (): void => {
+    if (reading !== id) return;
+    reading++;
+    active = false;
+    speechSynthesis.cancel();
+  };
   paragraphs.forEach((text, i) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = lang;
     utterance.voice = voice;
     if (i === paragraphs.length - 1) utterance.onend = end;
     // Any failed paragraph ends the reading (the rest is cancelled with it).
-    utterance.onerror = end;
+    utterance.onerror = fail;
     speechSynthesis.speak(utterance);
   });
   return true;

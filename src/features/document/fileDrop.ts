@@ -103,11 +103,16 @@ export async function importDroppedFiles(files: FileList, at?: number): Promise<
   const parent = parentOf(id);
   const images: string[] = [];
   const opened: string[] = [];
-  try {
-    for (const file of Array.from(files)) await handleOne(file, parent, images, opened);
-  } catch (error) {
-    console.error('Could not import dropped files', error);
-    useView.getState().flash(t('Couldn’t import the dropped file'));
+  // Each file on its own: one that can't be read doesn't stop the rest.
+  for (const file of Array.from(files)) {
+    try {
+      await handleOne(file, parent, images, opened);
+    } catch (error) {
+      console.error(`Could not import ${file.name}`, error);
+      useView.getState().flash(t('Couldn’t import “{name}”: {reason}', {
+        name: file.name, reason: error instanceof Error ? error.message : String(error),
+      }));
+    }
   }
   if (images.length || opened.length) await useLibrary.getState().refresh();
   if (images.length) insertEmbeds(id, images, at);

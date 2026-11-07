@@ -4,6 +4,7 @@ import type { MockBackend } from '../lib/backend/mock';
 import { initialEditorState, useEditor } from '../stores/editor';
 import { initialLibraryState, useLibrary } from '../stores/library';
 import { confirmQuit } from './quitGuard';
+import { useAuthors } from '../stores/authors';
 
 const WELCOME = 'Welcome.md';
 let backend: MockBackend;
@@ -34,4 +35,13 @@ describe('confirmQuit', () => {
     await expect(confirmQuit(ask)).resolves.toBe(false);
     expect(ask).toHaveBeenCalledOnce();
   });
+
+  it('asks too when the authorship marks couldn’t be saved', async () => {
+    useAuthors.getState().changed(WELCOME, [{ from: 0, to: 4, author: 'ai' }]);
+    backend.writeAuthors = () => Promise.reject(new Error('disk full'));
+    const ask = vi.fn().mockResolvedValue(false);
+    await expect(confirmQuit(ask)).resolves.toBe(false);
+    expect(ask).toHaveBeenCalledOnce();
+  });
 });
+
