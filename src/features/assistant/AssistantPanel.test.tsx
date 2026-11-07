@@ -26,6 +26,7 @@ function fakeTransport(script: AiEvent[]) {
     setKey: async () => undefined,
     hasKey: async () => true,
     writingTools: async () => true,
+    thinking: async () => null,
   };
   return { transport, sent, cancel, emit: (e: AiEvent) => emit(e) };
 }
@@ -63,6 +64,18 @@ describe('AssistantPanel', () => {
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '## Title\n\n- one two' }, selection: { anchor: 0 } });
     render(<AssistantPanel />);
     expect(screen.getByText('The whole document · 3 words')).toBeInTheDocument();
+  });
+
+  test('while the model thinks the panel says so; the footer names the thinking level', async () => {
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: 'kimi-k3', aiThinking: 'high' });
+    const fake = fakeTransport([{ kind: 'thinking' }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    expect(screen.getByText(/Ollama Cloud · kimi-k3 · thinking: High/)).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Proofread' })); });
+    expect(screen.getByLabelText('Answer')).toHaveTextContent('Thinking…');
+    act(() => fake.emit({ kind: 'text', text: 'Done.' }));
+    expect(screen.getByLabelText('Answer')).toHaveTextContent('Done.');
   });
 
   test('Ask sends the writer’s own instruction', async () => {

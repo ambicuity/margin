@@ -9,10 +9,19 @@ export interface AiConfig {
   provider: Exclude<AiProvider, 'none'>;
   baseUrl: string;
   model: string;
+  /** A level the model reported, or '' for its own default. */
+  thinking?: string;
+}
+
+/** A model's thinking levels and default, as its service reports them. */
+export interface ThinkingLevels {
+  values: string[];
+  default: string;
 }
 
 export type AiEvent =
   | { kind: 'text'; text: string }
+  | { kind: 'thinking' }
   | { kind: 'done'; refused: boolean; truncated: boolean }
   | { kind: 'error'; message: string }
   | { kind: 'cancelled' };
@@ -28,6 +37,8 @@ export interface AiTransport {
   models(config: AiConfig): Promise<string[]>;
   setKey(config: AiConfig, key: string): Promise<void>;
   hasKey(config: AiConfig): Promise<boolean>;
+  /** The model's thinking levels where its service reports them; null otherwise. */
+  thinking(config: AiConfig): Promise<ThinkingLevels | null>;
   /** Apple's Writing Tools for the selection; false where unavailable. */
   writingTools(): Promise<boolean>;
 }
@@ -50,13 +61,13 @@ function tauriTransport(): AiTransport {
       let finished = false;
       const deliver = (e: AiEvent): void => {
         if (finished) return;
-        if (e.kind !== 'text') finished = true;
+        if (e.kind !== 'text' && e.kind !== 'thinking') finished = true;
         onEvent(e);
       };
       const done = core().then(async ({ Channel, invoke }) => {
         const channel = new Channel<AiEvent>();
         channel.onmessage = deliver;
-        await invoke('ai_run', { config: toRust(config), system, prompt, request, onEvent: channel });
+        await invoke('ai_run', { config: toRust(config), system, prompt, thinking: config.thinking || null, request, onEvent: channel });
       }).catch((error: unknown) => deliver({ kind: 'error', message: message(error) }));
       return {
         done,
@@ -66,6 +77,7 @@ function tauriTransport(): AiTransport {
     models: async (config) => (await core()).invoke<string[]>('ai_models', { config: toRust(config) }),
     setKey: async (config, key) => (await core()).invoke<void>('ai_set_key', { config: toRust(config), key }),
     hasKey: async (config) => (await core()).invoke<boolean>('ai_has_key', { config: toRust(config) }),
+    thinking: async (config) => (await core()).invoke<ThinkingLevels | null>('ai_thinking', { config: toRust(config) }),
     writingTools: async () => (await core()).invoke<boolean>('show_writing_tools'),
   };
 }
@@ -81,6 +93,7 @@ function browserTransport(): AiTransport {
     models: () => Promise.reject(new Error(DESKTOP_ONLY)),
     setKey: () => Promise.reject(new Error(DESKTOP_ONLY)),
     hasKey: () => Promise.resolve(false),
+    thinking: () => Promise.resolve(null),
     writingTools: () => Promise.resolve(false),
   };
 }

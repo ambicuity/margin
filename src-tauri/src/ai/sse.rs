@@ -16,6 +16,23 @@ pub struct SseBuffer {
 }
 
 impl SseBuffer {
+    /// Adds a chunk of newline-delimited JSON (Ollama); returns every complete line.
+    pub fn push_lines(&mut self, chunk: &str) -> Result<Vec<String>, String> {
+        self.pending.push_str(chunk);
+        let mut lines = Vec::new();
+        while let Some(end) = self.pending.find('\n') {
+            let line: String = self.pending.drain(..=end).collect();
+            let line = line.trim();
+            if !line.is_empty() {
+                lines.push(line.to_string());
+            }
+        }
+        if self.pending.len() > MAX_EVENT_BYTES {
+            return Err(tr("The AI service sent a response Margin can’t read."));
+        }
+        Ok(lines)
+    }
+
     /// Adds a chunk; returns the data of every event it completed, or an error
     /// when an event grows past `MAX_EVENT_BYTES`.
     pub fn push(&mut self, chunk: &str) -> Result<Vec<String>, String> {
@@ -55,6 +72,8 @@ pub fn scrub(message: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Delta {
     Text(String),
+    /// The model is thinking (its reasoning is never shown as the answer).
+    Thinking,
     /// The answer ended; `refused` when the model declined.
     Finished { refused: bool, truncated: bool },
     Error(String),
@@ -67,6 +86,8 @@ fn error_message(v: &Value) -> String {
 
 fn anthropic(v: &Value) -> Delta {
     match v["type"].as_str() {
+        Some("content_block_delta") if v["delta"]["type"] == "thinking_delta" => Delta::Thinking,
+        Some("content_block_start") if v["content_block"]["type"] == "thinking" => Delta::Thinking,
         Some("content_block_delta") if v["delta"]["type"] == "text_delta" => {
             Delta::Text(v["delta"]["text"].as_str().unwrap_or("").to_string())
         }
@@ -103,9 +124,27 @@ pub fn decode(protocol: Protocol, data: &str) -> Delta {
     }
     match serde_json::from_str::<Value>(data) {
         Ok(v) if protocol == Protocol::Anthropic => anthropic(&v),
+        Ok(v) if protocol == Protocol::Ollama => ollama(&v),
         Ok(v) => openai(&v),
         Err(_) => Delta::Nothing,
     }
+}
+
+/// One line of Ollama's /api/chat stream.
+fn ollama(v: &Value) -> Delta {
+    if let Some(error) = v["error"].as_str() {
+        return Delta::Error(scrub(error));
+    }
+    if let Some(text) = v["message"]["content"].as_str().filter(|t| !t.is_empty()) {
+        return Delta::Text(text.to_string());
+    }
+    if v["message"]["thinking"].as_str().is_some_and(|t| !t.is_empty()) {
+        return Delta::Thinking;
+    }
+    if v["done"] == true {
+        return Delta::Finished { refused: false, truncated: v["done_reason"] == "length" };
+    }
+    Delta::Nothing
 }
 
 /// A short, safe message for an HTTP error (never echoes request headers or the key).
@@ -141,6 +180,18 @@ mod tests {
     }
 
     #[test]
+    fn ollama_lines_text_thinking_and_end() {
+        let mut buf = SseBuffer::default();
+        let lines = buf.push_lines("{\"message\":{\"content\":\"\",\"thinking\":\"Just\"},\"done\":false}\n{\"message\":{\"content\":\"Hi\"},\"do").unwrap();
+        assert_eq!(lines.len(), 1);
+        assert_eq!(decode(Protocol::Ollama, &lines[0]), Delta::Thinking);
+        let rest = buf.push_lines("ne\":false}\n{\"done\":true,\"done_reason\":\"length\"}\n").unwrap();
+        assert_eq!(decode(Protocol::Ollama, &rest[0]), Delta::Text("Hi".into()));
+        assert_eq!(decode(Protocol::Ollama, &rest[1]), Delta::Finished { refused: false, truncated: true });
+        assert_eq!(decode(Protocol::Ollama, r#"{"error":"model 'x' not found"}"#), Delta::Error("model 'x' not found".into()));
+    }
+
+    #[test]
     fn an_event_that_never_ends_is_refused() {
         let mut buf = SseBuffer::default();
         let chunk = "x".repeat(400_000);
@@ -162,7 +213,7 @@ mod tests {
         let text = r#"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hi"}}"#;
         assert_eq!(decode(Protocol::Anthropic, text), Delta::Text("Hi".into()));
         let thinking = r#"{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"…"}}"#;
-        assert_eq!(decode(Protocol::Anthropic, thinking), Delta::Nothing);
+        assert_eq!(decode(Protocol::Anthropic, thinking), Delta::Thinking);
         let refusal = r#"{"type":"message_delta","delta":{"stop_reason":"refusal"}}"#;
         assert_eq!(decode(Protocol::Anthropic, refusal), Delta::Finished { refused: true, truncated: false });
         assert_eq!(decode(Protocol::Anthropic, r#"{"type":"message_stop"}"#), Delta::Finished { refused: false, truncated: false });

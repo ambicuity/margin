@@ -18,8 +18,11 @@ export type StyleCategory = 'fillers' | 'cliches' | 'redundancies' | 'custom';
 export type Author = 'human' | 'ai' | 'reference';
 
 export const POS_CLASSES: readonly PosClass[] = ['adj', 'noun', 'adv', 'verb', 'conj'];
-export type AiProvider = 'none' | 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'ollama' | 'lmstudio' | 'custom';
-export const AI_PROVIDERS: readonly AiProvider[] = ['none', 'anthropic', 'openai', 'gemini', 'openrouter', 'ollama', 'lmstudio', 'custom'];
+export type AiProvider = 'none' | 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'ollamacloud' | 'ollama' | 'lmstudio' | 'custom';
+export const AI_PROVIDERS: readonly AiProvider[] = ['none', 'anthropic', 'openai', 'gemini', 'openrouter', 'ollamacloud', 'ollama', 'lmstudio', 'custom'];
+/** How hard the model thinks ('' = its own default); the same names as src-tauri/src/ai/models.rs. */
+export const AI_THINKING_LEVELS = ['', 'off', 'on', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+export type AiThinking = (typeof AI_THINKING_LEVELS)[number];
 
 export const STYLE_CATEGORIES: readonly StyleCategory[] = ['fillers', 'cliches', 'redundancies', 'custom'];
 export const AUTHORS: readonly Author[] = ['human', 'ai', 'reference'];
@@ -60,6 +63,7 @@ export interface Settings {
   aiProvider: AiProvider;
   aiBaseUrl: string;
   aiModel: string;
+  aiThinking: AiThinking;
   /** Secret that margin://write links must carry (Settings ▸ Automation); '' until created. */
   automationToken: string;
 }
@@ -94,6 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiProvider: 'none',
   aiBaseUrl: '',
   aiModel: '',
+  aiThinking: '',
   automationToken: '',
 };
 
@@ -136,6 +141,7 @@ const RULES: { [K in keyof Settings]: Rule } = {
   aiProvider: AI_PROVIDERS,
   aiBaseUrl: 'url',
   aiModel: 'model',
+  aiThinking: AI_THINKING_LEVELS,
   automationToken: 'token',
 };
 

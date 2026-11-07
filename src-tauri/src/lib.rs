@@ -70,6 +70,7 @@ pub fn run() {
             ai::ai_set_key,
             ai::ai_has_key,
             ai::ai_models,
+            ai::ai_thinking,
             ai::ai_run,
             ai::ai_cancel,
             writing_tools::show_writing_tools,

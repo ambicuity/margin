@@ -7,6 +7,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Ollama Cloud**, and automatic **models and thinking levels** for the assistant:
+  models load on their own, newest first, and each model's thinking levels
+  (with its default) come from the service (Anthropic, Ollama).
 - **Margin in German, French, Spanish and Italian**: menus, settings, messages and
   dates follow the language chosen for Margin in macOS (System Settings ▸ Language
   & Region, also per app). Translations have not yet been reviewed by native

@@ -3,7 +3,7 @@ import { setAiTransportForTests, type AiConfig, type AiTransport } from '../../l
 import { DEFAULT_SETTINGS, useSettings } from '../../stores/settings';
 import { AiSettingsRows } from './AiSettingsRows';
 
-function fake(opts: { hasKey?: boolean; models?: string[]; fail?: string } = {}) {
+function fake(opts: { hasKey?: boolean; models?: string[]; fail?: string; levels?: Record<string, { values: string[]; default: string } | null> } = {}) {
   const keys: { config: AiConfig; key: string }[] = [];
   let stored = opts.hasKey ?? false;
   const transport: AiTransport = {
@@ -12,6 +12,7 @@ function fake(opts: { hasKey?: boolean; models?: string[]; fail?: string } = {})
     setKey: async (config, key) => { keys.push({ config, key }); stored = key !== ''; },
     hasKey: async () => stored,
     writingTools: async () => false,
+    thinking: async (config) => opts.levels?.[config.model] ?? null,
   };
   setAiTransportForTests(transport);
   return keys;
@@ -36,22 +37,54 @@ describe('Settings ▸ AI', () => {
     expect(useSettings.getState()).toMatchObject({ aiProvider: 'anthropic', aiModel: 'claude-opus-5-5' });
     fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'sk-ant-secret' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Key' })); });
-    expect(keys).toEqual([{ config: { provider: 'anthropic', baseUrl: '', model: 'claude-opus-5-5' }, key: 'sk-ant-secret' }]);
+    expect(keys).toEqual([{ config: { provider: 'anthropic', baseUrl: '', model: 'claude-opus-5-5', thinking: '' }, key: 'sk-ant-secret' }]);
     expect(screen.getByLabelText('API key')).toHaveValue('');
     expect(screen.getByText('Saved in your Keychain')).toBeInTheDocument();
     expect(JSON.stringify(useSettings.getState())).not.toContain('sk-ant-secret');
   });
 
-  test('Load Models lists the service’s models to choose from; errors are shown', async () => {
-    fake({ hasKey: true, models: ['gpt-a', 'gpt-b'] });
-    useSettings.setState({ aiProvider: 'openai' });
+  test('with a key saved, the service’s models load by themselves and a default is chosen', async () => {
+    fake({ hasKey: true, models: ['gpt-new', 'gpt-old'] });
+    useSettings.setState({ aiProvider: 'openai', aiModel: '' });
     render(<AiSettingsRows />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Load Models' })); });
-    expect(screen.getByText('2 models')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('2 models')).toBeInTheDocument());
+    expect(useSettings.getState().aiModel).toBe('gpt-new');
     const model = screen.getByRole('combobox', { name: 'Model' });
-    fireEvent.change(model, { target: { value: 'gpt-b' } });
-    fireEvent.blur(model);
-    expect(useSettings.getState().aiModel).toBe('gpt-b');
+    expect(model).toHaveValue('gpt-new');
+    fireEvent.change(model, { target: { value: 'gpt-old' } });
+    expect(useSettings.getState().aiModel).toBe('gpt-old');
+  });
+
+  test('thinking: the model’s own levels, its default preselected, the choice saved', async () => {
+    fake({ hasKey: true, models: ['kimi-k3', 'clef:27b'], levels: { 'kimi-k3': { values: ['off', 'low', 'high', 'max'], default: 'max' }, 'clef:27b': null } });
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '', aiThinking: '' });
+    render(<AiSettingsRows />);
+    const thinking = await screen.findByRole('radiogroup', { name: 'Thinking' });
+    expect([...thinking.querySelectorAll('[role="radio"]')].map((r) => r.textContent)).toEqual(['Off', 'Low', 'High', 'Max']);
+    await waitFor(() => expect(useSettings.getState().aiThinking).toBe('max'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Low' }));
+    expect(useSettings.getState().aiThinking).toBe('low');
+    // A model that doesn't report levels thinks as it chooses: no row.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'clef:27b' } });
+    await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Thinking' })).toBeNull());
+    expect(useSettings.getState().aiThinking).toBe('');
+  });
+
+  test('no key yet: nothing is fetched until one is saved', async () => {
+    fake({ hasKey: false, models: ['m1'] });
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '' });
+    render(<AiSettingsRows />);
+    expect(await screen.findByText('Add your API key to see this service’s models.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'abc.def' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Key' })); });
+    await waitFor(() => expect(useSettings.getState().aiModel).toBe('m1'));
+  });
+
+  test('a failing service says why', async () => {
+    fake({ fail: 'Couldn’t reach the local AI app. Is it running?' });
+    useSettings.setState({ aiProvider: 'ollama' });
+    render(<AiSettingsRows />);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Is it running?'));
   });
 
   test('a service on this Mac needs no key; a custom one needs an address', async () => {
@@ -59,7 +92,6 @@ describe('Settings ▸ AI', () => {
     useSettings.setState({ aiProvider: 'ollama' });
     const { rerender } = render(<AiSettingsRows />);
     expect(screen.getByText(/No key needed/)).toBeInTheDocument();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Load Models' })); });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Is it running?'));
     act(() => useSettings.setState({ aiProvider: 'custom' }));
     rerender(<AiSettingsRows />);

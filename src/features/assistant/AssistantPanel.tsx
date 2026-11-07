@@ -14,7 +14,7 @@ import { getEditorHandle } from '../document/editorRef';
 import { copyText } from '../palette/commandContext';
 import { openSettings } from '../settings/windowBridge';
 import { applyResult, type AssistTarget } from './applyResult';
-import { aiConfigOf, PROVIDER_NAMES } from './assistantConfig';
+import { aiConfigOf, PROVIDER_NAMES, THINKING_LABELS } from './assistantConfig';
 import { toggleListen } from './onDevice';
 import { useAssistantRun } from './useAssistantRun';
 import './assistant.css';
@@ -144,7 +144,7 @@ export function AssistantPanel() {
             <Actions run={run} disabled={running} />
             {state.status !== 'idle' && (
               <section className="assistant__answer" aria-label={t('Answer')}>
-                <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? t('Writing…') : '')}</div>
+                <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? (state.thinking ? t('Thinking…') : t('Writing…')) : '')}</div>
                 {state.note && <p className={state.status === 'error' ? 'assistant__note assistant__note--error' : 'assistant__note'} role="status">{state.note}</p>}
                 <div className="assistant__actions">
                   {running && <button type="button" className="assistant__chip" onClick={stop}>{t('Stop')}</button>}
@@ -162,9 +162,14 @@ export function AssistantPanel() {
               </section>
             )}
             <p className="assistant__fine">
-              {t('{service} · {model} · your text is sent to this service', {
-                service: PROVIDER_NAMES[config.provider], model: config.model || t('no model chosen'),
-              })}
+              {config.thinking
+                ? t('{service} · {model} · thinking: {level} · your text is sent to this service', {
+                  service: PROVIDER_NAMES[config.provider], model: config.model || t('no model chosen'),
+                  level: THINKING_LABELS[config.thinking] ?? config.thinking,
+                })
+                : t('{service} · {model} · your text is sent to this service', {
+                  service: PROVIDER_NAMES[config.provider], model: config.model || t('no model chosen'),
+                })}
             </p>
           </>
         ) : (

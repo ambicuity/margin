@@ -1,16 +1,20 @@
 //! Which AI services Margin can talk to, where they live, and how a request
-//! to each is shaped. Anthropic uses its own Messages API; every other service
-//! here speaks the OpenAI-compatible chat completions API.
+//! to each is shaped. Anthropic uses its own Messages API, Ollama (on this Mac
+//! or ollama.com) its native chat API; the rest speak the OpenAI-compatible
+//! chat completions API.
 
 use crate::i18n::{tr, trf};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-/// The two wire formats.
+/// The wire formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Protocol {
     Anthropic,
     OpenAi,
+    /// Ollama's own API (`/api/tags`, `/api/show`, `/api/chat`): it reports
+    /// each model's thinking levels and takes them as `think`.
+    Ollama,
 }
 
 /// The writer's choice in Settings ▸ AI (sent by the page; validated here).
@@ -72,7 +76,8 @@ pub fn resolve(config: &ProviderConfig) -> Result<Endpoint, String> {
         "openai" => known(Protocol::OpenAi, "https://api.openai.com/v1", "openai", true),
         "gemini" => known(Protocol::OpenAi, "https://generativelanguage.googleapis.com/v1beta/openai", "gemini", true),
         "openrouter" => known(Protocol::OpenAi, "https://openrouter.ai/api/v1", "openrouter", true),
-        "ollama" => known(Protocol::OpenAi, "http://localhost:11434/v1", "ollama", false),
+        "ollama" => known(Protocol::Ollama, "http://localhost:11434", "ollama", false),
+        "ollamacloud" => known(Protocol::Ollama, "https://ollama.com", "ollamacloud", true),
         "lmstudio" => known(Protocol::OpenAi, "http://localhost:1234/v1", "lmstudio", false),
         "custom" => {
             let base = check_custom_url(config.base_url.as_deref().unwrap_or(""))?;
@@ -107,8 +112,19 @@ pub fn uses_fallbacks(model: &str) -> bool {
     FALLBACK_MODELS.contains(&model)
 }
 
-/// The JSON body of a streaming request.
-pub fn request_body(protocol: Protocol, model: &str, system: &str, prompt: &str) -> Value {
+/// Ollama's `think`: false, true, or a level name.
+fn ollama_think(level: &str) -> Value {
+    match level {
+        "off" => json!(false),
+        "on" => json!(true),
+        other => json!(other),
+    }
+}
+
+/// The JSON body of a streaming request. `thinking` is a level from
+/// `models::LEVELS` chosen in Settings; `None` leaves the model's default.
+pub fn request_body(protocol: Protocol, model: &str, system: &str, prompt: &str, thinking: Option<&str>) -> Value {
+    let thinking = thinking.filter(|l| super::models::is_level(l));
     match protocol {
         Protocol::Anthropic => {
             let mut body = json!({
@@ -118,45 +134,29 @@ pub fn request_body(protocol: Protocol, model: &str, system: &str, prompt: &str)
                 "system": system,
                 "messages": [{ "role": "user", "content": prompt }],
             });
-            if accepts_effort(model) {
-                // Editing text needs little deliberation; set it explicitly (defaults differ by model).
-                body["output_config"] = json!({ "effort": "medium" });
+            if let Some(effort) = thinking.filter(|l| accepts_effort(model) && *l != "off" && *l != "on") {
+                body["output_config"] = json!({ "effort": effort });
             }
             if uses_fallbacks(model) {
                 body["fallbacks"] = json!("default");
             }
             body
         }
-        Protocol::OpenAi => json!({
-            "model": model,
-            "stream": true,
-            "messages": [
-                { "role": "system", "content": system },
-                { "role": "user", "content": prompt },
-            ],
-        }),
+        Protocol::OpenAi | Protocol::Ollama => {
+            let mut body = json!({
+                "model": model,
+                "stream": true,
+                "messages": [
+                    { "role": "system", "content": system },
+                    { "role": "user", "content": prompt },
+                ],
+            });
+            if let (Protocol::Ollama, Some(level)) = (protocol, thinking) {
+                body["think"] = ollama_think(level);
+            }
+            body
+        }
     }
-}
-
-/// Most models listed; services list a few hundred at most.
-const MAX_MODELS: usize = 1_000;
-
-/// Model ids from a `/models` listing (both protocols return `{ "data": [{ "id": … }] }`).
-pub fn model_ids(listing: &Value) -> Vec<String> {
-    let mut ids: Vec<String> = listing["data"]
-        .as_array()
-        .map(|items| {
-            items.iter()
-                .filter_map(|m| m["id"].as_str())
-                .filter(|id| check_model(id).is_ok())
-                .take(MAX_MODELS)
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default();
-    ids.sort();
-    ids.dedup();
-    ids
 }
 
 #[cfg(test)]
@@ -193,25 +193,41 @@ mod tests {
 
     #[test]
     fn anthropic_body_streams_sets_effort_and_fallbacks_only_where_supported() {
-        let body = request_body(Protocol::Anthropic, "claude-opus-5-5", "sys", "hi");
+        let body = request_body(Protocol::Anthropic, "claude-opus-5-5", "sys", "hi", Some("medium"));
         assert_eq!(body["stream"], true);
         assert_eq!(body["system"], "sys");
         assert_eq!(body["messages"][0]["content"], "hi");
         assert_eq!(body["fallbacks"], "default");
         assert_eq!(body["output_config"]["effort"], "medium");
         assert!(body.get("temperature").is_none());
-        let haiku = request_body(Protocol::Anthropic, "claude-haiku-5-5", "sys", "hi");
+        let haiku = request_body(Protocol::Anthropic, "claude-haiku-5-5", "sys", "hi", None);
         assert!(haiku.get("fallbacks").is_none());
-        let old = request_body(Protocol::Anthropic, "claude-sonnet-4-5", "sys", "hi");
+        assert!(haiku.get("output_config").is_none(), "no level chosen: the model's default");
+        let old = request_body(Protocol::Anthropic, "claude-sonnet-4-5", "sys", "hi", Some("high"));
         assert!(old.get("output_config").is_none());
+        let max = request_body(Protocol::Anthropic, "claude-opus-5-5", "sys", "hi", Some("max"));
+        assert_eq!(max["output_config"]["effort"], "max");
+        let junk = request_body(Protocol::Anthropic, "claude-opus-5-5", "sys", "hi", Some("turbo"));
+        assert!(junk.get("output_config").is_none());
     }
 
     #[test]
     fn openai_body_puts_the_system_prompt_first() {
-        let body = request_body(Protocol::OpenAi, "m", "sys", "hi");
+        let body = request_body(Protocol::OpenAi, "m", "sys", "hi", Some("high"));
+        assert!(body.get("think").is_none(), "OpenAI-compatible services get no thinking parameter");
         assert_eq!(body["messages"][0]["role"], "system");
         assert_eq!(body["messages"][1]["content"], "hi");
         assert_eq!(body["stream"], true);
+    }
+
+    #[test]
+    fn ollama_body_carries_think_as_the_service_expects() {
+        assert_eq!(request_body(Protocol::Ollama, "kimi-k3", "s", "p", Some("off"))["think"], json!(false));
+        assert_eq!(request_body(Protocol::Ollama, "qwen", "s", "p", Some("on"))["think"], json!(true));
+        assert_eq!(request_body(Protocol::Ollama, "gpt-oss:120b", "s", "p", Some("low"))["think"], json!("low"));
+        assert!(request_body(Protocol::Ollama, "m", "s", "p", None).get("think").is_none());
+        let cloud = resolve(&config("ollamacloud", None)).unwrap();
+        assert_eq!((cloud.protocol, cloud.base.as_str(), cloud.key_required), (Protocol::Ollama, "https://ollama.com", true));
     }
 
     #[test]
@@ -221,14 +237,4 @@ mod tests {
         assert_eq!(check_model(" gpt-x ").unwrap(), "gpt-x");
     }
 
-    #[test]
-    fn model_listings_become_sorted_ids() {
-        let listing = json!({ "data": [{ "id": "b" }, { "id": "a" }, { "id": "a" }, { "nope": 1 }] });
-        assert_eq!(model_ids(&listing), vec!["a", "b"]);
-        assert!(model_ids(&json!({})).is_empty());
-        let long = "m".repeat(500);
-        assert!(model_ids(&json!({ "data": [{ "id": long }, { "id": "bad id" }] })).is_empty());
-        let many: Vec<Value> = (0..5000).map(|i| json!({ "id": format!("m{i}") })).collect();
-        assert_eq!(model_ids(&json!({ "data": many })).len(), 1000);
-    }
 }

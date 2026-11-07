@@ -1,13 +1,15 @@
 // Settings ▸ AI: the writer's own AI service for the assistant (⌘J). Keys go
 // straight to the macOS Keychain through the Rust side; settings keep only
-// the service, its address (for a custom one) and the model.
+// the service, its address (for a custom one), the model and its thinking level
+// (AiModelRows.tsx).
 
 import { useEffect, useState } from 'react';
-import { t, tn } from '../../i18n';
+import { t } from '../../i18n';
 import { aiTransport, LOCAL_PROVIDERS } from '../../lib/ai/client';
 import { useSettings } from '../../stores/settings';
 import { AI_PROVIDERS, type AiProvider } from '../../stores/settingsSchema';
 import { aiConfigOf, DEFAULT_MODELS, PROVIDER_NAMES } from '../assistant/assistantConfig';
+import { AiModelRows } from './AiModelRows';
 
 const URL_HINT = t('Use an https:// address (plain http only for a model on this Mac)');
 const errorText = (e: unknown): string => (typeof e === 'string' ? e : e instanceof Error ? e.message : t('Something went wrong'));
@@ -23,7 +25,7 @@ function useKeyStatus(provider: AiProvider, baseUrl: string) {
   return { hasKey, refresh };
 }
 
-function KeyRow() {
+function KeyRow({ onSaved }: { onSaved(): void }) {
   const s = useSettings();
   const config = aiConfigOf(s);
   const { hasKey, refresh } = useKeyStatus(s.aiProvider, s.aiBaseUrl);
@@ -39,6 +41,7 @@ function KeyRow() {
       await aiTransport().setKey(config, key);
       setDraft('');
       refresh();
+      onSaved();
     } catch (e) {
       setError(errorText(e));
     }
@@ -54,46 +57,6 @@ function KeyRow() {
       <div className="prefs__actions">
         <button type="button" className="prefs__pill" disabled={!draft.trim()} onClick={() => void save(draft)}>{t('Save Key')}</button>
         {hasKey && <button type="button" className="prefs__pill" onClick={() => void save('')}>{t('Remove Key')}</button>}
-      </div>
-      {error && <p role="alert" className="prefs__sub prefs__warning">{error}</p>}
-    </div>
-  );
-}
-
-function ModelRow() {
-  const s = useSettings();
-  const config = aiConfigOf(s);
-  const [draft, setDraft] = useState(s.aiModel);
-  const [models, setModels] = useState<string[]>([]);
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  useEffect(() => setDraft(s.aiModel), [s.aiModel]);
-  if (!config) return null;
-  const load = async (): Promise<void> => {
-    setError('');
-    setStatus(t('Loading…'));
-    try {
-      const list = await aiTransport().models(config);
-      setModels(list);
-      setStatus(tn('{n} model', '{n} models', list.length));
-    } catch (e) {
-      setStatus('');
-      setError(errorText(e));
-    }
-  };
-  return (
-    <div className="prefs__row prefs__row--stack">
-      <label className="prefs__text" htmlFor="prefs-ai-model">
-        <span>{t('Model')}</span>
-        <span id="prefs-ai-model-sub" className="prefs__sub">{t('Type a model name, or load the service’s list to choose one')}</span>
-      </label>
-      <input id="prefs-ai-model" aria-label={t('Model')} aria-describedby="prefs-ai-model-sub" role="combobox" aria-expanded={false} className="title-pop__field" list="prefs-ai-models"
-        value={draft} spellCheck={false} onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => useSettings.getState().set({ aiModel: draft.trim() })} />
-      <datalist id="prefs-ai-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
-      <div className="prefs__actions">
-        <button type="button" className="prefs__pill" onClick={() => void load()}>{t('Load Models')}</button>
-        <span className="prefs__sub" role="status">{status}</span>
       </div>
       {error && <p role="alert" className="prefs__sub prefs__warning">{error}</p>}
     </div>
@@ -125,8 +88,9 @@ function AddressRow() {
 
 export function AiSettingsRows() {
   const provider = useSettings((s) => s.aiProvider);
+  const [keyVersion, setKeyVersion] = useState(0);
   const choose = (next: AiProvider): void => {
-    useSettings.getState().set({ aiProvider: next, aiModel: DEFAULT_MODELS[next] ?? '' });
+    useSettings.getState().set({ aiProvider: next, aiModel: DEFAULT_MODELS[next] ?? '', aiThinking: '' });
   };
   return (
     <>
@@ -145,8 +109,8 @@ export function AiSettingsRows() {
         </select>
       </div>
       {provider === 'custom' && <AddressRow />}
-      {provider !== 'none' && <KeyRow />}
-      {provider !== 'none' && <ModelRow />}
+      {provider !== 'none' && <KeyRow onSaved={() => setKeyVersion((n) => n + 1)} />}
+      {provider !== 'none' && <AiModelRows keyVersion={keyVersion} />}
     </>
   );
 }

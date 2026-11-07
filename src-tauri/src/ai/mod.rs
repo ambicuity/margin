@@ -3,6 +3,7 @@
 //! streams the answer back over a channel. The page never sees a key.
 
 mod keys;
+mod models;
 mod providers;
 mod sse;
 
@@ -42,6 +43,8 @@ pub struct AiState {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum AiEvent {
     Text { text: String },
+    /// The model has started thinking (sent once; its reasoning stays hidden).
+    Thinking,
     Done { refused: bool, truncated: bool },
     Error { message: String },
     Cancelled,
@@ -71,7 +74,7 @@ fn authorize(req: reqwest::RequestBuilder, endpoint: &Endpoint, key: Option<&str
             let req = req.header("x-api-key", key.unwrap_or_default()).header("anthropic-version", ANTHROPIC_VERSION);
             if model.is_some_and(providers::uses_fallbacks) { req.header("anthropic-beta", FALLBACK_BETA) } else { req }
         }
-        Protocol::OpenAi => match key {
+        Protocol::OpenAi | Protocol::Ollama => match key {
             Some(k) if !k.is_empty() => req.bearer_auth(k),
             _ => req,
         },
@@ -116,16 +119,47 @@ pub fn ai_has_key(config: ProviderConfig) -> Result<bool, String> {
 #[tauri::command]
 pub async fn ai_models(config: ProviderConfig) -> Result<Vec<String>, String> {
     let endpoint = providers::resolve(&config)?;
-    let key = key_for(&endpoint)?;
-    let req = client()?.get(format!("{}/models", endpoint.base)).timeout(LIST_TIMEOUT);
-    let resp = authorize(req, &endpoint, key.as_deref(), None).send().await.map_err(|e| connection_error(&e, &endpoint))?;
+    let path = match endpoint.protocol {
+        Protocol::Anthropic => "models?limit=1000",
+        Protocol::OpenAi => "models",
+        Protocol::Ollama => "api/tags",
+    };
+    let req = client()?.get(format!("{}/{path}", endpoint.base));
+    let listing = fetch_json(req, &endpoint).await?;
+    Ok(models::model_list(endpoint.protocol, &listing))
+}
+
+/// The thinking levels a model supports and its default, where the service
+/// reports them (Anthropic, Ollama); `None` when it doesn't or the model can't think.
+#[tauri::command]
+pub async fn ai_thinking(config: ProviderConfig) -> Result<Option<models::ThinkingLevels>, String> {
+    let endpoint = providers::resolve(&config)?;
+    let model = providers::check_model(&config.model)?.to_string();
+    let http = client()?;
+    match endpoint.protocol {
+        Protocol::OpenAi => Ok(None),
+        Protocol::Anthropic => {
+            let info = fetch_json(http.get(format!("{}/models/{model}", endpoint.base)), &endpoint).await?;
+            Ok(models::anthropic_levels(&info))
+        }
+        Protocol::Ollama => {
+            let req = http.post(format!("{}/api/show", endpoint.base)).json(&serde_json::json!({ "model": model }));
+            Ok(models::ollama_levels(&fetch_json(req, &endpoint).await?))
+        }
+    }
+}
+
+/// Sends a small request with the key and reads its JSON answer (capped).
+async fn fetch_json(req: reqwest::RequestBuilder, endpoint: &Endpoint) -> Result<serde_json::Value, String> {
+    let key = key_for(endpoint)?;
+    let resp = authorize(req.timeout(LIST_TIMEOUT), endpoint, key.as_deref(), None)
+        .send().await.map_err(|e| connection_error(&e, endpoint))?;
     let status = resp.status().as_u16();
-    let body = read_capped(resp).await.map_err(|e| connection_error(&e, &endpoint))?;
+    let body = read_capped(resp).await.map_err(|e| connection_error(&e, endpoint))?;
     if !(200..300).contains(&status) {
         return Err(sse::http_error(status, &body));
     }
-    let listing: serde_json::Value = serde_json::from_str(&body).map_err(|_| tr("The service sent a model list Margin can’t read"))?;
-    Ok(providers::model_ids(&listing))
+    serde_json::from_str(&body).map_err(|_| tr("The service sent a model list Margin can’t read"))
 }
 
 #[tauri::command]
@@ -141,6 +175,7 @@ pub async fn ai_run(
     config: ProviderConfig,
     system: String,
     prompt: String,
+    thinking: Option<String>,
     request: u32,
     on_event: Channel<AiEvent>,
 ) -> Result<(), String> {
@@ -153,7 +188,8 @@ pub async fn ai_run(
     let cancel = Arc::new(Notify::new());
     state.cancels.lock().unwrap_or_else(|e| e.into_inner()).insert(request, cancel.clone());
     let forward = |event: AiEvent| on_event.send(event).map_err(|e| e.to_string());
-    let outcome = stream(&endpoint, key.as_deref(), &model, &system, &prompt, &cancel, &forward).await;
+    let ask = Ask { model: &model, system: &system, prompt: &prompt, thinking: thinking.as_deref() };
+    let outcome = stream(&endpoint, key.as_deref(), &ask, &cancel, &forward).await;
     state.cancels.lock().unwrap_or_else(|e| e.into_inner()).remove(&request);
     let event = match outcome {
         Ok(event) => event,
@@ -162,19 +198,30 @@ pub async fn ai_run(
     on_event.send(event).map_err(|e| e.to_string())
 }
 
+/// One request to the assistant.
+struct Ask<'a> {
+    model: &'a str,
+    system: &'a str,
+    prompt: &'a str,
+    /// A level from `models::LEVELS`; `None` for the model's default.
+    thinking: Option<&'a str>,
+}
+
 /// Sends the request and forwards text until the answer ends; returns the final event.
 async fn stream(
     endpoint: &Endpoint,
     key: Option<&str>,
-    model: &str,
-    system: &str,
-    prompt: &str,
+    ask: &Ask<'_>,
     cancel: &Notify,
     out: &(dyn Fn(AiEvent) -> Result<(), String> + Sync),
 ) -> Result<AiEvent, String> {
-    let path = if endpoint.protocol == Protocol::Anthropic { "messages" } else { "chat/completions" };
-    let body = providers::request_body(endpoint.protocol, model, system, prompt);
-    let req = authorize(client()?.post(format!("{}/{path}", endpoint.base)).json(&body), endpoint, key, Some(model));
+    let path = match endpoint.protocol {
+        Protocol::Anthropic => "messages",
+        Protocol::OpenAi => "chat/completions",
+        Protocol::Ollama => "api/chat",
+    };
+    let body = providers::request_body(endpoint.protocol, ask.model, ask.system, ask.prompt, ask.thinking);
+    let req = authorize(client()?.post(format!("{}/{path}", endpoint.base)).json(&body), endpoint, key, Some(ask.model));
     let resp = tokio::select! {
         _ = cancel.notified() => return Ok(AiEvent::Cancelled),
         sent = req.send() => sent.map_err(|e| connection_error(&e, endpoint))?,
@@ -188,6 +235,7 @@ async fn stream(
     let mut events = SseBuffer::default();
     let mut carry: Vec<u8> = Vec::new();
     let mut answered = 0usize;
+    let mut told_thinking = false;
     let deadline = tokio::time::sleep(DEADLINE);
     tokio::pin!(deadline);
     loop {
@@ -204,8 +252,14 @@ async fn stream(
         };
         carry.extend_from_slice(&chunk);
         let text = take_utf8(&mut carry);
-        for data in events.push(&text)? {
+        let items = if endpoint.protocol == Protocol::Ollama { events.push_lines(&text)? } else { events.push(&text)? };
+        for data in items {
             match sse::decode(endpoint.protocol, &data) {
+                Delta::Thinking if !told_thinking => {
+                    told_thinking = true;
+                    out(AiEvent::Thinking)?;
+                }
+                Delta::Thinking => {}
                 Delta::Text(t) => {
                     answered += t.len();
                     if answered > MAX_ANSWER_BYTES {
@@ -265,7 +319,8 @@ mod tests {
     async fn run(endpoint: &Endpoint, cancel: &Notify) -> (Vec<String>, Result<AiEvent, String>) {
         let texts = std::sync::Mutex::new(Vec::new());
         let out = |e: AiEvent| { if let AiEvent::Text { text } = e { texts.lock().unwrap().push(text); } Ok(()) };
-        let result = stream(endpoint, Some("k"), "claude-opus-5-5", "sys", "hi", cancel, &out).await;
+        let ask = Ask { model: "claude-opus-5-5", system: "sys", prompt: "hi", thinking: None };
+        let result = stream(endpoint, Some("k"), &ask, cancel, &out).await;
         (texts.into_inner().unwrap(), result)
     }
 
@@ -305,6 +360,20 @@ mod tests {
         let (texts, result) = run(&local(base, Protocol::OpenAi), &cancel).await;
         assert_eq!(texts, vec!["one"]);
         assert!(matches!(result, Ok(AiEvent::Cancelled)));
+    }
+
+    #[tokio::test]
+    async fn streams_ollama_lines_and_says_once_that_it_is_thinking() {
+        let base = serve("HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n", vec![
+            b"{\"message\":{\"content\":\"\",\"thinking\":\"Hmm\"},\"done\":false}\n{\"message\":{\"content\":\"\",\"thinking\":\" ok\"},\"done\":false}\n",
+            b"{\"message\":{\"content\":\"Hi\"},\"done\":false}\n{\"message\":{\"content\":\" there\"},\"done\":true,\"done_reason\":\"stop\"}\n",
+        ], Duration::from_millis(5)).await;
+        let events = std::sync::Mutex::new(Vec::new());
+        let out = |e: AiEvent| { events.lock().unwrap().push(format!("{e:?}")); Ok(()) };
+        let ask = Ask { model: "gpt-oss:120b", system: "s", prompt: "p", thinking: Some("low") };
+        let result = stream(&local(base, Protocol::Ollama), None, &ask, &Notify::new(), &out).await;
+        assert!(matches!(result, Ok(AiEvent::Done { refused: false, truncated: false })));
+        assert_eq!(events.into_inner().unwrap(), vec!["Thinking", "Text { text: \"Hi\" }", "Text { text: \" there\" }"]);
     }
 
     #[tokio::test]

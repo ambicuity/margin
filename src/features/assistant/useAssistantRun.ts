@@ -13,9 +13,11 @@ export interface RunState {
   answer: string;
   /** Shown instead of (or under) the answer. */
   note: string;
+  /** The model is thinking and hasn't started the answer yet. */
+  thinking: boolean;
 }
 
-const IDLE: RunState = { status: 'idle', answer: '', note: '' };
+const IDLE: RunState = { status: 'idle', answer: '', note: '', thinking: false };
 
 export function useAssistantRun() {
   const [state, setState] = useState<RunState>(IDLE);
@@ -39,15 +41,18 @@ export function useAssistantRun() {
 
   const start = useCallback((config: AiConfig, action: AssistantAction, text: string) => {
     cancelRun();
-    setState({ status: 'running', answer: '', note: '' });
+    setState({ status: 'running', answer: '', note: '', thinking: false });
     const { system, prompt } = buildRequest(action, text);
     const run = aiTransport().run(config, system, prompt, (event) => {
       if (current.current !== run) return;
       if (event.kind === 'text') {
-        setState((s) => ({ ...s, answer: s.answer + event.text }));
+        setState((s) => ({ ...s, answer: s.answer + event.text, thinking: false }));
+      } else if (event.kind === 'thinking') {
+        setState((s) => ({ ...s, thinking: true }));
       } else if (event.kind === 'done') {
         current.current = null;
         setState((s) => ({
+          thinking: false,
           status: s.answer || !event.refused ? 'done' : 'error',
           answer: s.answer,
           note: event.refused ? t('The model declined this request.') : event.truncated ? t('The answer was cut short.') : '',
