@@ -7,3 +7,6 @@ coverage
 *.log
 test-results/
 playwright-report/
+
+# Agent worktrees
+.claude/worktrees/

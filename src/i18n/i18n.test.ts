@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { pickLocale, setLocaleForTests, t, tn } from './index';
+import { commandLabel, pickLocale, setLocaleForTests, t, tn } from './index';
 
 describe('i18n', () => {
   afterEach(() => setLocaleForTests('en'));
@@ -29,4 +29,11 @@ describe('i18n', () => {
   it('a missing variable is left visible rather than dropped', () => {
     expect(t('Hello {who}')).toBe('Hello {who}');
   });
+
+  it('command labels from commandIds.json translate by key', () => {
+    setLocaleForTests('de', { 'New Document': 'Neues Dokument' });
+    expect(commandLabel('New Document')).toBe('Neues Dokument');
+    expect(commandLabel('Not in the catalogue')).toBe('Not in the catalogue');
+  });
 });
+

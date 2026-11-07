@@ -66,6 +66,15 @@ export function tn(one: string, other: string, n: number, vars?: Record<string, 
   return fill(form, { n, ...vars });
 }
 
+/**
+ * A command or menu label read from commandIds.json at runtime. Every such
+ * label is a catalogue key (the guard test collects them from the JSON), so
+ * this is the one lookup that takes a variable.
+ */
+export function commandLabel(label: string): string {
+  return catalogue[label] ?? label;
+}
+
 export function setLocaleForTests(next: Locale, entries?: Catalogue): void {
   current = next;
   catalogue = next === 'en' ? {} : entries ?? CATALOGUES[next];
