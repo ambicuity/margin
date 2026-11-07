@@ -38,7 +38,32 @@ export function scrollingElement(view: EditorView): HTMLElement {
   return view.scrollDOM;
 }
 
-function scheduleScroll(view: EditorView): void {
+const prefersReducedMotion = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const GLIDE_MS = 180;
+const glides = new WeakMap<HTMLElement, number>();
+
+/**
+ * Scrolls to `top` over a few frames. Our own frames rather than
+ * `behavior: 'smooth'`: WebKit drops a smooth scroll when the editor sets
+ * scrollTop while it runs, and the line would stay where it was.
+ */
+export function glideTo(scroller: HTMLElement, top: number, now: () => number = () => performance.now()): void {
+  const from = scroller.scrollTop;
+  const start = now();
+  const step = (): void => {
+    const t = Math.min(1, (now() - start) / GLIDE_MS);
+    const eased = 1 - (1 - t) ** 3;
+    scroller.scrollTop = from + (top - from) * eased;
+    glides.set(scroller, t < 1 ? requestAnimationFrame(step) : 0);
+  };
+  cancelAnimationFrame(glides.get(scroller) ?? 0);
+  step();
+}
+
+/** `smooth`: glide there (after a click) instead of jumping (while typing). */
+function scheduleScroll(view: EditorView, smooth = false): void {
   view.requestMeasure({
     read: (v) => {
       const scroller = scrollingElement(v);
@@ -48,26 +73,45 @@ function scheduleScroll(view: EditorView): void {
         scrollTop: scroller.scrollTop,
         clientHeight: scroller.clientHeight,
       });
-      return { scroller, top };
+      return { scroller, top, smooth };
     },
-    write: ({ scroller, top }) => {
-      if (Math.abs(scroller.scrollTop - top) >= 1) scroller.scrollTop = top;
+    write: ({ scroller, top, smooth: glide }) => {
+      if (Math.abs(scroller.scrollTop - top) < 1) return;
+      if (glide && !prefersReducedMotion()) glideTo(scroller, top);
+      else {
+        cancelAnimationFrame(glides.get(scroller) ?? 0);
+        scroller.scrollTop = top;
+      }
     },
   });
 }
 
-/** Scrolls so the caret line sits at 42% of the viewport after every selection or doc change. */
+const byPointer = (update: ViewUpdate): boolean => update.transactions.some((tr) => tr.isUserEvent('select.pointer'));
+
+/**
+ * Keeps the caret line at 42% of the viewport while writing and moving with
+ * the keyboard. A click or drag only places the caret, so the text stays where
+ * the writer clicked; the next keystroke glides the line back into place.
+ */
 export function typewriter(enabled: () => boolean): Extension {
   return ViewPlugin.fromClass(
     class {
+      /** The caret was last placed with the mouse and the line is off its spot. */
+      clicked = false;
+
       constructor(view: EditorView) {
         if (enabled()) scheduleScroll(view);
       }
 
       update(update: ViewUpdate): void {
         if (!enabled()) return;
+        if (byPointer(update) && !update.docChanged) {
+          this.clicked = true;
+          return;
+        }
         if (update.selectionSet || update.docChanged || hasEffect(update, settingsChanged)) {
-          scheduleScroll(update.view);
+          scheduleScroll(update.view, this.clicked);
+          this.clicked = false;
         }
       }
     },
