@@ -58,7 +58,8 @@ const baseAttributes = withoutClassName(base.attributes);
  */
 export const marginSchema: Schema = {
   ...base,
-  tagNames: [...(base.tagNames ?? []), 'figure', 'figcaption', 'section', 'input', 'del', ...MATHML_TAGS],
+  // u and mark: underline and highlight written as HTML, harmless and common in prose.
+  tagNames: [...(base.tagNames ?? []), 'figure', 'figcaption', 'section', 'input', 'del', 'u', 'mark', ...MATHML_TAGS],
   attributes: {
     ...baseAttributes,
     ...MATHML_ATTRIBUTES,

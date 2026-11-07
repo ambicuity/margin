@@ -74,6 +74,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Preview: table columns keep their alignment (`:-:`, `--:`), in exported HTML too. Links to a heading and footnote marks scroll to their target; `mailto:` and `tel:` links open. HTML in a document keeps its words (a block of HTML used to vanish) and safe tags like `<u>`, `<sub>`, `<kbd>`, `<mark>`; scripts and handlers are still removed. In Dark Mode the PDF view's paper draws its task boxes light. Split opens level with the editor at the top and bottom.
+- A link to a heading (`[see](#tables)`) no longer creates a #tables tag, and the library list's preview line reads as plain text (no `~~`, backticks, link addresses or task boxes).
+
 - Swipe-to-Trash asks “Move “…” to the Trash?” before moving anything (a native alert; Cancel slides the row back). Empty Trash and Delete Immediately, which delete for good, now ask first too — they used to delete without a word.
 
 - Spelling now works: WebKit's own checker marked nothing in the app (not even typed words). Margin now asks macOS's checker (as TextEdit does) about the paragraphs on screen and draws dotted red underlines, plus green ones for grammar (new: Edit ▸ Check Grammar). Each paragraph is checked in its own language with Auto; right-click shows the Mac's suggestions, Learn Spelling and Ignore Spelling. Code, links, URLs, tags and content blocks are never marked; headings and tables get no grammar marks. Spelling and grammar are on by default.

@@ -642,5 +642,6 @@
   "Permanently delete {n} item in the Trash?|Permanently delete {n} items in the Trash?": "Eliminare definitivamente {n} elemento nel cestino?|Eliminare definitivamente {n} elementi nel cestino?",
   "You can’t undo this.": "Non si può annullare.",
   "Delete “{name}” immediately?": "Eliminare subito “{name}”?",
-  "Delete": "Elimina"
+  "Delete": "Elimina",
+  "Nothing in this document is called “{name}”": "Niente in questo documento si chiama “{name}”"
 }

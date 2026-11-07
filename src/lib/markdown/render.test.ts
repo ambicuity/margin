@@ -197,3 +197,16 @@ describe('a missing content block in the interface language', () => {
   });
 });
 
+describe('HTML written in a document', () => {
+  const opts = { files: [], imageUrl: () => null, embed: () => null };
+
+  it('a block of HTML keeps its words; safe tags stay, scripts and handlers go', () => {
+    const html = renderMarkdown('<div>block html</div>\n\nText with <u>underline</u>, H<sub>2</sub>O and <kbd>⌘</kbd>.\n\n<script>alert(1)</script><b onclick="x()">bold words</b>', opts);
+    expect(html).toContain('block html');
+    expect(html).toContain('<sub>2</sub>');
+    expect(html).toContain('<kbd>⌘</kbd>');
+    expect(html).toContain('<u>underline</u>');
+    expect(html).toContain('bold words');
+    expect(html).not.toMatch(/<script|onclick|alert\(1\)/);
+  });
+});

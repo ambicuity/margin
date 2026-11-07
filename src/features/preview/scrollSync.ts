@@ -74,6 +74,17 @@ function topVisibleLine(view: EditorView, scroller: HTMLElement): number {
   return view.state.doc.lineAt(block.from).number + fraction;
 }
 
+/**
+ * Where the preview scrolls to: its top when the editor is at its top, its end
+ * when the editor is at its end (the margins above and below differ, so the
+ * matched block alone leaves them out of step there), else the matched block.
+ */
+export function deskScrollFor(p: { editorTop: number; editorMax: number; matched: number | null; deskMax: number }): number | null {
+  if (p.editorTop <= 1) return 0;
+  if (p.editorMax > 0 && p.editorTop >= p.editorMax - 1) return p.deskMax;
+  return p.matched;
+}
+
 /** While `isActive`, keeps `deskRef`'s scroll level with the editor's. `content`
  *  changes when the rendered preview does, which re-measures the blocks. */
 export function useSplitScrollSync(deskRef: RefObject<HTMLElement>, isActive: boolean, content: unknown): void {
@@ -88,7 +99,13 @@ export function useSplitScrollSync(deskRef: RefObject<HTMLElement>, isActive: bo
       frame = requestAnimationFrame(() => {
         const line = topVisibleLine(view, scroller);
         const offset = previewOffsetForLine(line, anchorsAround(desk, line));
-        if (offset !== null) desk.scrollTop = Math.max(0, offset - TOP_MARGIN);
+        const top = deskScrollFor({
+          editorTop: scroller.scrollTop,
+          editorMax: scroller.scrollHeight - scroller.clientHeight,
+          matched: offset === null ? null : Math.max(0, offset - TOP_MARGIN),
+          deskMax: desk.scrollHeight - desk.clientHeight,
+        });
+        if (top !== null) desk.scrollTop = top;
       });
     };
     sync();

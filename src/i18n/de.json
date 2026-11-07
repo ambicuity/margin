@@ -642,5 +642,6 @@
   "Permanently delete {n} item in the Trash?|Permanently delete {n} items in the Trash?": "{n} Objekt im Papierkorb endgültig löschen?|{n} Objekte im Papierkorb endgültig löschen?",
   "You can’t undo this.": "Das lässt sich nicht widerrufen.",
   "Delete “{name}” immediately?": "„{name}“ sofort löschen?",
-  "Delete": "Löschen"
+  "Delete": "Löschen",
+  "Nothing in this document is called “{name}”": "Nichts in diesem Dokument heißt „{name}“"
 }

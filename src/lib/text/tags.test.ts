@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { extractHashtags } from './tags';
 
 describe('extractHashtags', () => {
@@ -45,5 +45,11 @@ describe('extractHashtags', () => {
 
   test('returns an empty array for empty text', () => {
     expect(extractHashtags('')).toEqual([]);
+  });
+});
+
+describe('links are not tags', () => {
+  it('a link to a heading, [see](#tables), adds no #tables tag', () => {
+    expect(extractHashtags('See [the tables](#tables) and #draft.')).toEqual(['draft']);
   });
 });

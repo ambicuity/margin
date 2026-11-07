@@ -1,5 +1,6 @@
 import remarkRehype from 'remark-rehype';
 import rehypeKatex from 'rehype-katex';
+import rehypeRaw from 'rehype-raw';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
@@ -24,7 +25,10 @@ export function renderMarkdown(text: string, opts: RemarkMarginOptions, flags: R
   const processor = createBaseParser()
     .use(remarkMargin, opts)
     .use(remarkTableFormulas)
-    .use(remarkRehype, { allowDangerousHtml: false })
+    // HTML written in the document is parsed (rehype-raw), then cleaned by the
+    // sanitizer below: safe tags stay, scripts, styles and handlers go, words stay.
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(rehypeRaw)
     .use(rehypeSourceLines, flags.sourceLines === true) // `false` turns a unified plugin off
     .use(rehypeKatex, { output: 'mathml' })
     .use(rehypeHighlight)

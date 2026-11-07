@@ -642,5 +642,6 @@
   "Permanently delete {n} item in the Trash?|Permanently delete {n} items in the Trash?": "Supprimer définitivement {n} élément de la corbeille ?|Supprimer définitivement {n} éléments de la corbeille ?",
   "You can’t undo this.": "Cette action est irréversible.",
   "Delete “{name}” immediately?": "Supprimer « {name} » immédiatement ?",
-  "Delete": "Supprimer"
+  "Delete": "Supprimer",
+  "Nothing in this document is called “{name}”": "Rien dans ce document ne s’appelle « {name} »"
 }

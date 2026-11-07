@@ -30,6 +30,8 @@
 }
 
 .preview__desk--pdf {
+  /* The pages are paper even in Dark Mode: their checkboxes and other controls draw light. */
+  color-scheme: light;
   padding: 32px clamp(12px, 4%, 32px) 100px;
   background: var(--pdf-desk);
   --pv-ink: var(--paper-ink);
@@ -204,6 +206,12 @@
   padding: 6px 10px;
   text-align: left;
 }
+
+.pv-article th[align="center"],
+.pv-article td[align="center"] { text-align: center; }
+
+.pv-article th[align="right"],
+.pv-article td[align="right"] { text-align: right; }
 
 .pv-article th {
   font-weight: 600;

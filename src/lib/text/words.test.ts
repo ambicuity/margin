@@ -123,3 +123,11 @@ describe('excerpt', () => {
     expect(excerpt('# T\r\nBody here.\r\n', 'note.md')).toBe('Body here.');
   });
 });
+
+describe('excerpt reads as plain text', () => {
+  it('links, code, strikethrough, list and task marks, footnotes, HTML and content blocks are cleaned away', () => {
+    const text = 'Intro with ~~struck~~, `inline code`, a [web link](https://example.com) and ![a pic](x.png).[^1]\n\n- [ ] Open task\n1. First\n> Quoted <u>words</u>\n\n/Elements.csv\n\n|---|---|\n\n```\ncode block\n```';
+    expect(excerpt(text, 'note.md')).toBe('Intro with struck, inline code, a web link and a pic. Open task First Quoted words');
+  });
+});
+

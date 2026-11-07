@@ -32,7 +32,32 @@ function openLink(href: string): void {
   });
 }
 
-/** Handles checkbox, wikilink, hashtag and external-link clicks; returns true when handled. */
+/** GitHub's heading anchors: lower case, punctuation dropped, each space a dash. */
+export function headingSlug(text: string): string {
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+}
+
+/**
+ * A link within the document: a footnote (`#user-content-fn-1`, as the
+ * sanitizer prefixes ids) or a heading (`#tables`), matched by its slug.
+ */
+function jumpTo(anchor: HTMLAnchorElement, hash: string): void {
+  const root = anchor.closest('[data-pv-article]') ?? anchor.ownerDocument;
+  const id = decodeURIComponent(hash.slice(1));
+  const byId = (name: string): Element | null => root.querySelector(`[id="${CSS.escape(name)}"]`);
+  const target = byId(id) ?? byId(`user-content-${id}`)
+    ?? Array.from(root.querySelectorAll('h1, h2, h3, h4, h5, h6')).find((h) => headingSlug(h.textContent ?? '') === id.toLowerCase());
+  if (target) target.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  else useView.getState().flash(t('Nothing in this document is called “{name}”', { name: id }));
+}
+
+const prefersReducedMotion = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Links the Mac opens elsewhere: the web, Mail, phone. */
+const EXTERNAL_RE = /^(?:https?:|mailto:|tel:)/i;
+
+/** Handles checkbox, wikilink, hashtag, in-document and external-link clicks; returns true when handled. */
 export function handlePreviewClick(target: HTMLElement, preventDefault: () => void): boolean {
   const box = target.closest<HTMLInputElement>('input[type=checkbox][data-pos]');
   if (box) {
@@ -45,6 +70,10 @@ export function handlePreviewClick(target: HTMLElement, preventDefault: () => vo
   preventDefault();
   if (anchor.classList.contains('wikilink')) openWikilink(anchor);
   else if (anchor.classList.contains('hashtag')) useLibrary.getState().setCwd(`tag:${anchor.dataset.tag ?? ''}`);
-  else if (/^https?:/i.test(anchor.getAttribute('href') ?? '')) openLink(anchor.getAttribute('href') as string);
+  else {
+    const href = anchor.getAttribute('href') ?? '';
+    if (href.startsWith('#')) jumpTo(anchor, href);
+    else if (EXTERNAL_RE.test(href)) openLink(href);
+  }
   return true;
 }

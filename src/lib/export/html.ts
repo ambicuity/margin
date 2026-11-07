@@ -41,6 +41,7 @@ function templateCss(template: TemplateId): string {
     'pre code{background:none;padding:0;font-size:1em}',
     'table{border-collapse:collapse;width:100%;font-size:.85em;margin:24px 0}',
     'th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid #ddd}',
+    '[align=center]{text-align:center}[align=right]{text-align:right}',
     'th{border-bottom:1.5px solid #222}',
     'blockquote{margin:0 0 18px;padding-left:18px;border-left:3px solid #ddd;color:#555}',
     'pre{background:#f4f3ef;padding:14px 16px;border-radius:6px;font-size:.8em;overflow:auto}',

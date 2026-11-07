@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastBlockAtOrBefore, previewOffsetForLine } from './scrollSync';
+import { deskScrollFor, lastBlockAtOrBefore, previewOffsetForLine } from './scrollSync';
 
 const anchors = [
   { line: 1, top: 0 },
@@ -41,3 +41,13 @@ describe('lastBlockAtOrBefore', () => {
     expect(lastBlockAtOrBefore([], 4)).toBe(-1);
   });
 });
+
+describe('the ends line up', () => {
+  it('editor at the top: preview at its top; at the bottom: at its bottom; between: the matched block', () => {
+    expect(deskScrollFor({ editorTop: 0, editorMax: 900, matched: 160, deskMax: 1200 })).toBe(0);
+    expect(deskScrollFor({ editorTop: 900, editorMax: 900, matched: 1100, deskMax: 1200 })).toBe(1200);
+    expect(deskScrollFor({ editorTop: 400, editorMax: 900, matched: 500, deskMax: 1200 })).toBe(500);
+    expect(deskScrollFor({ editorTop: 400, editorMax: 900, matched: null, deskMax: 1200 })).toBeNull();
+  });
+});
+
