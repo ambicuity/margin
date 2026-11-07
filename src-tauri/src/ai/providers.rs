@@ -46,6 +46,23 @@ pub const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 const FALLBACK_MODELS: [&str; 3] = ["claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5"];
 /// Room for a long rewrite; streaming keeps a large ceiling safe from timeouts.
 const MAX_OUTPUT_TOKENS: u32 = 64_000;
+
+/// Older Claude models cap their output lower and reject a larger `max_tokens`.
+fn max_output_tokens(model: &str) -> u32 {
+    if model.starts_with("claude-3-5") { 8_192 }
+    else if model.starts_with("claude-3-") && !model.starts_with("claude-3-7") { 4_096 }
+    else { MAX_OUTPUT_TOKENS }
+}
+
+/// Ollama answers from a small context unless told otherwise, silently cutting
+/// long prompts: room for the prompt (about 3 characters a token) and an answer.
+fn ollama_context(chars: usize) -> Option<u64> {
+    const DEFAULT: u64 = 4_096;
+    const MAX: u64 = 131_072;
+    const ANSWER_ROOM: u64 = 2_048;
+    let needed = chars as u64 / 3 + ANSWER_ROOM;
+    (needed > DEFAULT).then(|| needed.next_power_of_two().min(MAX))
+}
 const MAX_MODEL_LEN: usize = 200;
 
 fn known(protocol: Protocol, base: &str, id: &str, key_required: bool) -> Endpoint {
@@ -143,7 +160,7 @@ pub fn request_body(protocol: Protocol, model: &str, system: &str, prompt: &str,
         Protocol::Anthropic => {
             let mut body = json!({
                 "model": model,
-                "max_tokens": MAX_OUTPUT_TOKENS,
+                "max_tokens": max_output_tokens(model),
                 "stream": true,
                 "system": system,
                 "messages": [{ "role": "user", "content": prompt }],
@@ -167,6 +184,9 @@ pub fn request_body(protocol: Protocol, model: &str, system: &str, prompt: &str,
             });
             if let (Protocol::Ollama, Some(level)) = (protocol, thinking) {
                 body["think"] = ollama_think(level);
+            }
+            if let Some(num_ctx) = ollama_context(system.len() + prompt.len()).filter(|_| protocol == Protocol::Ollama) {
+                body["options"] = json!({ "num_ctx": num_ctx });
             }
             body
         }
@@ -252,6 +272,21 @@ mod tests {
         assert_eq!(check("openrouter"), Some(("GET", "https://openrouter.ai/api/v1/key".into())));
         assert_eq!(check("openai"), Some(("GET", "https://api.openai.com/v1/models".into())));
         assert_eq!(check("ollama"), None);
+    }
+
+    #[test]
+    fn older_claude_models_get_the_output_limit_they_accept() {
+        assert_eq!(request_body(Protocol::Anthropic, "claude-3-haiku-20240307", "s", "p", None)["max_tokens"], 4096);
+        assert_eq!(request_body(Protocol::Anthropic, "claude-3-5-sonnet-latest", "s", "p", None)["max_tokens"], 8192);
+        assert_eq!(request_body(Protocol::Anthropic, "claude-opus-5-5", "s", "p", None)["max_tokens"], 64000);
+    }
+
+    #[test]
+    fn long_ollama_prompts_get_enough_context() {
+        assert!(request_body(Protocol::Ollama, "m", "s", "short", None).get("options").is_none());
+        let long = "word ".repeat(20_000);
+        let ctx = request_body(Protocol::Ollama, "m", "s", &long, None)["options"]["num_ctx"].as_u64().unwrap();
+        assert!(ctx >= 100_000 / 3 && ctx.is_power_of_two() && ctx <= 131_072, "{ctx}");
     }
 
     #[test]

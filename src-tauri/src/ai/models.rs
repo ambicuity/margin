@@ -38,6 +38,18 @@ fn timestamp(m: &Value) -> String {
     }
 }
 
+/// Ids of models that embed, transcribe, speak, draw or moderate rather than write.
+const NOT_WRITERS: [&str; 9] = ["embed", "whisper", "tts", "dall-e", "moderation", "image", "transcribe", "audio", "realtime"];
+
+/// Whether a listed model can write text (Ollama says so; others are judged by name).
+fn can_write(protocol: Protocol, model: &Value) -> bool {
+    if let (Protocol::Ollama, Some(caps)) = (protocol, model["capabilities"].as_array()) {
+        return caps.iter().any(|c| c == "completion");
+    }
+    let id = model["id"].as_str().or_else(|| model["model"].as_str()).unwrap_or("").to_ascii_lowercase();
+    !NOT_WRITERS.iter().any(|w| id.contains(w))
+}
+
 /// Model ids from a listing, newest first (alphabetical when a service gives no dates).
 pub fn model_list(protocol: Protocol, listing: &Value) -> Vec<String> {
     let items = match protocol {
@@ -45,6 +57,9 @@ pub fn model_list(protocol: Protocol, listing: &Value) -> Vec<String> {
         _ => listing["data"].as_array(),
     };
     let id_of = |m: &Value| -> Option<String> {
+        if !can_write(protocol, m) {
+            return None;
+        }
         let id = if protocol == Protocol::Ollama { m["model"].as_str().or_else(|| m["name"].as_str()) } else { m["id"].as_str() };
         id.filter(|id| check_model(id).is_ok()).map(str::to_string)
     };
@@ -120,6 +135,20 @@ mod tests {
         assert_eq!(model_list(Protocol::OpenAi, &undated), vec!["alpha", "zeta"]);
         let many: Vec<Value> = (0..5000).map(|i| json!({ "id": format!("m{i}") })).collect();
         assert_eq!(model_list(Protocol::OpenAi, &json!({ "data": many })).len(), 1000);
+    }
+
+    #[test]
+    fn models_that_cannot_write_are_left_out() {
+        let openai = json!({ "data": [
+            { "id": "text-embedding-3-large", "created": 9 }, { "id": "whisper-1", "created": 8 },
+            { "id": "tts-1-hd", "created": 7 }, { "id": "dall-e-3", "created": 6 }, { "id": "omni-moderation-latest", "created": 5 },
+            { "id": "gpt-image-1", "created": 4 }, { "id": "gpt-x", "created": 3 } ] });
+        assert_eq!(model_list(Protocol::OpenAi, &openai), vec!["gpt-x"]);
+        let ollama = json!({ "models": [
+            { "model": "nomic-embed-text", "modified_at": "2026-11-01T00:00:00Z", "capabilities": ["embedding"] },
+            { "model": "llama", "modified_at": "2026-10-01T00:00:00Z", "capabilities": ["completion"] },
+            { "model": "old-no-caps", "modified_at": "2026-09-01T00:00:00Z" } ] });
+        assert_eq!(model_list(Protocol::Ollama, &ollama), vec!["llama", "old-no-caps"]);
     }
 
     #[test]

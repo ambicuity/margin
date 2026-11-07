@@ -33,10 +33,29 @@ impl SseBuffer {
         Ok(lines)
     }
 
+    /// What is left when the stream closes: a last line or event that had no
+    /// closing newline (`lines` for Ollama's newline-delimited JSON).
+    pub fn finish(&mut self, lines: bool) -> Vec<String> {
+        let rest = std::mem::take(&mut self.pending);
+        let rest = rest.trim();
+        if rest.is_empty() {
+            return Vec::new();
+        }
+        if lines {
+            return vec![rest.to_string()];
+        }
+        let data: Vec<&str> = rest.lines().filter_map(|l| l.strip_prefix("data:")).map(|d| d.strip_prefix(' ').unwrap_or(d)).collect();
+        if data.is_empty() { Vec::new() } else { vec![data.join("\n")] }
+    }
+
     /// Adds a chunk; returns the data of every event it completed, or an error
     /// when an event grows past `MAX_EVENT_BYTES`.
     pub fn push(&mut self, chunk: &str) -> Result<Vec<String>, String> {
-        self.pending.push_str(&chunk.replace("\r\n", "\n"));
+        self.pending.push_str(chunk);
+        // After joining: a \r\n can be split across two chunks.
+        if self.pending.contains('\r') {
+            self.pending = self.pending.replace("\r\n", "\n");
+        }
         let mut events = Vec::new();
         while let Some(end) = self.pending.find("\n\n") {
             let block: String = self.pending.drain(..end + 2).collect();
@@ -107,49 +126,55 @@ fn anthropic(v: &Value) -> Delta {
     }
 }
 
-fn openai(v: &Value) -> Delta {
+fn openai(v: &Value) -> Vec<Delta> {
     if v.get("error").is_some() {
-        return Delta::Error(error_message(v));
+        return vec![Delta::Error(error_message(v))];
     }
     let choice = &v["choices"][0];
+    let mut out = Vec::new();
     if let Some(text) = choice["delta"]["content"].as_str().filter(|t| !t.is_empty()) {
-        return Delta::Text(text.to_string());
+        out.push(Delta::Text(text.to_string()));
     }
     match choice["finish_reason"].as_str() {
-        Some("content_filter") => Delta::Finished { refused: true, truncated: false },
-        Some("length") => Delta::Finished { refused: false, truncated: true },
-        _ => Delta::Nothing,
+        Some("content_filter") => out.push(Delta::Finished { refused: true, truncated: false }),
+        Some("length") => out.push(Delta::Finished { refused: false, truncated: true }),
+        Some("stop") => out.push(Delta::Finished { refused: false, truncated: false }),
+        _ => {}
     }
+    out
 }
 
-/// Decodes one event's data for `protocol`.
-pub fn decode(protocol: Protocol, data: &str) -> Delta {
+/// Decodes one event's data for `protocol`: text, thinking, the end, or an error,
+/// in order (one piece can carry the last text and the ending together).
+pub fn decode(protocol: Protocol, data: &str) -> Vec<Delta> {
     if protocol == Protocol::OpenAi && data.trim() == "[DONE]" {
-        return Delta::Finished { refused: false, truncated: false };
+        return vec![Delta::Finished { refused: false, truncated: false }];
     }
-    match serde_json::from_str::<Value>(data) {
-        Ok(v) if protocol == Protocol::Anthropic => anthropic(&v),
+    let found = match serde_json::from_str::<Value>(data) {
+        Ok(v) if protocol == Protocol::Anthropic => vec![anthropic(&v)],
         Ok(v) if protocol == Protocol::Ollama => ollama(&v),
         Ok(v) => openai(&v),
-        Err(_) => Delta::Nothing,
-    }
+        Err(_) => Vec::new(),
+    };
+    found.into_iter().filter(|d| *d != Delta::Nothing).collect()
 }
 
 /// One line of Ollama's /api/chat stream.
-fn ollama(v: &Value) -> Delta {
+fn ollama(v: &Value) -> Vec<Delta> {
     if let Some(error) = v["error"].as_str() {
-        return Delta::Error(scrub(error));
+        return vec![Delta::Error(scrub(error))];
+    }
+    let mut out = Vec::new();
+    if v["message"]["thinking"].as_str().is_some_and(|t| !t.is_empty()) {
+        out.push(Delta::Thinking);
     }
     if let Some(text) = v["message"]["content"].as_str().filter(|t| !t.is_empty()) {
-        return Delta::Text(text.to_string());
-    }
-    if v["message"]["thinking"].as_str().is_some_and(|t| !t.is_empty()) {
-        return Delta::Thinking;
+        out.push(Delta::Text(text.to_string()));
     }
     if v["done"] == true {
-        return Delta::Finished { refused: false, truncated: v["done_reason"] == "length" };
+        out.push(Delta::Finished { refused: false, truncated: v["done_reason"] == "length" });
     }
-    Delta::Nothing
+    out
 }
 
 /// A short, safe message for an HTTP error (never echoes request headers or the key).
@@ -185,15 +210,43 @@ mod tests {
     }
 
     #[test]
+    fn crlf_split_across_chunks_still_ends_the_event() {
+        let mut buf = SseBuffer::default();
+        assert!(buf.push("data: {\"a\":1}\r").unwrap().is_empty());
+        assert_eq!(buf.push("\n\r\ndata: x\r\n\r\n").unwrap(), vec!["{\"a\":1}", "x"]);
+    }
+
+    #[test]
+    fn what_is_left_when_the_stream_closes_is_still_read() {
+        let mut lines = SseBuffer::default();
+        assert!(lines.push_lines("{\"message\":{\"content\":\"end\"},\"done\":true}").unwrap().is_empty());
+        assert_eq!(lines.finish(true), vec!["{\"message\":{\"content\":\"end\"},\"done\":true}"]);
+        let mut events = SseBuffer::default();
+        assert!(events.push("data: [DONE]").unwrap().is_empty());
+        assert_eq!(events.finish(false), vec!["[DONE]"]);
+        assert!(SseBuffer::default().finish(false).is_empty());
+    }
+
+    #[test]
+    fn a_last_piece_with_text_and_an_ending_keeps_both() {
+        let line = r#"{"message":{"content":" there"},"done":true,"done_reason":"length"}"#;
+        assert_eq!(decode(Protocol::Ollama, line), vec![Delta::Text(" there".into()), Delta::Finished { refused: false, truncated: true }]);
+        let chunk = r#"{"choices":[{"delta":{"content":"end"},"finish_reason":"length"}]}"#;
+        assert_eq!(decode(Protocol::OpenAi, chunk), vec![Delta::Text("end".into()), Delta::Finished { refused: false, truncated: true }]);
+        let stop = r#"{"choices":[{"delta":{},"finish_reason":"stop"}]}"#;
+        assert_eq!(decode(Protocol::OpenAi, stop), vec![Delta::Finished { refused: false, truncated: false }]);
+    }
+
+    #[test]
     fn ollama_lines_text_thinking_and_end() {
         let mut buf = SseBuffer::default();
         let lines = buf.push_lines("{\"message\":{\"content\":\"\",\"thinking\":\"Just\"},\"done\":false}\n{\"message\":{\"content\":\"Hi\"},\"do").unwrap();
         assert_eq!(lines.len(), 1);
-        assert_eq!(decode(Protocol::Ollama, &lines[0]), Delta::Thinking);
+        assert_eq!(decode(Protocol::Ollama, &lines[0]), vec![Delta::Thinking]);
         let rest = buf.push_lines("ne\":false}\n{\"done\":true,\"done_reason\":\"length\"}\n").unwrap();
-        assert_eq!(decode(Protocol::Ollama, &rest[0]), Delta::Text("Hi".into()));
-        assert_eq!(decode(Protocol::Ollama, &rest[1]), Delta::Finished { refused: false, truncated: true });
-        assert_eq!(decode(Protocol::Ollama, r#"{"error":"model 'x' not found"}"#), Delta::Error("model 'x' not found".into()));
+        assert_eq!(decode(Protocol::Ollama, &rest[0]), vec![Delta::Text("Hi".into())]);
+        assert_eq!(decode(Protocol::Ollama, &rest[1]), vec![Delta::Finished { refused: false, truncated: true }]);
+        assert_eq!(decode(Protocol::Ollama, r#"{"error":"model 'x' not found"}"#), vec![Delta::Error("model 'x' not found".into())]);
     }
 
     #[test]
@@ -210,30 +263,30 @@ mod tests {
         assert_eq!(scrub("Invalid key sk-proj-AbCdEf0123456789XyZ0123 for org"), "Invalid key [hidden] for org");
         assert!(scrub(&"word ".repeat(200)).chars().count() <= 301);
         let err = r#"{"type":"error","error":{"message":"bad AIzaSyA1234567890abcdefghijklmn"}}"#;
-        assert_eq!(decode(Protocol::Anthropic, err), Delta::Error("bad [hidden]".into()));
+        assert_eq!(decode(Protocol::Anthropic, err), vec![Delta::Error("bad [hidden]".into())]);
     }
 
     #[test]
     fn anthropic_text_end_refusal_and_errors() {
         let text = r#"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hi"}}"#;
-        assert_eq!(decode(Protocol::Anthropic, text), Delta::Text("Hi".into()));
+        assert_eq!(decode(Protocol::Anthropic, text), vec![Delta::Text("Hi".into())]);
         let thinking = r#"{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"…"}}"#;
-        assert_eq!(decode(Protocol::Anthropic, thinking), Delta::Thinking);
+        assert_eq!(decode(Protocol::Anthropic, thinking), vec![Delta::Thinking]);
         let refusal = r#"{"type":"message_delta","delta":{"stop_reason":"refusal"}}"#;
-        assert_eq!(decode(Protocol::Anthropic, refusal), Delta::Finished { refused: true, truncated: false });
-        assert_eq!(decode(Protocol::Anthropic, r#"{"type":"message_stop"}"#), Delta::Finished { refused: false, truncated: false });
+        assert_eq!(decode(Protocol::Anthropic, refusal), vec![Delta::Finished { refused: true, truncated: false }]);
+        assert_eq!(decode(Protocol::Anthropic, r#"{"type":"message_stop"}"#), vec![Delta::Finished { refused: false, truncated: false }]);
         let err = r#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#;
-        assert_eq!(decode(Protocol::Anthropic, err), Delta::Error("Overloaded".into()));
+        assert_eq!(decode(Protocol::Anthropic, err), vec![Delta::Error("Overloaded".into())]);
     }
 
     #[test]
     fn openai_text_done_and_length() {
         let text = r#"{"choices":[{"delta":{"content":"Yo"},"finish_reason":null}]}"#;
-        assert_eq!(decode(Protocol::OpenAi, text), Delta::Text("Yo".into()));
-        assert_eq!(decode(Protocol::OpenAi, "[DONE]"), Delta::Finished { refused: false, truncated: false });
+        assert_eq!(decode(Protocol::OpenAi, text), vec![Delta::Text("Yo".into())]);
+        assert_eq!(decode(Protocol::OpenAi, "[DONE]"), vec![Delta::Finished { refused: false, truncated: false }]);
         let length = r#"{"choices":[{"delta":{},"finish_reason":"length"}]}"#;
-        assert_eq!(decode(Protocol::OpenAi, length), Delta::Finished { refused: false, truncated: true });
-        assert_eq!(decode(Protocol::OpenAi, "not json"), Delta::Nothing);
+        assert_eq!(decode(Protocol::OpenAi, length), vec![Delta::Finished { refused: false, truncated: true }]);
+        assert!(decode(Protocol::OpenAi, "not json").is_empty());
     }
 
     #[test]

@@ -26,7 +26,7 @@ use sse::{Delta, SseBuffer};
 const MAX_PROMPT_CHARS: usize = 1_000_000;
 const MAX_SYSTEM_CHARS: usize = 20_000;
 /// A stream that sends nothing for this long has stalled.
-const IDLE: Duration = Duration::from_secs(120);
+const IDLE: Duration = Duration::from_secs(300);
 const CONNECT: Duration = Duration::from_secs(15);
 const LIST_TIMEOUT: Duration = Duration::from_secs(20);
 /// The longest a whole answer may take.
@@ -39,6 +39,36 @@ const MAX_BODY_BYTES: usize = 1_000_000;
 #[derive(Default)]
 pub struct AiState {
     cancels: Mutex<HashMap<u32, Arc<Notify>>>,
+}
+
+/// Stops pressed before their run is known (Stop right after Ask) are kept, but not forever.
+const MAX_PENDING_CANCELS: usize = 64;
+
+impl AiState {
+    fn cancels(&self) -> std::sync::MutexGuard<'_, HashMap<u32, Arc<Notify>>> {
+        self.cancels.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Stops a run, or remembers the stop for a run that hasn't started yet.
+    fn cancel(&self, request: u32) -> Arc<Notify> {
+        let mut cancels = self.cancels();
+        if cancels.len() >= MAX_PENDING_CANCELS && !cancels.contains_key(&request) {
+            cancels.clear();
+        }
+        let cancel = cancels.entry(request).or_insert_with(|| Arc::new(Notify::new())).clone();
+        // notify_one keeps a permit when nothing is waiting yet.
+        cancel.notify_one();
+        cancel
+    }
+
+    /// The run's stop signal (already set if Stop came first).
+    fn register(&self, request: u32) -> Arc<Notify> {
+        self.cancels().entry(request).or_insert_with(|| Arc::new(Notify::new())).clone()
+    }
+
+    fn forget(&self, request: u32) {
+        self.cancels().remove(&request);
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -198,9 +228,7 @@ async fn fetch_json(req: reqwest::RequestBuilder, endpoint: &Endpoint, key: Opti
 
 #[tauri::command]
 pub fn ai_cancel(state: tauri::State<'_, AiState>, request: u32) {
-    if let Some(cancel) = state.cancels.lock().unwrap_or_else(|e| e.into_inner()).get(&request) {
-        cancel.notify_one();
-    }
+    state.cancel(request);
 }
 
 #[tauri::command]
@@ -219,12 +247,11 @@ pub async fn ai_run(
     let endpoint = providers::resolve(&config)?;
     let model = providers::check_model(&config.model)?.to_string();
     let key = key_for(&endpoint)?;
-    let cancel = Arc::new(Notify::new());
-    state.cancels.lock().unwrap_or_else(|e| e.into_inner()).insert(request, cancel.clone());
+    let cancel = state.register(request);
     let forward = |event: AiEvent| on_event.send(event).map_err(|e| e.to_string());
     let ask = Ask { model: &model, system: &system, prompt: &prompt, thinking: thinking.as_deref() };
     let outcome = stream(&endpoint, key.as_deref(), &ask, &cancel, &forward).await;
-    state.cancels.lock().unwrap_or_else(|e| e.into_inner()).remove(&request);
+    state.forget(request);
     let event = match outcome {
         Ok(event) => event,
         Err(message) => AiEvent::Error { message },
@@ -268,8 +295,8 @@ async fn stream(
     let mut bytes = resp.bytes_stream();
     let mut events = SseBuffer::default();
     let mut carry: Vec<u8> = Vec::new();
-    let mut answered = 0usize;
-    let mut told_thinking = false;
+    let mut answer = Answer { out, answered: 0, told_thinking: false };
+    let lines = endpoint.protocol == Protocol::Ollama;
     let deadline = tokio::time::sleep(DEADLINE);
     tokio::pin!(deadline);
     loop {
@@ -280,32 +307,57 @@ async fn stream(
         };
         let chunk = match next {
             Err(_) => return Err(tr("The AI service stopped responding.")),
-            Ok(None) => return Ok(AiEvent::Done { refused: false, truncated: false }),
+            Ok(None) => {
+                // Read what is left; a stream that closes without its ending was cut off.
+                for data in events.finish(lines) {
+                    if let Some(end) = answer.take(sse::decode(endpoint.protocol, &data))? {
+                        return Ok(end);
+                    }
+                }
+                return Ok(AiEvent::Done { refused: false, truncated: true });
+            }
             Ok(Some(Err(e))) => return Err(connection_error(&e, endpoint)),
             Ok(Some(Ok(chunk))) => chunk,
         };
         carry.extend_from_slice(&chunk);
         let text = take_utf8(&mut carry);
-        let items = if endpoint.protocol == Protocol::Ollama { events.push_lines(&text)? } else { events.push(&text)? };
+        let items = if lines { events.push_lines(&text)? } else { events.push(&text)? };
         for data in items {
-            match sse::decode(endpoint.protocol, &data) {
-                Delta::Thinking if !told_thinking => {
-                    told_thinking = true;
-                    out(AiEvent::Thinking)?;
-                }
-                Delta::Thinking => {}
-                Delta::Text(t) => {
-                    answered += t.len();
-                    if answered > MAX_ANSWER_BYTES {
-                        return Ok(AiEvent::Done { refused: false, truncated: true });
-                    }
-                    out(AiEvent::Text { text: t })?;
-                }
-                Delta::Finished { refused, truncated } => return Ok(AiEvent::Done { refused, truncated }),
-                Delta::Error(message) => return Err(message),
-                Delta::Nothing => {}
+            if let Some(end) = answer.take(sse::decode(endpoint.protocol, &data))? {
+                return Ok(end);
             }
         }
+    }
+}
+
+/// Forwards an answer's pieces to the page; returns the final event once it ends.
+struct Answer<'a> {
+    out: &'a (dyn Fn(AiEvent) -> Result<(), String> + Sync),
+    answered: usize,
+    told_thinking: bool,
+}
+
+impl Answer<'_> {
+    fn take(&mut self, deltas: Vec<Delta>) -> Result<Option<AiEvent>, String> {
+        for delta in deltas {
+            match delta {
+                Delta::Thinking if !self.told_thinking => {
+                    self.told_thinking = true;
+                    (self.out)(AiEvent::Thinking)?;
+                }
+                Delta::Text(t) => {
+                    self.answered += t.len();
+                    if self.answered > MAX_ANSWER_BYTES {
+                        return Ok(Some(AiEvent::Done { refused: false, truncated: true }));
+                    }
+                    (self.out)(AiEvent::Text { text: t })?;
+                }
+                Delta::Finished { refused, truncated } => return Ok(Some(AiEvent::Done { refused, truncated })),
+                Delta::Error(message) => return Err(message),
+                Delta::Thinking | Delta::Nothing => {}
+            }
+        }
+        Ok(None)
     }
 }
 
@@ -408,6 +460,39 @@ mod tests {
         let result = stream(&local(base, Protocol::Ollama), None, &ask, &Notify::new(), &out).await;
         assert!(matches!(result, Ok(AiEvent::Done { refused: false, truncated: false })));
         assert_eq!(events.into_inner().unwrap(), vec!["Thinking", "Text { text: \"Hi\" }", "Text { text: \" there\" }"]);
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_closes_mid_answer_is_cut_short() {
+        let base = serve(SSE_HEAD, vec![
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"Half an ans\"}}]}\n\n",
+        ], Duration::from_millis(5)).await;
+        let (texts, result) = run(&local(base, Protocol::OpenAi), &Notify::new()).await;
+        assert_eq!(texts.concat(), "Half an ans");
+        assert!(matches!(result, Ok(AiEvent::Done { truncated: true, .. })), "{result:?}");
+    }
+
+    #[tokio::test]
+    async fn an_ollama_last_line_without_a_newline_is_read() {
+        let base = serve("HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n", vec![
+            b"{\"message\":{\"content\":\"Hi\"},\"done\":false}\n{\"message\":{\"content\":\" there\"},\"done\":true,\"done_reason\":\"stop\"}",
+        ], Duration::from_millis(5)).await;
+        let texts = std::sync::Mutex::new(String::new());
+        let out = |e: AiEvent| { if let AiEvent::Text { text } = e { texts.lock().unwrap().push_str(&text); } Ok(()) };
+        let ask = Ask { model: "m", system: "s", prompt: "p", thinking: None };
+        let result = stream(&local(base, Protocol::Ollama), None, &ask, &Notify::new(), &out).await;
+        assert_eq!(texts.into_inner().unwrap(), "Hi there");
+        assert!(matches!(result, Ok(AiEvent::Done { refused: false, truncated: false })), "{result:?}");
+    }
+
+    #[test]
+    fn a_stop_before_the_request_starts_is_remembered() {
+        let state = AiState::default();
+        let early = state.cancel(7);
+        let registered = state.register(7);
+        assert!(Arc::ptr_eq(&early, &registered), "the run must find the stop that came first");
+        state.forget(7);
+        assert!(state.cancels.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
