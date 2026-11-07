@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use super::atomic::write_atomic;
 use super::files::unique_name;
 use super::tree::{Node, NodeKind, node_for};
-use super::{MARGIN_DIR, join_rel, name_of, now_ms, parent_of, resolve};
+use super::{MARGIN_DIR, aside_path, join_rel, name_of, now_ms, parent_of, resolve, valid_name};
 
 const INDEX_FILE: &str = "index.json";
 const TID_RANDOM_CHARS: usize = 3;
@@ -41,7 +41,7 @@ fn read_index(root: &Path) -> Result<Vec<TrashEntry>, String> {
             Ok(entries) => Ok(entries),
             Err(err) => {
                 log::warn!("Trash index is damaged ({err}); rebuilding it from the trash folders");
-                keep_damaged_index(root, &path)?;
+                keep_damaged_index(&path)?;
                 rebuild_index(root)
             }
         },
@@ -57,8 +57,8 @@ fn read_index(root: &Path) -> Result<Vec<TrashEntry>, String> {
     }
 }
 
-fn keep_damaged_index(root: &Path, path: &Path) -> Result<(), String> {
-    let aside = trash_dir(root).join(format!("index.damaged-{}.json", now_ms()));
+fn keep_damaged_index(path: &Path) -> Result<(), String> {
+    let aside = aside_path(path, &format!("damaged-{}", now_ms()));
     fs::rename(path, &aside).map_err(|e| trf("Can’t set the damaged trash index aside: {error}", &[("error", &e.to_string())]))
 }
 
@@ -182,27 +182,58 @@ pub fn list_trash(root: &Path) -> Result<Vec<TrashEntry>, String> {
     Ok(entries)
 }
 
+fn not_in_trash() -> String {
+    tr("That item is no longer in the trash")
+}
+
+/// A trash id names one folder directly inside the trash: a single plain
+/// component, never `..`, a separator or a dot-name like `index.json`'s neighbours.
+fn valid_tid(tid: &str) -> Result<(), String> {
+    let is_plain = !tid.is_empty()
+        && !tid.starts_with('.')
+        && !tid.contains(['/', '\\', '\0'])
+        && tid != INDEX_FILE;
+    if is_plain { Ok(()) } else { Err(not_in_trash()) }
+}
+
+/// The entry's folder in the trash, refused when it is a symlink (it could lead anywhere).
+fn entry_dir(root: &Path, tid: &str) -> Result<PathBuf, String> {
+    valid_tid(tid)?;
+    let dir = trash_dir(root).join(tid);
+    match fs::symlink_metadata(&dir) {
+        Ok(meta) if meta.file_type().is_symlink() => Err(not_in_trash()),
+        _ => Ok(dir),
+    }
+}
+
 fn take_entry(root: &Path, tid: &str) -> Result<(TrashEntry, Vec<TrashEntry>), String> {
+    valid_tid(tid)?;
     let (found, rest): (Vec<_>, Vec<_>) = read_index(root)?.into_iter().partition(|e| e.tid == tid);
-    let entry = found.into_iter().next().ok_or_else(|| tr("That item is no longer in the trash"))?;
+    let entry = found.into_iter().next().ok_or_else(not_in_trash)?;
     Ok((entry, rest))
 }
 
 pub fn restore(root: &Path, tid: &str) -> Result<Node, String> {
     let (entry, rest) = take_entry(root, tid)?;
+    let folder = entry_dir(root, tid)?;
+    // The index is a plain file anyone can edit: its folder and name are checked
+    // like any other library path before anything moves.
+    valid_name(&entry.name)?;
     let dest_dir = resolve(root, &entry.parent)?;
     fs::create_dir_all(&dest_dir).map_err(|e| trf("Can’t recreate folder {folder}: {error}", &[("folder", &entry.parent), ("error", &e.to_string())]))?;
     let name = unique_name(&dest_dir, &entry.name);
-    let src = trash_dir(root).join(tid).join(&entry.name);
+    let src = folder.join(&entry.name);
     fs::rename(&src, dest_dir.join(&name)).map_err(|e| trf("Can’t restore {name}: {error}", &[("name", &entry.name), ("error", &e.to_string())]))?;
-    let _ = fs::remove_dir_all(trash_dir(root).join(tid));
+    if let Err(err) = fs::remove_dir_all(&folder) {
+        log::warn!("Could not remove the empty trash folder {tid}: {err}");
+    }
     write_index(root, &rest)?;
     node_for(root, &join_rel(&entry.parent, &name))
 }
 
 pub fn purge(root: &Path, tid: &str) -> Result<(), String> {
     let (entry, rest) = take_entry(root, tid)?;
-    let dir = trash_dir(root).join(tid);
+    let dir = entry_dir(root, tid)?;
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(|e| trf("Can’t delete {name}: {error}", &[("name", &name_of(&entry.name)), ("error", &e.to_string())]))?;
     }
@@ -312,6 +343,69 @@ mod tests {
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].tid, entry.tid);
         assert_eq!(listed[0].kind, NodeKind::Folder);
+    }
+
+    fn hand_edited_index(root: &Path, entry: serde_json::Value) {
+        fs::create_dir_all(trash_dir(root)).unwrap();
+        fs::write(trash_dir(root).join(INDEX_FILE), serde_json::json!([entry]).to_string()).unwrap();
+    }
+
+    fn entry_json(tid: &str, name: &str, parent: &str) -> serde_json::Value {
+        serde_json::json!({ "tid": tid, "name": name, "kind": "file", "parent": parent, "original_rel": name, "deleted_ms": 1 })
+    }
+
+    #[test]
+    fn purge_refuses_a_trash_id_that_climbs_out() {
+        let outer = tempfile::tempdir().unwrap();
+        let root = outer.path().join("lib");
+        fs::create_dir_all(&root).unwrap();
+        let victim = outer.path().join("victim");
+        fs::create_dir_all(&victim).unwrap();
+        fs::write(victim.join("keep.md"), "precious").unwrap();
+        for tid in ["../../../victim", "../../victim", "..", "../..", "", ".hidden", "a/b", "a\\b", "index.json"] {
+            hand_edited_index(&root, entry_json(tid, "x.md", ""));
+            assert!(purge(&root, tid).is_err(), "{tid:?}");
+            assert!(restore(&root, tid).is_err(), "{tid:?}");
+        }
+        assert!(victim.join("keep.md").exists());
+        assert!(trash_dir(&root).join(INDEX_FILE).exists());
+    }
+
+    #[test]
+    fn restore_refuses_a_hand_edited_name_or_folder_outside_the_library() {
+        let outer = tempfile::tempdir().unwrap();
+        let root = outer.path().join("lib");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("a.md"), "a").unwrap();
+        let entry = trash_node(&root, "a.md").unwrap();
+
+        hand_edited_index(&root, entry_json(&entry.tid, "../../../../escaped.md", ""));
+        assert!(restore(&root, &entry.tid).is_err());
+        hand_edited_index(&root, entry_json(&entry.tid, "a.md", "../.."));
+        assert!(restore(&root, &entry.tid).is_err());
+        hand_edited_index(&root, entry_json(&entry.tid, "a.md", ".margin"));
+        assert!(restore(&root, &entry.tid).is_err());
+        assert!(!outer.path().join("a.md").exists());
+        assert!(!outer.path().join("escaped.md").exists());
+        assert!(trash_dir(&root).join(&entry.tid).join("a.md").exists(), "the item stays in the trash");
+
+        hand_edited_index(&root, entry_json(&entry.tid, "a.md", ""));
+        assert_eq!(restore(&root, &entry.tid).unwrap().id, "a.md");
+    }
+
+    #[test]
+    fn a_trash_folder_that_is_a_symlink_is_never_followed() {
+        let outer = tempfile::tempdir().unwrap();
+        let root = outer.path().join("lib");
+        fs::create_dir_all(trash_dir(&root)).unwrap();
+        let elsewhere = outer.path().join("elsewhere");
+        fs::create_dir_all(&elsewhere).unwrap();
+        fs::write(elsewhere.join("x.md"), "not yours").unwrap();
+        std::os::unix::fs::symlink(&elsewhere, trash_dir(&root).join("abc123")).unwrap();
+        hand_edited_index(&root, entry_json("abc123", "x.md", ""));
+        assert!(restore(&root, "abc123").is_err());
+        assert!(!root.join("x.md").exists());
+        assert!(elsewhere.join("x.md").exists());
     }
 
     #[test]

@@ -43,16 +43,12 @@ pub fn watch(app: &AppHandle, root: &Path) {
 
 fn start(app: AppHandle, root: PathBuf) -> Result<Debouncer<RecommendedWatcher>, String> {
     let watched_root = root.clone();
-    let mut debouncer = new_debouncer(DEBOUNCE, move |result: DebounceEventResult| match result {
-        Ok(events) => {
-            let changed = relevant_paths(&watched_root, events.iter().map(|e| e.path.as_path()));
-            if !changed.is_empty()
-                && let Err(err) = app.emit(EVENT, &changed)
-            {
-                log::warn!("could not report library changes: {err}");
-            }
+    let mut debouncer = new_debouncer(DEBOUNCE, move |result: DebounceEventResult| {
+        if let Some(changed) = to_report(&watched_root, result)
+            && let Err(err) = app.emit(EVENT, &changed)
+        {
+            log::warn!("could not report library changes: {err}");
         }
-        Err(err) => log::warn!("library watcher error: {err}"),
     })
     .map_err(|e| e.to_string())?;
     debouncer
@@ -60,6 +56,22 @@ fn start(app: AppHandle, root: PathBuf) -> Result<Debouncer<RecommendedWatcher>,
         .watch(&root, RecursiveMode::Recursive)
         .map_err(|e| e.to_string())?;
     Ok(debouncer)
+}
+
+/// What to tell the page about one batch, if anything. A watcher error (an
+/// overflowed queue, a lost watch) means changes may have been missed: an empty
+/// list then asks the page to refresh everything it shows.
+fn to_report(root: &Path, result: DebounceEventResult) -> Option<Vec<String>> {
+    match result {
+        Ok(events) => {
+            let changed = relevant_paths(root, events.iter().map(|e| e.path.as_path()));
+            (!changed.is_empty()).then_some(changed)
+        }
+        Err(err) => {
+            log::warn!("library watcher error, asking for a full refresh: {err}");
+            Some(Vec::new())
+        }
+    }
 }
 
 /// Changed paths worth reporting, relative to `root`, sorted and de-duplicated.
@@ -104,6 +116,13 @@ mod tests {
             "/lib",
         ]);
         assert!(got.is_empty(), "{got:?}");
+    }
+
+    #[test]
+    fn a_watcher_error_asks_for_a_full_refresh() {
+        let error = notify_debouncer_mini::notify::Error::generic("event queue overflowed");
+        assert_eq!(to_report(Path::new("/lib"), Err(error)), Some(Vec::new()));
+        assert_eq!(to_report(Path::new("/lib"), Ok(Vec::new())), None);
     }
 
     #[test]

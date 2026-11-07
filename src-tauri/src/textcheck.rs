@@ -72,6 +72,7 @@ async fn on_main<T: Send + 'static>(app: &AppHandle, job: impl FnOnce() -> T + S
 /// The issues in each paragraph, in order.
 #[tauri::command]
 pub async fn check_texts(app: AppHandle, items: Vec<CheckItem>, grammar: bool) -> Result<Vec<Vec<Issue>>, String> {
+    crate::lock::refuse_if_locked()?;
     let items: Vec<CheckItem> = items.into_iter().take(MAX_ITEMS).collect();
     on_main(&app, move || {
         items

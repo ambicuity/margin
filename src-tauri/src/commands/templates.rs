@@ -21,6 +21,10 @@ const SHELL_FILE: &str = "document.html";
 const BODY_SLOT: &str = "{{body}}";
 /// Keeps a stray huge file from being pulled into every preview.
 const MAX_CSS_BYTES: u64 = 512 * 1024;
+/// At most this many CSS files are read from a template folder...
+const MAX_CSS_FILES: usize = 50;
+/// ...and at most this much CSS in all (later files are left out).
+const MAX_TOTAL_CSS_BYTES: u64 = 2 * 1024 * 1024;
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct TemplateFiles {
@@ -48,7 +52,25 @@ fn css_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
         .filter(|p| fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() <= MAX_CSS_BYTES))
         .collect();
     files.sort();
-    Ok(files)
+    Ok(within_budget(files))
+}
+
+/// The first files that fit `MAX_CSS_FILES` and `MAX_TOTAL_CSS_BYTES`.
+fn within_budget(files: Vec<PathBuf>) -> Vec<PathBuf> {
+    let total = files.len();
+    let mut used: u64 = 0;
+    let kept: Vec<PathBuf> = files
+        .into_iter()
+        .take(MAX_CSS_FILES)
+        .take_while(|p| {
+            used = used.saturating_add(fs::metadata(p).map(|m| m.len()).unwrap_or(0));
+            used <= MAX_TOTAL_CSS_BYTES
+        })
+        .collect();
+    if kept.len() < total {
+        log::warn!("Template has {total} CSS files; used the first {} within the size limit", kept.len());
+    }
+    kept
 }
 
 /// Copies a template folder into the library; returns its name there.
@@ -154,6 +176,33 @@ mod tests {
         let first = import_template(lib.path(), src.path()).unwrap();
         let second = import_template(lib.path(), src.path()).unwrap();
         assert_ne!(first, second);
+    }
+
+    #[test]
+    fn reads_at_most_fifty_css_files() {
+        let lib = tempfile::tempdir().unwrap();
+        let src = tempfile::tempdir().unwrap();
+        for i in 0..60 {
+            fs::write(src.path().join(format!("{i:02}.css")), format!("/*{i:02}*/")).unwrap();
+        }
+        let name = import_template(lib.path(), src.path()).unwrap();
+        let css = read_template(lib.path(), &name).unwrap().css;
+        assert!(css.contains("/*49*/"));
+        assert!(!css.contains("/*50*/"));
+    }
+
+    #[test]
+    fn reads_at_most_two_megabytes_of_css() {
+        let lib = tempfile::tempdir().unwrap();
+        let src = tempfile::tempdir().unwrap();
+        let chunk = "a".repeat(500_000);
+        for i in 0..6 {
+            fs::write(src.path().join(format!("{i}.css")), &chunk).unwrap();
+        }
+        let name = import_template(lib.path(), src.path()).unwrap();
+        let css = read_template(lib.path(), &name).unwrap().css;
+        assert!(css.len() as u64 <= MAX_TOTAL_CSS_BYTES + 10, "{}", css.len());
+        assert_eq!(css.matches('\n').count(), 3, "four files fit");
     }
 
     #[test]

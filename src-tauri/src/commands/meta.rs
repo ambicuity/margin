@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::atomic::write_atomic;
-use super::{MARGIN_DIR, now_ms};
+use super::{MARGIN_DIR, aside_path, now_ms};
 
 const META_FILE: &str = "meta.json";
 const DEFAULT_SIDE_W: u32 = 220;
@@ -65,7 +65,10 @@ pub fn read_meta(root: &Path) -> Result<Meta, String> {
         Ok(meta) => Ok(meta),
         Err(_) => {
             // Keep the damaged copy for inspection and start fresh rather than refuse to open.
-            let _ = fs::rename(&path, path.with_extension(format!("damaged-{}", now_ms())));
+            let aside = aside_path(&path, &format!("damaged-{}", now_ms()));
+            if let Err(err) = fs::rename(&path, &aside) {
+                log::warn!("Could not keep the damaged metadata aside: {err}");
+            }
             Ok(Meta::default())
         }
     }
@@ -134,5 +137,31 @@ mod tests {
         let kept = fs::read_dir(&margin).unwrap().filter_map(|e| e.ok())
             .any(|e| e.file_name().to_string_lossy().starts_with("meta.damaged-"));
         assert!(kept);
+    }
+
+    #[test]
+    fn two_damaged_copies_in_the_same_millisecond_are_both_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let margin = dir.path().join(MARGIN_DIR);
+        fs::create_dir_all(&margin).unwrap();
+        for text in ["first {", "second {", "third {"] {
+            fs::write(margin.join(META_FILE), text).unwrap();
+            // Pretend each damaged copy was already set aside this very millisecond.
+            let now = now_ms();
+            for ms in [now, now + 1] {
+                let taken = margin.join(format!("meta.damaged-{ms}.json"));
+                if !taken.exists() {
+                    fs::write(&taken, "earlier").unwrap();
+                }
+            }
+            read_meta(dir.path()).unwrap();
+        }
+        let kept: Vec<String> = fs::read_dir(&margin).unwrap().filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().starts_with("meta.damaged-"))
+            .map(|e| fs::read_to_string(e.path()).unwrap())
+            .collect();
+        for text in ["first {", "second {", "third {"] {
+            assert!(kept.iter().any(|k| k == text), "{text} was overwritten: {kept:?}");
+        }
     }
 }
