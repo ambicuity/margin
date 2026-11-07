@@ -44,7 +44,7 @@ tokio = { version = "1", features = ["sync", "time"] }
 # (src/display.rs). Versions match what wry uses.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults"] }
+objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSLocale", "NSArray"] }
 objc2-app-kit = { version = "0.3", features = ["NSPrintOperation", "NSPrintInfo", "NSWindow", "NSView", "NSResponder", "NSWorkspace", "NSHapticFeedback", "NSApplication", "NSMenu", "NSMenuItem", "NSColor", "NSColorSpace"] }
 objc2-web-kit = { version = "0.3", features = ["WKWebView", "objc2-app-kit"] }
 

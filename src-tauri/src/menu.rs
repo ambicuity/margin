@@ -3,6 +3,8 @@
 //! command id; activating one emits `menu:<id>` to the frontend.
 
 use serde::Deserialize;
+
+use crate::i18n::tr;
 use std::collections::HashSet;
 use tauri::menu::{
     CheckMenuItem, IsMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu,
@@ -18,7 +20,6 @@ const APP_MENU_GROUP: &str = "margin";
 pub const QUIT_ID: &str = "quit";
 const EDIT_GROUP: &str = "edit";
 const HELP_GROUP: &str = "help";
-const WINDOW_MENU_LABEL: &str = "Window";
 const EVENT_PREFIX: &str = "menu:";
 
 /// Items rendered as `CheckMenuItem` so the frontend can reflect their state.
@@ -235,7 +236,7 @@ fn build_group(app: &AppHandle, group: &Group, all: &[Command]) -> tauri::Result
         EDIT_GROUP => [edit_menu_head(app)?, group_items(app, &cmds)?].concat(),
         _ => group_items(app, &cmds)?,
     };
-    submenu(app, &group.label, &items)
+    submenu(app, &tr(&group.label), &items)
 }
 
 /// The order of a group's own items: `Some(command)` or `None` for a separator.
@@ -285,7 +286,7 @@ fn indent_focus_options() {
     let Some(group) = reg.groups.iter().find(|g| g.id == FOCUS_GROUP) else { return };
     let cmds: Vec<&Command> = reg.commands.iter().filter(|c| c.group == FOCUS_GROUP).collect();
     let Some(bar) = NSApplication::sharedApplication(mtm).mainMenu() else { return };
-    let Some(focus) = bar.itemWithTitle(&NSString::from_str(&group.label)).and_then(|item| item.submenu()) else {
+    let Some(focus) = bar.itemWithTitle(&NSString::from_str(&tr(&group.label))).and_then(|item| item.submenu()) else {
         log::warn!("Focus menu indentation skipped: menu not found");
         return;
     };
@@ -301,44 +302,44 @@ fn command_item(app: &AppHandle, cmd: &Command) -> tauri::Result<Item> {
     let accel = cmd.accelerator.as_deref();
     let id = cmd.id.as_str();
     if CHECK_IDS.contains(&id) {
-        Ok(CheckMenuItem::with_id(app, id, &cmd.label, true, false, accel)?.kind())
+        Ok(CheckMenuItem::with_id(app, id, tr(&cmd.label), true, false, accel)?.kind())
     } else {
-        Ok(MenuItem::with_id(app, id, &cmd.label, true, accel)?.kind())
+        Ok(MenuItem::with_id(app, id, tr(&cmd.label), true, accel)?.kind())
     }
 }
 
 fn app_menu_tail(app: &AppHandle) -> tauri::Result<Vec<Item>> {
     Ok(vec![
-        PredefinedMenuItem::services(app, None)?.kind(),
-        PredefinedMenuItem::hide(app, None)?.kind(),
-        PredefinedMenuItem::hide_others(app, None)?.kind(),
-        PredefinedMenuItem::show_all(app, None)?.kind(),
+        PredefinedMenuItem::services(app, Some(&tr("Services")))?.kind(),
+        PredefinedMenuItem::hide(app, Some(&tr("Hide Margin")))?.kind(),
+        PredefinedMenuItem::hide_others(app, Some(&tr("Hide Others")))?.kind(),
+        PredefinedMenuItem::show_all(app, Some(&tr("Show All")))?.kind(),
         separator(app)?,
-        MenuItem::with_id(app, QUIT_ID, "Quit Margin", true, Some("CmdOrCtrl+Q"))?.kind(),
+        MenuItem::with_id(app, QUIT_ID, tr("Quit Margin"), true, Some("CmdOrCtrl+Q"))?.kind(),
     ])
 }
 
 fn edit_menu_head(app: &AppHandle) -> tauri::Result<Vec<Item>> {
     Ok(vec![
-        PredefinedMenuItem::undo(app, None)?.kind(),
-        PredefinedMenuItem::redo(app, None)?.kind(),
+        PredefinedMenuItem::undo(app, Some(&tr("Undo")))?.kind(),
+        PredefinedMenuItem::redo(app, Some(&tr("Redo")))?.kind(),
         separator(app)?,
-        PredefinedMenuItem::cut(app, None)?.kind(),
-        PredefinedMenuItem::copy(app, None)?.kind(),
-        PredefinedMenuItem::paste(app, None)?.kind(),
-        PredefinedMenuItem::select_all(app, None)?.kind(),
+        PredefinedMenuItem::cut(app, Some(&tr("Cut")))?.kind(),
+        PredefinedMenuItem::copy(app, Some(&tr("Copy")))?.kind(),
+        PredefinedMenuItem::paste(app, Some(&tr("Paste")))?.kind(),
+        PredefinedMenuItem::select_all(app, Some(&tr("Select All")))?.kind(),
         separator(app)?,
     ])
 }
 
 fn window_menu(app: &AppHandle) -> tauri::Result<Submenu<Wry>> {
     let items = vec![
-        PredefinedMenuItem::minimize(app, None)?.kind(),
-        PredefinedMenuItem::maximize(app, None)?.kind(),
+        PredefinedMenuItem::minimize(app, Some(&tr("Minimize")))?.kind(),
+        PredefinedMenuItem::maximize(app, Some(&tr("Zoom")))?.kind(),
         separator(app)?,
-        PredefinedMenuItem::close_window(app, None)?.kind(),
+        PredefinedMenuItem::close_window(app, Some(&tr("Close Window")))?.kind(),
     ];
-    let menu = submenu(app, WINDOW_MENU_LABEL, &items)?;
+    let menu = submenu(app, &tr("Window"), &items)?;
     #[cfg(target_os = "macos")]
     menu.set_as_windows_menu_for_nsapp()?;
     Ok(menu)

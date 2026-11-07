@@ -6,6 +6,7 @@ import { Toggle } from '../shared/Toggle';
 import { SEG_GROUPS, segPatch, segValue, TOGGLES, type SegGroup, type SettingsSection } from './settingsOptions';
 import { customName } from '../../lib/export/customTemplate';
 import { AiSettingsRows } from './AiSettingsRows';
+import { InterfaceLanguageRow } from './InterfaceLanguageRow';
 import { AutomationRow } from './AutomationRow';
 import { StyleWordsRow } from './StyleWordsRow';
 import './settings.css';
@@ -106,6 +107,7 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
   return (
     <>
       <Section id="appearance" title="Appearance">
+        <InterfaceLanguageRow />
         <SegmentRows section="appearance" />
         <FontSizeRow />
       </Section>

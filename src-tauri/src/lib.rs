@@ -1,6 +1,7 @@
 mod ai;
 mod commands;
 mod convert;
+mod i18n;
 mod display;
 mod menu;
 mod print;
@@ -11,6 +12,7 @@ mod writing_tools;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(i18n::plugin())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
@@ -71,6 +73,7 @@ pub fn run() {
             ai::ai_run,
             ai::ai_cancel,
             writing_tools::show_writing_tools,
+            i18n::open_language_settings,
             display::reduce_transparency,
             display::haptic_align,
             display::system_accent,
