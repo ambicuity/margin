@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Right-click selected text ▸ **AI ›**: Rewrite, Improve Clarity, Make Concise, Make Formal, Paraphrase, Proofread, Simplify and the four tones, previewed in the assistant before anything changes. Context menus can now have submenus, and the row under the pointer is the one highlighted.
+
 - **AppleScript**: `new document`, `open document`, `search for`, `front document
   path` and `front document text`, through the same checks as margin:// links.
 - **Ollama Cloud**, and automatic **models and thinking levels** for the assistant:

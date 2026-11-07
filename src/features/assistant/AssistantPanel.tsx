@@ -17,6 +17,7 @@ import { openSettings } from '../settings/windowBridge';
 import { applyResult, type AssistTarget } from './applyResult';
 import { aiConfigOf, PROVIDER_NAMES, THINKING_LABELS } from './assistantConfig';
 import { toggleListen } from './onDevice';
+import { takeAssistantIntent } from './assistantIntent';
 import { useAssistantRun } from './useAssistantRun';
 import './assistant.css';
 
@@ -89,11 +90,19 @@ export function AssistantPanel() {
       reset();
       return;
     }
-    setTarget(captureTarget());
+    const captured = captureTarget();
+    setTarget(captured);
     setQuestion('');
     setLastAction(null);
+    // Opened from the right-click AI menu: start right away (the answer is still previewed).
+    const intent = takeAssistantIntent();
+    const ready = aiConfigOf(useSettings.getState());
+    if (intent && ready && captured?.text.trim()) {
+      setLastAction(intent);
+      start(ready, intent, captured.text);
+    }
     requestAnimationFrame(() => askRef.current?.focus());
-  }, [open, reset]);
+  }, [open, reset, start]);
 
   if (!open) return null;
   const close = (): void => {

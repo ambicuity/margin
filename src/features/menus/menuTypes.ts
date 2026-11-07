@@ -4,7 +4,9 @@ export interface CtxItem {
   checked?: boolean;
   danger?: boolean;
   disabled?: boolean;
-  run(): void | Promise<void>;
+  /** What choosing the row does; a row with a `submenu` opens it instead. */
+  run?(): void | Promise<void>;
+  submenu?: CtxEntry[];
 }
 
 export interface CtxSep {

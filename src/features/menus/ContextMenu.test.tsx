@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { ContextMenu } from './ContextMenu';
+import { ContextMenu, setContextItemsForTests } from './ContextMenu';
 import { contextItems } from './contextItems';
 import { useLibrary } from '../../stores/library';
 import { useView } from '../../stores/view';
 import { loadLibrary, resetStores } from '../../test/stores';
 import { setBackendForTests } from '../../lib/backend';
+import { setEditorHandle } from '../document/editorRef';
+import { editorItems } from './editorItems';
+import type { CtxItem } from './menuTypes';
 
 const labelsOf = (kind: string, id: string | null) =>
   contextItems({ kind, id, x: 0, y: 0 }).map((it) => ('sep' in it ? '—' : it.label));
@@ -62,3 +65,94 @@ describe('ContextMenu', () => {
     expect(parseInt(menu.style.top, 10)).toBeLessThan(window.innerHeight);
   });
 });
+
+describe('submenus', () => {
+  beforeEach(async () => {
+    resetStores();
+    await loadLibrary();
+  });
+
+  const ran: string[] = [];
+  const entries = () => [
+    { label: 'Plain', run: () => { ran.push('plain'); } },
+    { label: 'AI', submenu: [
+      { label: 'Rewrite', run: () => { ran.push('rewrite'); } },
+      { label: 'Paraphrase', run: () => { ran.push('paraphrase'); } },
+    ] },
+  ];
+
+  it('opens on hover and on →, runs an item, and ← or Esc goes back', async () => {
+    setContextItemsForTests(entries);
+    render(<ContextMenu />);
+    act(() => useView.getState().openCtx({ kind: 'editor', id: null, x: 20, y: 30 }));
+    const ai = screen.getByRole('menuitem', { name: 'AI' });
+    expect(ai).toHaveAttribute('aria-haspopup', 'menu');
+    expect(screen.queryByRole('menuitem', { name: 'Rewrite' })).toBeNull();
+
+    fireEvent.mouseEnter(ai.parentElement!);
+    expect(screen.getByRole('menuitem', { name: 'Rewrite' })).toBeInTheDocument();
+    fireEvent.mouseLeave(ai.parentElement!);
+
+    ai.focus();
+    fireEvent.keyDown(ai, { key: 'ArrowRight' });
+    expect(screen.getByRole('menuitem', { name: 'Rewrite' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Rewrite' }), { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'Paraphrase' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Paraphrase' }), { key: 'ArrowLeft' });
+    expect(screen.queryByRole('menuitem', { name: 'Rewrite' })).toBeNull();
+    expect(ai).toHaveFocus();
+    expect(useView.getState().ctx).not.toBeNull();
+
+    fireEvent.keyDown(ai, { key: 'Enter' });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Paraphrase' })); });
+    expect(ran).toEqual(['paraphrase']);
+    expect(useView.getState().ctx).toBeNull();
+    setContextItemsForTests(null);
+  });
+
+  it('↑↓ in the main menu skip the open submenu’s items', () => {
+    setContextItemsForTests(entries);
+    render(<ContextMenu />);
+    act(() => useView.getState().openCtx({ kind: 'editor', id: null, x: 20, y: 30 }));
+    const ai = screen.getByRole('menuitem', { name: 'AI' });
+    fireEvent.mouseEnter(ai.parentElement!);
+    ai.focus();
+    fireEvent.keyDown(ai, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'Plain' })).toHaveFocus();
+    setContextItemsForTests(null);
+  });
+});
+
+describe('the editor’s AI submenu', () => {
+  afterEach(() => setEditorHandle(null));
+
+  it('offers the writing actions for the selection, and is greyed out without one', () => {
+    setEditorHandle({ view: null, focus: () => undefined, getSelection: () => 'Some words', placeCaret: () => undefined } as never);
+    const ai = editorItems().find((e) => !('sep' in e) && e.label === 'AI') as CtxItem;
+    expect(ai.disabled).toBeFalsy();
+    expect(ai.submenu!.filter((e) => !('sep' in e)).map((e) => (e as CtxItem).label)).toEqual([
+      'Rewrite', 'Improve Clarity', 'Make Concise', 'Make Formal', 'Paraphrase',
+      'Proofread', 'Simplify',
+      'Friendly', 'Professional', 'Confident', 'Casual',
+      'Assistant…',
+    ]);
+    setEditorHandle({ view: null, focus: () => undefined, getSelection: () => '', placeCaret: () => undefined } as never);
+    expect((editorItems().find((e) => !('sep' in e) && e.label === 'AI') as CtxItem).disabled).toBe(true);
+  });
+});
+
+describe('pointer and focus', () => {
+  beforeEach(async () => {
+    resetStores();
+    await loadLibrary();
+  });
+
+  it('the row under the pointer takes the focus, so only one row is highlighted', () => {
+    render(<ContextMenu />);
+    act(() => useView.getState().openCtx({ kind: 'file', id: 'Welcome.md', x: 20, y: 30 }));
+    const rename = screen.getByRole('menuitem', { name: 'Rename…' });
+    fireEvent.mouseOver(rename);
+    expect(rename).toHaveFocus();
+  });
+});
+

@@ -12,3 +12,17 @@
   margin: 5px 8px;
   background: var(--line);
 }
+
+/* A row with its own menu (the editor's AI ›); the submenu is a fixed panel
+   placed beside it (ContextMenu.tsx). */
+.ctx-menu__parent {
+  position: relative;
+}
+
+.ctx-menu__opener .menu-item__kbd {
+  font-size: var(--fs-body);
+}
+
+.ctx-menu__sub {
+  width: 250px;
+}

@@ -42,3 +42,14 @@ describe('assistant prompts', () => {
     expect(ACTIONS.find((a) => a.id === 'summarize')!.result).toBe('insert');
   });
 });
+
+describe('writing actions from the right-click menu', () => {
+  it('each has its own instruction, and none changes the length the way Shorten does', () => {
+    const ids = ['rewrite', 'clarify', 'concise', 'formal', 'paraphrase'] as const;
+    const prompts = ids.map((id) => buildRequest({ id }, 'Some text.').prompt.split('\n\n')[0]);
+    expect(new Set(prompts).size).toBe(ids.length);
+    expect(prompts.every((p) => p && p.length > 20)).toBe(true);
+    expect(prompts.join(' ')).not.toMatch(/half/);
+    expect(ACTIONS.filter((a) => (ids as readonly string[]).includes(a.id)).every((a) => a.result === 'replace')).toBe(true);
+  });
+});

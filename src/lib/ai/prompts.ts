@@ -7,8 +7,12 @@ import { t } from '../../i18n';
 
 export type Tone = 'friendly' | 'professional' | 'confident' | 'casual';
 
+/** Rewrites offered in the editor's right-click AI menu (and the assistant). */
+export type WritingActionId = 'rewrite' | 'clarify' | 'concise' | 'formal' | 'paraphrase';
+
 export type AssistantAction =
   | { id: 'proofread' | 'shorten' | 'simplify' | 'continue' | 'summarize' }
+  | { id: WritingActionId }
   | { id: 'tone'; tone: Tone }
   | { id: 'translate'; language: string }
   | { id: 'ask'; instruction: string };
@@ -24,6 +28,11 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'proofread', label: t('Proofread'), result: 'replace' },
   { id: 'shorten', label: t('Shorten'), result: 'replace' },
   { id: 'simplify', label: t('Simplify'), result: 'replace' },
+  { id: 'rewrite', label: t('Rewrite'), result: 'replace' },
+  { id: 'clarify', label: t('Improve Clarity'), result: 'replace' },
+  { id: 'concise', label: t('Make Concise'), result: 'replace' },
+  { id: 'formal', label: t('Make Formal'), result: 'replace' },
+  { id: 'paraphrase', label: t('Paraphrase'), result: 'replace' },
   { id: 'tone', label: t('Change Tone'), result: 'replace' },
   { id: 'translate', label: t('Translate'), result: 'replace' },
   { id: 'continue', label: t('Continue Writing'), result: 'insert' },
@@ -57,6 +66,11 @@ function instructionFor(action: AssistantAction): string {
     case 'proofread': return 'Correct spelling, grammar and punctuation. Change nothing else.';
     case 'shorten': return 'Make this about half as long: cut repetition, filler and minor details, even if the text is already short. Keep the meaning, the voice and the formatting.';
     case 'simplify': return 'Rewrite this in plainer words and shorter sentences, keeping the meaning.';
+    case 'rewrite': return 'Rewrite this so it reads better: smoother sentences and a clearer flow. Keep the meaning, the facts, the voice and about the same length.';
+    case 'clarify': return 'Improve the clarity of this: untangle long or ambiguous sentences and replace vague words with precise ones. Keep the meaning and the voice, and add no new information.';
+    case 'concise': return 'Make this concise: remove filler, repetition and needless words. Keep every point, the meaning and the voice.';
+    case 'formal': return 'Rewrite this in a formal, professional register: precise wording, no slang and no contractions. Keep the meaning and every point.';
+    case 'paraphrase': return 'Paraphrase this: say the same thing in different words and sentence structures. Keep the meaning, the facts and about the same length.';
     case 'tone': return `Rewrite this in a ${action.tone} tone, keeping the meaning.`;
     case 'translate': return `Translate this into ${action.language}. Keep the Markdown formatting.`;
     case 'continue': return 'Continue the text from where it ends, in the same voice and language, for about one paragraph. Reply with the continuation only.';

@@ -7,6 +7,8 @@ import { copyText } from '../palette/commandContext';
 import { setSearchIntent } from '../palette/intents';
 import { SEP, type CtxEntry } from './menuTypes';
 import { t } from '../../i18n';
+import { TONE_LABELS, TONES, type AssistantAction } from '../../lib/ai/prompts';
+import { openAssistantWith } from '../assistant/assistantIntent';
 
 const FIND_LABEL_MAX = 18;
 
@@ -49,6 +51,27 @@ function command(id: string): CtxEntry {
   return { label: cmd?.label ?? id, kbd: cmd?.kbd || undefined, run: () => runCommand(id) };
 }
 
+const ai = (label: string, action: AssistantAction): CtxEntry => ({ label, run: () => openAssistantWith(action) });
+
+/** AI › : rewrites of the selection in the assistant, previewed before they change anything. */
+function aiMenu(sel: string): CtxEntry {
+  return {
+    label: t('AI'),
+    disabled: !sel.trim(),
+    submenu: [
+      ai(t('Rewrite'), { id: 'rewrite' }),
+      ai(t('Improve Clarity'), { id: 'clarify' }),
+      ai(t('Make Concise'), { id: 'concise' }),
+      ai(t('Make Formal'), { id: 'formal' }),
+      ai(t('Paraphrase'), { id: 'paraphrase' }), SEP,
+      ai(t('Proofread'), { id: 'proofread' }),
+      ai(t('Simplify'), { id: 'simplify' }), SEP,
+      ...TONES.map((tone) => ai(TONE_LABELS[tone], { id: 'tone', tone })), SEP,
+      command('assistant'),
+    ],
+  };
+}
+
 export function editorItems(): CtxEntry[] {
   const sel = getEditorHandle()?.getSelection() ?? '';
   const spell = useSettings.getState().spell;
@@ -56,6 +79,7 @@ export function editorItems(): CtxEntry[] {
     { label: t('Cut'), kbd: '⌘X', disabled: !sel, run: cut },
     { label: t('Copy'), kbd: '⌘C', disabled: !sel, run: copy },
     { label: t('Paste'), kbd: '⌘V', run: paste }, SEP,
+    aiMenu(sel), SEP,
     command('bold'), command('italic'), command('link'), SEP,
     command('heading1'), command('heading2'),
     command('bulletList'), command('taskList'), command('quote'), SEP,

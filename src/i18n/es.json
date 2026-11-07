@@ -586,5 +586,10 @@
   "Margin couldn’t follow that link": "Margin no ha podido seguir ese enlace",
   "The document took too long to convert": "La conversión del documento ha tardado demasiado",
   "Show sidebar": "Mostrar barra lateral",
-  "Show library": "Mostrar la biblioteca"
+  "Show library": "Mostrar la biblioteca",
+  "Rewrite": "Reescribir",
+  "Improve Clarity": "Mejorar la claridad",
+  "Make Concise": "Hacer conciso",
+  "Make Formal": "Hacer formal",
+  "Paraphrase": "Parafrasear"
 }

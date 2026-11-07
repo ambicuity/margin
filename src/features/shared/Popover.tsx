@@ -1,7 +1,7 @@
 // Glass panel floating over the UI: closes on Escape and on a mousedown
 // outside, keeps Tab inside, and (for menus) moves between items with arrows.
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import './shared.css';
 import { createPortal } from 'react-dom';
 
@@ -76,11 +76,19 @@ function cycleFocus(panel: HTMLElement, backwards: boolean): void {
 }
 
 function stepMenu(panel: HTMLElement, delta: number): void {
-  const items = Array.from(panel.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
+  // This menu's own items: not those of a submenu open inside it.
+  const items = Array.from(panel.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'))
+    .filter((item) => item.parentElement?.closest('[role="menu"]') === panel);
   if (!items.length) return;
   const index = items.indexOf(document.activeElement as HTMLElement);
   const next = index < 0 ? (delta > 0 ? 0 : items.length - 1) : (index + delta + items.length) % items.length;
   items[next]?.focus();
+}
+
+/** In a menu the row under the pointer takes the focus, so only one row is ever highlighted. */
+function followPointer(e: MouseEvent<HTMLDivElement>): void {
+  const item = (e.target as HTMLElement).closest<HTMLElement>('[role="menuitem"]:not([disabled])');
+  if (item && item !== document.activeElement && e.currentTarget.contains(item)) item.focus({ preventScroll: true });
 }
 
 function useDismiss(panelRef: RefObject<HTMLDivElement | null>, onClose: () => void, ignoreRef?: RefObject<HTMLElement | null>) {
@@ -154,6 +162,7 @@ export function Popover(props: PopoverProps) {
       className={classes}
       style={style}
       onKeyDown={onKeyDown}
+      onMouseOver={role === 'menu' ? followPointer : undefined}
       onMouseDown={(e) => e.stopPropagation()}
     >
       {children}

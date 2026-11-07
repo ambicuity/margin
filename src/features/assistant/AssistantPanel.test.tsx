@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { setEditorHandle } from '../document/editorRef';
 import { AssistantPanel } from './AssistantPanel';
+import { openAssistantWith } from './assistantIntent';
 
 interface Sent { system: string; prompt: string; model: string }
 
@@ -179,4 +180,29 @@ describe('AssistantPanel', () => {
     expect(screen.getByRole('button', { name: 'Listen' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Proofread' })).toBeNull();
   });
+
+  test('opened from the right-click AI menu, it starts the chosen action on the selection', async () => {
+    const fake = fakeTransport([{ kind: 'text', text: 'The cat sat down.' }, { kind: 'done', refused: false, truncated: false }]);
+    setAiTransportForTests(fake.transport);
+    useView.setState({ pop: null });
+    openAssistantWith({ id: 'paraphrase' });
+    expect(useView.getState().pop).toBe('assistant');
+    await act(async () => { render(<AssistantPanel />); });
+    expect(fake.sent).toHaveLength(1);
+    expect(fake.sent[0]!.prompt).toMatch(/^Paraphrase/);
+    expect(fake.sent[0]!.prompt).toContain('<text>\nTeh cat sat.\n</text>');
+    expect(screen.getByLabelText('Answer')).toHaveTextContent('The cat sat down.');
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument();
+  });
+
+  test('the action waits for an AI service: without one nothing is sent', async () => {
+    const fake = fakeTransport([]);
+    setAiTransportForTests(fake.transport);
+    useSettings.setState({ aiProvider: 'none' });
+    useView.setState({ pop: null });
+    openAssistantWith({ id: 'rewrite' });
+    await act(async () => { render(<AssistantPanel />); });
+    expect(fake.sent).toHaveLength(0);
+  });
 });
+

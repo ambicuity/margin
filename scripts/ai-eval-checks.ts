@@ -131,6 +131,25 @@ export function checkAnswer(action: AssistantAction, input: string, output: stri
     case 'simplify':
       checks.push(ratio('similar length', input, output, 0.4, 1.4), keeps(input, output, ['wikilinks', 'embeds', 'urls', 'code']), sameLanguage(input, output, detect));
       break;
+    case 'rewrite':
+    case 'clarify':
+      checks.push(ratio('similar length', input, output, 0.5, 1.5), keeps(input, output, ['wikilinks', 'embeds', 'urls', 'code']), invents(input, output), sameLanguage(input, output, detect));
+      break;
+    case 'paraphrase': {
+      const o = overlap(input, output);
+      checks.push(ratio('similar length', input, output, 0.5, 1.6), keeps(input, output, ['wikilinks', 'embeds', 'urls', 'code']), invents(input, output), sameLanguage(input, output, detect),
+        { name: 'in other words', ok: o < 0.85, detail: `${Math.round(o * 100)}% of words kept` });
+      break;
+    }
+    case 'concise':
+      checks.push(ratio('not longer', input, output, 0.25, 1.0), invents(input, output), sameLanguage(input, output, detect));
+      break;
+    case 'formal': {
+      const contractions = (output.match(/\b\w+(?:n't|'re|'ll|'ve|'m|n’t|’re|’ll|’ve|’m)\b/gi) ?? []).length;
+      checks.push(ratio('similar length', input, output, 0.5, 1.8), keeps(input, output, ['wikilinks', 'embeds', 'urls', 'code']), sameLanguage(input, output, detect),
+        { name: 'no contractions', ok: contractions === 0, detail: `${contractions} contractions` });
+      break;
+    }
     case 'tone':
       checks.push(ratio('similar length', input, output, 0.4, 2.0), keeps(input, output, ['wikilinks', 'embeds', 'urls', 'code']), sameLanguage(input, output, detect));
       break;

@@ -57,5 +57,14 @@ describe('the AI answer checker', () => {
     expect(failing(checkAnswer({ id: 'translate', language: 'Português' }, src, pt, detectLanguage))).toEqual([]);
     expect(failing(checkAnswer({ id: 'translate', language: 'Deutsch' }, src, src, detectLanguage))).toContain('in Deutsch');
   });
+
+  it('the right-click rewrites: paraphrase must change the words, formal has no contractions, concise is not longer', () => {
+    const src = 'We can’t ship this today because the tests aren’t passing and the docs are out of date.';
+    expect(failing(checkAnswer({ id: 'paraphrase' }, src, src, detectLanguage))).toContain('in other words');
+    expect(failing(checkAnswer({ id: 'formal' }, src, src, detectLanguage))).toContain('no contractions');
+    expect(failing(checkAnswer({ id: 'formal' }, src, 'We cannot release this today, as the tests are failing and the documentation is outdated.', detectLanguage))).toEqual([]);
+    expect(failing(checkAnswer({ id: 'concise' }, src, `${src} ${src}`, detectLanguage))).toContain('not longer');
+    expect(failing(checkAnswer({ id: 'paraphrase' }, src, 'The release must wait: our test suite is failing and the documentation needs updating.', detectLanguage))).toEqual([]);
+  });
 });
 

@@ -31,10 +31,17 @@ function documents(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const ACTIONS: { name: string; action: AssistantAction }[] = [
+const ONLY = (process.env.ONLY ?? '').split(',').filter(Boolean);
+
+const ALL_ACTIONS: { name: string; action: AssistantAction }[] = [
   { name: 'proofread', action: { id: 'proofread' } },
   { name: 'shorten', action: { id: 'shorten' } },
   { name: 'simplify', action: { id: 'simplify' } },
+  { name: 'rewrite', action: { id: 'rewrite' } },
+  { name: 'clarify', action: { id: 'clarify' } },
+  { name: 'concise', action: { id: 'concise' } },
+  { name: 'formal', action: { id: 'formal' } },
+  { name: 'paraphrase', action: { id: 'paraphrase' } },
   ...TONES.map((tone) => ({ name: `tone:${tone}`, action: { id: 'tone' as const, tone } })),
   ...TRANSLATE_TO.map((language) => ({ name: `translate:${language}`, action: { id: 'translate' as const, language } })),
   { name: 'continue', action: { id: 'continue' } },
@@ -42,6 +49,8 @@ const ACTIONS: { name: string; action: AssistantAction }[] = [
   { name: 'ask:title', action: { id: 'ask', instruction: 'Add a short title as a Markdown heading at the top. Keep the rest as it is.' } },
   { name: 'ask:bullets', action: { id: 'ask', instruction: 'Turn this into a bulleted list of its main points.' } },
 ];
+/** ONLY=rewrite,formal runs just those actions. */
+const ACTIONS = ONLY.length ? ALL_ACTIONS.filter((a) => ONLY.includes(a.name)) : ALL_ACTIONS;
 
 async function chat(system: string, prompt: string): Promise<{ answer: string; ms: number; error?: string }> {
   const body: Record<string, unknown> = {
