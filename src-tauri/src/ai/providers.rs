@@ -2,6 +2,7 @@
 //! to each is shaped. Anthropic uses its own Messages API; every other service
 //! here speaks the OpenAI-compatible chat completions API.
 
+use crate::i18n::{tr, trf};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -50,18 +51,18 @@ fn known(protocol: Protocol, base: &str, id: &str, key_required: bool) -> Endpoi
 /// Only https, except plain http to this Mac (Ollama, LM Studio), so a key never travels in the clear.
 pub fn check_custom_url(raw: &str) -> Result<String, String> {
     let trimmed = raw.trim().trim_end_matches('/');
-    let (scheme, rest) = trimmed.split_once("://").ok_or("Enter a full address, starting with https://")?;
+    let (scheme, rest) = trimmed.split_once("://").ok_or_else(|| tr("Enter a full address, starting with https://"))?;
     let host = rest.split(['/', '?', '#']).next().unwrap_or("");
     let host_only = if host.starts_with('[') { host.split(']').next().unwrap_or("").trim_start_matches('[') } else { host.split(':').next().unwrap_or("") };
     if host_only.is_empty() || rest.contains('@') || trimmed.chars().any(char::is_whitespace) {
-        return Err("That address isn’t valid".into());
+        return Err(tr("That address isn’t valid"));
     }
     let local = matches!(host_only, "localhost" | "127.0.0.1" | "::1");
     match scheme.to_ascii_lowercase().as_str() {
         "https" => Ok(trimmed.to_string()),
         "http" if local => Ok(trimmed.to_string()),
-        "http" => Err("Use https:// (plain http is only allowed for this Mac)".into()),
-        _ => Err("Enter an https:// address".into()),
+        "http" => Err(tr("Use https:// (plain http is only allowed for this Mac)")),
+        _ => Err(tr("Enter an https:// address")),
     }
 }
 
@@ -77,17 +78,17 @@ pub fn resolve(config: &ProviderConfig) -> Result<Endpoint, String> {
             let base = check_custom_url(config.base_url.as_deref().unwrap_or(""))?;
             Endpoint { protocol: Protocol::OpenAi, key_account: format!("custom:{base}"), base, key_required: false }
         }
-        other => return Err(format!("Unknown AI service “{other}”")),
+        other => return Err(trf("Unknown AI service “{service}”", &[("service", other)])),
     })
 }
 
 pub fn check_model(model: &str) -> Result<&str, String> {
     let model = model.trim();
     if model.is_empty() {
-        return Err("Choose a model in Settings ▸ AI".into());
+        return Err(tr("Choose a model in Settings ▸ AI"));
     }
     if model.len() > MAX_MODEL_LEN || model.chars().any(|c| c.is_control() || c.is_whitespace()) {
-        return Err("That model name isn’t valid".into());
+        return Err(tr("That model name isn’t valid"));
     }
     Ok(model)
 }

@@ -6,6 +6,7 @@
 //! `document.html` with `{{body}}` (and `{{title}}`) for exported HTML. iA's own
 //! document.html fills content with JavaScript, so only its CSS is used.
 
+use crate::i18n::{tr, trf};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -40,7 +41,7 @@ fn resource_dir(src: &Path) -> PathBuf {
 
 fn css_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
-        .map_err(|e| format!("Can’t read {}: {e}", dir.display()))?
+        .map_err(|e| trf("Can’t read {folder}: {error}", &[("folder", &dir.display().to_string()), ("error", &e.to_string())]))?
         .filter_map(Result::ok)
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("css")))
@@ -53,29 +54,29 @@ fn css_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
 /// Copies a template folder into the library; returns its name there.
 pub fn import_template(root: &Path, src: &Path) -> Result<String, String> {
     if !src.is_dir() {
-        return Err("A template is a folder with a .css file in it".to_string());
+        return Err(tr("A template is a folder with a .css file in it"));
     }
     let resources = resource_dir(src);
     let css: Vec<String> = css_files(&resources)?
         .iter()
         .map(fs::read_to_string)
         .collect::<Result<_, _>>()
-        .map_err(|e| format!("Can’t read the template’s CSS: {e}"))?;
+        .map_err(|e| trf("Can’t read the template’s CSS: {error}", &[("error", &e.to_string())]))?;
     if css.is_empty() {
-        return Err("This folder has no .css file, so it isn’t a template".to_string());
+        return Err(tr("This folder has no .css file, so it isn’t a template"));
     }
     let shell = fs::read_to_string(resources.join(SHELL_FILE)).ok().filter(|h| h.contains(BODY_SLOT));
     // A leading dot would hide the template from the list; drop it.
     let stem = src.file_stem().map(|s| s.to_string_lossy().trim_start_matches('.').trim().to_string()).unwrap_or_default();
     let base = if stem.is_empty() { "Template".to_string() } else { stem };
     let parent = templates_dir(root);
-    fs::create_dir_all(&parent).map_err(|e| format!("Can’t create the templates folder: {e}"))?;
+    fs::create_dir_all(&parent).map_err(|e| trf("Can’t create the templates folder: {error}", &[("error", &e.to_string())]))?;
     let name = unique_name(&parent, &base);
     let dest = parent.join(&name);
-    fs::create_dir(&dest).map_err(|e| format!("Can’t create {name}: {e}"))?;
-    fs::write(dest.join(CSS_FILE), css.join("\n")).map_err(|e| format!("Can’t save the template: {e}"))?;
+    fs::create_dir(&dest).map_err(|e| trf("Can’t create {name}: {error}", &[("name", &name), ("error", &e.to_string())]))?;
+    fs::write(dest.join(CSS_FILE), css.join("\n")).map_err(|e| trf("Can’t save the template: {error}", &[("error", &e.to_string())]))?;
     if let Some(html) = shell {
-        fs::write(dest.join(SHELL_FILE), html).map_err(|e| format!("Can’t save the template: {e}"))?;
+        fs::write(dest.join(SHELL_FILE), html).map_err(|e| trf("Can’t save the template: {error}", &[("error", &e.to_string())]))?;
     }
     Ok(name)
 }
@@ -95,10 +96,10 @@ pub fn list_templates(root: &Path) -> Result<Vec<String>, String> {
 
 pub fn read_template(root: &Path, name: &str) -> Result<TemplateFiles, String> {
     if name.is_empty() || name.contains(['/', '\\']) || name.starts_with('.') {
-        return Err(format!("“{name}” isn’t a template name"));
+        return Err(trf("“{name}” isn’t a template name", &[("name", name)]));
     }
     let dir = templates_dir(root).join(name);
-    let css = fs::read_to_string(dir.join(CSS_FILE)).map_err(|_| format!("The template “{name}” is missing"))?;
+    let css = fs::read_to_string(dir.join(CSS_FILE)).map_err(|_| trf("The template “{name}” is missing", &[("name", name)]))?;
     let html = fs::read_to_string(dir.join(SHELL_FILE)).ok().filter(|h| h.contains(BODY_SLOT));
     Ok(TemplateFiles { css, html })
 }

@@ -6,6 +6,7 @@ mod keys;
 mod providers;
 mod sse;
 
+use crate::i18n::tr;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -59,7 +60,7 @@ fn client() -> Result<reqwest::Client, String> {
 fn key_for(endpoint: &Endpoint) -> Result<Option<String>, String> {
     let key = keys::load(&endpoint.key_account)?;
     if endpoint.key_required && key.is_none() {
-        return Err("Add an API key in Settings ▸ AI first".into());
+        return Err(tr("Add an API key in Settings ▸ AI first"));
     }
     Ok(key)
 }
@@ -94,11 +95,11 @@ async fn read_capped(resp: reqwest::Response) -> Result<String, reqwest::Error> 
 
 fn connection_error(e: &reqwest::Error, endpoint: &Endpoint) -> String {
     if e.is_connect() && endpoint.base.starts_with("http://") {
-        "Couldn’t reach the local AI app. Is it running?".into()
+        tr("Couldn’t reach the local AI app. Is it running?")
     } else if e.is_timeout() || e.is_connect() {
-        "Couldn’t reach the AI service. Check your internet connection.".into()
+        tr("Couldn’t reach the AI service. Check your internet connection.")
     } else {
-        "The connection to the AI service failed.".into()
+        tr("The connection to the AI service failed.")
     }
 }
 
@@ -123,7 +124,7 @@ pub async fn ai_models(config: ProviderConfig) -> Result<Vec<String>, String> {
     if !(200..300).contains(&status) {
         return Err(sse::http_error(status, &body));
     }
-    let listing: serde_json::Value = serde_json::from_str(&body).map_err(|_| "The service sent a model list Margin can’t read".to_string())?;
+    let listing: serde_json::Value = serde_json::from_str(&body).map_err(|_| tr("The service sent a model list Margin can’t read"))?;
     Ok(providers::model_ids(&listing))
 }
 
@@ -144,7 +145,7 @@ pub async fn ai_run(
     on_event: Channel<AiEvent>,
 ) -> Result<(), String> {
     if prompt.chars().count() > MAX_PROMPT_CHARS || system.chars().count() > MAX_SYSTEM_CHARS {
-        return Err("That text is too long to send in one request. Select a part of it.".into());
+        return Err(tr("That text is too long to send in one request. Select a part of it."));
     }
     let endpoint = providers::resolve(&config)?;
     let model = providers::check_model(&config.model)?.to_string();
@@ -196,7 +197,7 @@ async fn stream(
             next = tokio::time::timeout(IDLE, bytes.next()) => next,
         };
         let chunk = match next {
-            Err(_) => return Err("The AI service stopped responding.".into()),
+            Err(_) => return Err(tr("The AI service stopped responding.")),
             Ok(None) => return Ok(AiEvent::Done { refused: false, truncated: false }),
             Ok(Some(Err(e))) => return Err(connection_error(&e, endpoint)),
             Ok(Some(Ok(chunk))) => chunk,

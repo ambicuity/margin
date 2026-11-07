@@ -65,7 +65,6 @@ pub fn tr(text: &str) -> String {
 }
 
 /// `tr` with `{name}` placeholders filled in: `trf("Couldn’t open {file}", &[("file", name)])`.
-#[allow(dead_code)] // Until the Rust messages are wrapped (i18n branch); remove then.
 pub fn trf(text: &str, vars: &[(&str, &str)]) -> String {
     vars.iter().fold(tr(text), |out, (name, value)| out.replace(&format!("{{{name}}}"), value))
 }

@@ -1,5 +1,6 @@
 //! Library root selection, persisted as `root.txt` in the app config dir.
 
+use crate::i18n::trf;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -31,17 +32,17 @@ pub fn load_root(config_dir: &Path) -> Result<PathBuf, String> {
 pub fn set_root(config_dir: &Path, path: &str) -> Result<PathBuf, String> {
     let root = PathBuf::from(path.trim());
     if !root.is_dir() {
-        return Err(format!("“{path}” is not a folder"));
+        return Err(trf("“{path}” is not a folder", &[("path", path)]));
     }
     ensure_library(&root)?;
-    fs::create_dir_all(config_dir).map_err(|e| format!("Can’t create settings folder: {e}"))?;
+    fs::create_dir_all(config_dir).map_err(|e| trf("Can’t create settings folder: {error}", &[("error", &e.to_string())]))?;
     fs::write(config_dir.join(ROOT_FILE), root.to_string_lossy().as_bytes())
-        .map_err(|e| format!("Can’t remember library location: {e}"))?;
+        .map_err(|e| trf("Can’t remember library location: {error}", &[("error", &e.to_string())]))?;
     Ok(root)
 }
 
 fn ensure_library(root: &Path) -> Result<(), String> {
-    fs::create_dir_all(root).map_err(|e| format!("Can’t create {}: {e}", root.display()))?;
+    fs::create_dir_all(root).map_err(|e| trf("Can’t create {folder}: {error}", &[("folder", &root.display().to_string()), ("error", &e.to_string())]))?;
     if is_visibly_empty(root)? {
         seed(root)?;
     }
@@ -50,9 +51,9 @@ fn ensure_library(root: &Path) -> Result<(), String> {
 
 /// True when the folder holds nothing but dotfiles (e.g. `.DS_Store`, `.margin`).
 fn is_visibly_empty(root: &Path) -> Result<bool, String> {
-    let entries = fs::read_dir(root).map_err(|e| format!("Can’t read {}: {e}", root.display()))?;
+    let entries = fs::read_dir(root).map_err(|e| trf("Can’t read {folder}: {error}", &[("folder", &root.display().to_string()), ("error", &e.to_string())]))?;
     for entry in entries {
-        let entry = entry.map_err(|e| format!("Can’t read {}: {e}", root.display()))?;
+        let entry = entry.map_err(|e| trf("Can’t read {folder}: {error}", &[("folder", &root.display().to_string()), ("error", &e.to_string())]))?;
         if !entry.file_name().to_string_lossy().starts_with('.') {
             return Ok(false);
         }

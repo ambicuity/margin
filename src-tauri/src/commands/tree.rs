@@ -1,5 +1,6 @@
 //! Library tree: walks the root and describes every visible file and folder.
 
+use crate::i18n::trf;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -60,7 +61,7 @@ pub fn rel_of(root: &Path, path: &Path) -> Result<String, String> {
 pub fn list_tree(root: &Path) -> Result<Vec<Node>, String> {
     visible_entries(root)
         .map(|entry| {
-            let entry = entry.map_err(|e| format!("Can’t read library: {e}"))?;
+            let entry = entry.map_err(|e| trf("Can’t read library: {error}", &[("error", &e.to_string())]))?;
             node_from_path(root, entry.path())
         })
         .collect()
@@ -73,7 +74,7 @@ pub fn node_for(root: &Path, rel: &str) -> Result<Node, String> {
 }
 
 pub fn node_from_path(root: &Path, path: &Path) -> Result<Node, String> {
-    let meta = std::fs::metadata(path).map_err(|e| format!("Can’t read {}: {e}", path.display()))?;
+    let meta = std::fs::metadata(path).map_err(|e| trf("Can’t read {file}: {error}", &[("file", &path.display().to_string()), ("error", &e.to_string())]))?;
     let id = rel_of(root, path)?;
     let modified_ms = time_ms(meta.modified().ok());
     let created_ms = match time_ms(meta.created().ok()) {

@@ -1,6 +1,7 @@
 //! Text snapshots under `.margin/versions/<percent-encoded rel>/<ms>.md`, newest 40 kept.
 //! History follows a document through renames and moves (`move_history`).
 
+use crate::i18n::trf;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -79,7 +80,7 @@ fn stored_ms(dir: &Path) -> Result<Vec<u64>, String> {
     if !dir.exists() {
         return Ok(Vec::new());
     }
-    let entries = fs::read_dir(dir).map_err(|e| format!("Can’t read versions: {e}"))?;
+    let entries = fs::read_dir(dir).map_err(|e| trf("Can’t read versions: {error}", &[("error", &e.to_string())]))?;
     let mut all: Vec<u64> = entries
         .filter_map(|e| e.ok())
         .filter_map(|e| e.path().file_stem()?.to_str()?.parse().ok())
@@ -95,11 +96,11 @@ pub fn snapshot(root: &Path, rel: &str, text: &str) -> Result<u64, String> {
 /// Writes a snapshot stamped `ms` (bumped if taken) and prunes beyond `MAX_VERSIONS`.
 pub fn snapshot_at(root: &Path, rel: &str, text: &str, ms: u64) -> Result<u64, String> {
     let dir = versions_dir(root, rel)?;
-    fs::create_dir_all(&dir).map_err(|e| format!("Can’t create versions folder: {e}"))?;
+    fs::create_dir_all(&dir).map_err(|e| trf("Can’t create versions folder: {error}", &[("error", &e.to_string())]))?;
     let ms = (ms..).find(|m| !version_file(&dir, *m).exists()).unwrap_or(ms);
-    fs::write(version_file(&dir, ms), text).map_err(|e| format!("Can’t write version: {e}"))?;
+    fs::write(version_file(&dir, ms), text).map_err(|e| trf("Can’t write version: {error}", &[("error", &e.to_string())]))?;
     for old in stored_ms(&dir)?.into_iter().skip(MAX_VERSIONS) {
-        fs::remove_file(version_file(&dir, old)).map_err(|e| format!("Can’t prune version: {e}"))?;
+        fs::remove_file(version_file(&dir, old)).map_err(|e| trf("Can’t prune version: {error}", &[("error", &e.to_string())]))?;
     }
     Ok(ms)
 }
@@ -109,7 +110,7 @@ pub fn list_versions(root: &Path, rel: &str) -> Result<Vec<Version>, String> {
     stored_ms(&dir)?
         .into_iter()
         .map(|ms| {
-            let text = fs::read_to_string(version_file(&dir, ms)).map_err(|e| format!("Can’t read version: {e}"))?;
+            let text = fs::read_to_string(version_file(&dir, ms)).map_err(|e| trf("Can’t read version: {error}", &[("error", &e.to_string())]))?;
             Ok(Version { ms, words: count_words(&text) })
         })
         .collect()
@@ -117,7 +118,7 @@ pub fn list_versions(root: &Path, rel: &str) -> Result<Vec<Version>, String> {
 
 pub fn read_version(root: &Path, rel: &str, ms: u64) -> Result<String, String> {
     let path = version_file(&versions_dir(root, rel)?, ms);
-    fs::read_to_string(&path).map_err(|e| format!("That version is gone: {e}"))
+    fs::read_to_string(&path).map_err(|e| trf("That version is gone: {error}", &[("error", &e.to_string())]))
 }
 
 #[cfg(test)]

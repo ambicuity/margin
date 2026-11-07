@@ -2,6 +2,7 @@
 //! frontend (it owns the format, see src/lib/authors/spans.ts). Documents stay
 //! plain Markdown; this file follows the document through renames and moves.
 
+use crate::i18n::{tr, trf};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -27,18 +28,18 @@ pub fn read_authors(root: &Path, rel: &str) -> Result<Option<String>, String> {
     match fs::read_to_string(&path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("Can’t read authorship: {e}")),
+        Err(e) => Err(trf("Can’t read authorship: {error}", &[("error", &e.to_string())])),
     }
 }
 
 pub fn write_authors(root: &Path, rel: &str, json: &str) -> Result<(), String> {
     if json.len() > MAX_AUTHORS_BYTES {
-        return Err("Authorship data is too large".to_string());
+        return Err(tr("Authorship data is too large"));
     }
-    serde_json::from_str::<serde_json::Value>(json).map_err(|_| "Authorship data isn’t valid JSON".to_string())?;
+    serde_json::from_str::<serde_json::Value>(json).map_err(|_| tr("Authorship data isn’t valid JSON"))?;
     let path = authors_file(root, rel)?;
-    fs::create_dir_all(authors_dir(root)).map_err(|e| format!("Can’t create authorship folder: {e}"))?;
-    write_atomic(&path, json.as_bytes()).map_err(|e| format!("Can’t save authorship: {e}"))
+    fs::create_dir_all(authors_dir(root)).map_err(|e| trf("Can’t create authorship folder: {error}", &[("error", &e.to_string())]))?;
+    write_atomic(&path, json.as_bytes()).map_err(|e| trf("Can’t save authorship: {error}", &[("error", &e.to_string())]))
 }
 
 /// Moves the authorship of `old_rel` (a file, or every file inside a folder) to `new_rel`.

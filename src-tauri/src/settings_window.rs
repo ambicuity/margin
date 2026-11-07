@@ -3,6 +3,7 @@
 //! already open. The page is the same app bundle with `?window=settings`
 //! (src/main.tsx renders SettingsWindow for it).
 
+use crate::i18n::{tr, trf};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "settings";
@@ -16,10 +17,10 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
         // Also the safety net if the page never showed itself (see below).
         window.show().ok();
         window.unminimize().ok();
-        return window.set_focus().map_err(|e| format!("Can’t show Settings: {e}"));
+        return window.set_focus().map_err(|e| trf("Can’t show Settings: {error}", &[("error", &e.to_string())]));
     }
     WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html?window=settings".into()))
-        .title("Settings")
+        .title(tr("Settings"))
         .inner_size(WIDTH, HEIGHT)
         .resizable(false)
         .minimizable(false)
@@ -30,7 +31,7 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
         .visible(false)
         .build()
         .map(|_| ())
-        .map_err(|e| format!("Can’t open Settings: {e}"))
+        .map_err(|e| trf("Can’t open Settings: {error}", &[("error", &e.to_string())]))
 }
 
 /// True while the Settings window is the key window.

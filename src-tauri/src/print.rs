@@ -2,6 +2,8 @@
 //! the print job, so the Save as PDF dialog always suggested "Margin.pdf"; on
 //! macOS the job is created here so it carries the document's name.
 
+use crate::i18n::trf;
+
 #[tauri::command]
 pub fn print_page(window: tauri::WebviewWindow, title: Option<String>) -> Result<(), String> {
     #[cfg(target_os = "macos")]
@@ -11,7 +13,7 @@ pub fn print_page(window: tauri::WebviewWindow, title: Option<String>) -> Result
     #[cfg(not(target_os = "macos"))]
     {
         let _ = title;
-        window.print().map_err(|e| format!("Can’t open the print panel: {e}"))
+        window.print().map_err(|e| trf("Can’t open the print panel: {error}", &[("error", &e.to_string())]))
     }
 }
 
@@ -48,7 +50,7 @@ fn print_named(window: &tauri::WebviewWindow, title: String) -> Result<(), Strin
                 }
             }
         })
-        .map_err(|e| format!("Can’t open the print panel: {e}"))
+        .map_err(|e| trf("Can’t open the print panel: {error}", &[("error", &e.to_string())]))
 }
 
 /// Size of the paper the print panel will use, in points (1/72 inch): the

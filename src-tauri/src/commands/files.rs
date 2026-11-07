@@ -1,5 +1,6 @@
 //! File and folder operations inside the library root.
 
+use crate::i18n::{tr, trf};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
@@ -10,7 +11,9 @@ use super::authors::move_authors;
 use super::versions::move_history;
 use super::{join_rel, name_of, parent_of, resolve, valid_name};
 
-const CYCLE_ERROR: &str = "Can’t move a folder into itself";
+fn cycle_error() -> String {
+    tr("Can’t move a folder into itself")
+}
 
 /// Save refused: the file was modified outside Margin since it was read.
 pub const CHANGED_ON_DISK: &str = "changed-on-disk";
@@ -27,9 +30,9 @@ pub fn mtime_ms(path: &Path) -> Option<u64> {
 /// lossily, because saving a lossy decode would destroy the original bytes.
 pub fn read_file(root: &Path, rel: &str) -> Result<String, String> {
     let path = resolve(root, rel)?;
-    let bytes = fs::read(&path).map_err(|e| format!("Can’t read {rel}: {e}"))?;
+    let bytes = fs::read(&path).map_err(|e| trf("Can’t read {file}: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     String::from_utf8(bytes).map_err(|_| {
-        format!("“{}” isn’t UTF-8 text, so Margin won’t open it (to avoid damaging it)", name_of(rel))
+        trf("“{name}” isn’t UTF-8 text, so Margin won’t open it (to avoid damaging it)", &[("name", &name_of(rel))])
     })
 }
 
@@ -59,9 +62,9 @@ pub fn write_checked(root: &Path, rel: &str, text: &str, expected_ms: Option<u64
         }
     }
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("Can’t create folder for {rel}: {e}"))?;
+        fs::create_dir_all(dir).map_err(|e| trf("Can’t create folder for {file}: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     }
-    write_atomic(&path, text.as_bytes()).map_err(|e| format!("Can’t save {rel}: {e}"))?;
+    write_atomic(&path, text.as_bytes()).map_err(|e| trf("Can’t save {file}: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     Ok(mtime_ms(&path).unwrap_or(0))
 }
 
@@ -87,7 +90,7 @@ fn split_name(name: &str) -> (&str, &str) {
 fn existing_dir(root: &Path, rel: &str) -> Result<PathBuf, String> {
     let dir = resolve(root, rel)?;
     if !dir.is_dir() {
-        return Err(format!("Folder “{rel}” doesn’t exist"));
+        return Err(trf("Folder “{file}” doesn’t exist", &[("file", rel)]));
     }
     Ok(dir)
 }
@@ -96,7 +99,7 @@ pub fn create_file(root: &Path, parent: &str, name: &str) -> Result<Node, String
     valid_name(name)?;
     let dir = existing_dir(root, parent)?;
     let name = unique_name(&dir, name);
-    fs::write(dir.join(&name), "").map_err(|e| format!("Can’t create {name}: {e}"))?;
+    fs::write(dir.join(&name), "").map_err(|e| trf("Can’t create {name}: {error}", &[("name", &name), ("error", &e.to_string())]))?;
     node_for(root, &join_rel(parent, &name))
 }
 
@@ -104,7 +107,7 @@ pub fn create_folder(root: &Path, parent: &str, name: &str) -> Result<Node, Stri
     valid_name(name)?;
     let dir = existing_dir(root, parent)?;
     let name = unique_name(&dir, name);
-    fs::create_dir(dir.join(&name)).map_err(|e| format!("Can’t create folder {name}: {e}"))?;
+    fs::create_dir(dir.join(&name)).map_err(|e| trf("Can’t create folder {name}: {error}", &[("name", &name), ("error", &e.to_string())]))?;
     node_for(root, &join_rel(parent, &name))
 }
 
@@ -118,9 +121,9 @@ pub fn rename(root: &Path, rel: &str, new_name: &str) -> Result<Node, String> {
     let dest = resolve(root, &join_rel(&parent, new_name))?;
     let is_case_change = name_of(rel).to_lowercase() == new_name.to_lowercase();
     if dest.exists() && !is_case_change {
-        return Err(format!("“{new_name}” already exists"));
+        return Err(trf("“{name}” already exists", &[("name", new_name)]));
     }
-    fs::rename(&src, &dest).map_err(|e| format!("Can’t rename {rel}: {e}"))?;
+    fs::rename(&src, &dest).map_err(|e| trf("Can’t rename {file}: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     let new_rel = join_rel(&parent, new_name);
     keep_history(root, rel, &new_rel);
     node_for(root, &new_rel)
@@ -140,14 +143,14 @@ pub fn move_node(root: &Path, rel: &str, new_parent: &str) -> Result<Node, Strin
     let src = resolve(root, rel)?;
     let new_parent = new_parent.trim_matches('/');
     if src.is_dir() && (new_parent == rel || new_parent.starts_with(&format!("{rel}/"))) {
-        return Err(CYCLE_ERROR.to_string());
+        return Err(cycle_error());
     }
     if parent_of(rel) == new_parent {
         return node_for(root, rel);
     }
     let dir = existing_dir(root, new_parent)?;
     let name = unique_name(&dir, &name_of(rel));
-    fs::rename(&src, dir.join(&name)).map_err(|e| format!("Can’t move {rel}: {e}"))?;
+    fs::rename(&src, dir.join(&name)).map_err(|e| trf("Can’t move {file}: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     let new_rel = join_rel(new_parent, &name);
     keep_history(root, rel, &new_rel);
     node_for(root, &new_rel)
@@ -159,16 +162,16 @@ pub fn import_image(root: &Path, src_abs: &str, parent: &str) -> Result<String, 
     let original = src
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or_else(|| format!("{src_abs} has no file name"))?;
+        .ok_or_else(|| trf("{path} has no file name", &[("path", src_abs)]))?;
     let dir = existing_dir(root, parent)?;
     let name = unique_name(&dir, original);
-    fs::copy(src, dir.join(&name)).map_err(|e| format!("Can’t import {original}: {e}"))?;
+    fs::copy(src, dir.join(&name)).map_err(|e| trf("Can’t import {file}: {error}", &[("file", original), ("error", &e.to_string())]))?;
     Ok(join_rel(parent, &name))
 }
 
 /// Writes export bytes to an absolute path chosen through a save dialog.
 pub fn save_bytes(abs_path: &str, bytes: &[u8]) -> Result<(), String> {
-    write_atomic(Path::new(abs_path), bytes).map_err(|e| format!("Can’t save {abs_path}: {e}"))
+    write_atomic(Path::new(abs_path), bytes).map_err(|e| trf("Can’t save {path}: {error}", &[("path", abs_path), ("error", &e.to_string())]))
 }
 
 #[cfg(test)]
