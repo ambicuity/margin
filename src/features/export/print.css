@@ -12,6 +12,9 @@
   #print-root { display: block; }
 
   #print-root .print-article { color: #222120; max-width: none; margin: 0; padding: 0; }
+
+  /* Paper can't scroll: wide tables were scaled to fit before printing (fitTables.ts). */
+  #print-root .table-wrap { overflow: visible; }
 }
 
 /* Paged PDF (pagedPrint.ts): measured on screen out of sight, then printed sheet by sheet. */

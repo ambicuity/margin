@@ -119,7 +119,7 @@
 .pv-article ol,
 .pv-article blockquote,
 .pv-article pre,
-.pv-article table,
+.pv-article .table-wrap,
 .pv-article figure,
 .pv-article section.embed {
   margin: 0 0 1em;
@@ -195,7 +195,20 @@
   font-size: 0.85em;
 }
 
+/* A table wider than the text scrolls sideways in its wrapper; on paper it is
+   scaled to fit instead (fitTables.ts sets --fit). */
+.pv-article .table-wrap {
+  overflow-x: auto;
+}
+
+/* More columns to the right (fitTables.ts): the edge fades out. */
+.pv-article .table-wrap--more {
+  -webkit-mask-image: linear-gradient(to right, currentColor calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to right, currentColor calc(100% - 48px), transparent);
+}
+
 .pv-article table {
+  zoom: var(--fit, 1);
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9em;

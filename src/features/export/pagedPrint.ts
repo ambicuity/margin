@@ -6,6 +6,7 @@
 import type { PaperSize } from '../../lib/backend';
 import { computePageBreaks } from '../preview/usePagination';
 import { t } from '../../i18n';
+import { fitWideTables } from '../preview/fitTables';
 
 /** CSS pixels per point. */
 const PX_PER_PT = 96 / 72;
@@ -71,6 +72,27 @@ export function continuesParagraph(blocks: readonly Element[], first: number): b
   return first > 0 && blocks[first]?.tagName === 'P' && blocks[first - 1]?.tagName === 'P';
 }
 
+const MEASURING = 'print-root--measuring';
+
+/** The side margins print.css gives a plain (not laid-out) print: 20 mm. */
+const PLAIN_MARGIN_X_PT = 20 * (72 / 25.4);
+
+/**
+ * A plain print has no layout pass of its own: lay the article out once, out of
+ * sight, at the paper's text width so wide tables can be scaled to fit it.
+ */
+export async function fitTablesForPrint(root: HTMLElement, article: HTMLElement, paper: PaperSize): Promise<void> {
+  root.classList.add(MEASURING);
+  root.style.width = `${(paper.width - 2 * PLAIN_MARGIN_X_PT) * PX_PER_PT}px`;
+  try {
+    await document.fonts?.ready;
+    fitWideTables(article);
+  } finally {
+    root.classList.remove(MEASURING);
+    root.style.width = '';
+  }
+}
+
 export interface PrintDecor {
   title: string;
   /** Shown on the title page, already formatted. */
@@ -83,7 +105,6 @@ export interface PrintDecor {
 export const wantsPagedLayout = (d: Pick<PrintDecor, 'titlePage' | 'header' | 'pageNumbers'>): boolean =>
   d.titlePage || d.header || d.pageNumbers;
 
-const MEASURING = 'print-root--measuring';
 
 /** Lays `root` out on screen (out of sight) at the text width and reads each block's top. */
 async function measure(root: HTMLElement, article: HTMLElement, box: PageBox): Promise<{ tops: number[]; end: number }> {
@@ -91,6 +112,7 @@ async function measure(root: HTMLElement, article: HTMLElement, box: PageBox): P
   root.style.width = `${box.contentWidth}px`;
   try {
     await document.fonts?.ready;
+    fitWideTables(article);
     const base = article.getBoundingClientRect().top;
     const tops = Array.from(article.children, (el) => el.getBoundingClientRect().top - base);
     return { tops, end: article.scrollHeight };

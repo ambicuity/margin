@@ -210,3 +210,11 @@ describe('HTML written in a document', () => {
     expect(html).not.toMatch(/<script|onclick|alert\(1\)/);
   });
 });
+
+describe('tables get a wrapper', () => {
+  it('each table sits in a .table-wrap, so a wide one scrolls inside the text column', () => {
+    const html = renderMarkdown('| a | b |\n|---|---|\n| 1 | 2 |', { files: [], imageUrl: () => null, embed: () => null });
+    expect(html).toMatch(/<div class="table-wrap">\s*<table>/);
+  });
+});
+

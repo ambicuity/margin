@@ -1,6 +1,6 @@
 /** Export orchestration: build the bytes, ask where to save, write, report. */
 import { A4_PAPER } from '../../lib/backend/types';
-import { layoutPages, wantsPagedLayout, type PrintDecor } from './pagedPrint';
+import { fitTablesForPrint, layoutPages, wantsPagedLayout, type PrintDecor } from './pagedPrint';
 import { getBackend } from '../../lib/backend';
 import { buildDocx } from '../../lib/export/docx';
 import { exportFileName } from '../../lib/export/filename';
@@ -83,13 +83,13 @@ async function printPdf(doc: Doc): Promise<void> {
     header: settings.pdfHeader,
     pageNumbers: settings.pdfPageNumbers,
   };
-  if (wantsPagedLayout(decor)) {
-    const paper = await getBackend().printPaper().catch((error: unknown) => {
-      console.warn('Could not read the paper size; using A4', error);
-      return A4_PAPER;
-    });
-    await layoutPages(printRoot(), article, decor, paper);
-  }
+  const paper = await getBackend().printPaper().catch((error: unknown) => {
+    console.warn('Could not read the paper size; using A4', error);
+    return A4_PAPER;
+  });
+  // Wide tables are scaled to the paper: in the page layout's own measuring, or here.
+  if (wantsPagedLayout(decor)) await layoutPages(printRoot(), article, decor, paper);
+  else await fitTablesForPrint(printRoot(), article, paper);
   await nextFrame();
   try {
     // The document name becomes the print job's name: Save as PDF suggests "<name>.pdf".

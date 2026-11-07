@@ -74,6 +74,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Wide tables no longer stick out past the text, or get cut off in the PDF view and printed PDFs (the last columns used to be missing): on screen they scroll sideways inside the text column, with a fading edge while columns are hidden; on paper they are scaled down to fit the page (not below 60%). Exported HTML scrolls them too.
+
 - Security: KaTeX (maths in the preview and HTML export) upgraded from 0.16.47 to 0.19.1 for advisory GHSA-238p-pmpm-9mq7; an npm override keeps rehype-katex and remark-math on the same version. Maths renders exactly as before; `npm audit --omit=dev` reports no vulnerabilities.
 
 - Preview: table columns keep their alignment (`:-:`, `--:`), in exported HTML too. Links to a heading and footnote marks scroll to their target; `mailto:` and `tel:` links open. HTML in a document keeps its words (a block of HTML used to vanish) and safe tags like `<u>`, `<sub>`, `<kbd>`, `<mark>`; scripts and handlers are still removed. In Dark Mode the PDF view's paper draws its task boxes light. Split opens level with the editor at the top and bottom.

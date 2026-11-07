@@ -70,3 +70,33 @@ test('Split opens level with the editor: both at the top', async ({ page }) => {
   await page.waitForTimeout(500);
   expect(await page.locator('.preview__desk').evaluate((d) => d.scrollTop)).toBe(0);
 });
+
+const WIDE = `| Mon | Tue | Wed | Thu | Fri | Sat | Sun | Week | Month | Year | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1,204 | 980 | 1,410 | 2,003 | 1,877 | 640 | 512 | 8,626 | 36,900 | 412,000 | steady |`;
+
+test('a wide table never pokes out: it scrolls on screen and fits the PDF page', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.evaluate(async (text) => {
+    const { useEditor } = await import('/src/stores/editor.ts');
+    useEditor.getState().setText(useEditor.getState().activeId!, text);
+    const { useSettings } = await import('/src/stores/settings.ts');
+    useSettings.getState().set({ template: 'book' });
+  }, `# Wide\n\n${WIDE}\n`);
+  await page.keyboard.press('Meta+r');
+  const wrap = page.locator('[data-pv-article] .table-wrap');
+  await expect(wrap).toBeVisible();
+  const fits = () => wrap.evaluate((w) => {
+    const article = w.closest('[data-pv-article]')!.getBoundingClientRect();
+    const box = w.getBoundingClientRect();
+    const table = w.querySelector('table')!.getBoundingClientRect();
+    return { wrapInside: box.right <= article.right + 1, tableInside: table.right <= article.right + 1 };
+  });
+  // Screen: the wrapper stays in the column; the table scrolls inside it.
+  expect((await fits()).wrapInside).toBe(true);
+  // PDF: the table is scaled to the page, every column on the paper.
+  await page.getByRole('radio', { name: 'PDF' }).click();
+  await expect.poll(async () => (await fits()).tableInside).toBe(true);
+  await expect(wrap.locator('th').last()).toHaveText('Notes');
+});

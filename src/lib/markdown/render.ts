@@ -1,6 +1,7 @@
 import remarkRehype from 'remark-rehype';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
+import { rehypeTableWrap } from './rehypeTableWrap';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
@@ -33,6 +34,7 @@ export function renderMarkdown(text: string, opts: RemarkMarginOptions, flags: R
     .use(rehypeKatex, { output: 'mathml' })
     .use(rehypeHighlight)
     .use(rehypeSanitize, marginSchema)
+    .use(rehypeTableWrap)
     .use(rehypeStringify);
   return String(processor.processSync(source));
 }
