@@ -14,12 +14,14 @@ import type { Author } from '../stores/settingsSchema';
 import { dropTarget } from './extensions/dropTarget';
 import { tableEditing } from './extensions/tableEditing';
 import { sectionFolding } from './extensions/sectionFolding';
+import { snippetKeys } from './extensions/snippets';
+import type { Snippet } from '../lib/text/snippets';
 import type { Language } from '../lib/text/language';
 import { typewriter } from './extensions/typewriter';
 import { wikilinkClick } from './extensions/wikilinkClick';
 import { wikilinkComplete } from './extensions/wikilinkComplete';
 import { marginTheme } from './theme';
-import { t } from '../i18n';
+import { locale, t } from '../i18n';
 
 export interface EditorViewProps {
   docId: string;
@@ -36,6 +38,8 @@ export interface EditorViewProps {
   authors: { docId: string; spans: AuthorSpan[] } | null;
   onAuthorsChange?(docId: string, spans: AuthorSpan[]): void;
   typewriter: boolean;
+  /** Text snippets: Tab after an abbreviation expands it. */
+  snippets?: readonly Snippet[];
   smartQuotes: boolean;
   spell: boolean;
   /** The document's language: Style Check lists, Show Syntax tagger, spellchecker. */
@@ -119,6 +123,7 @@ function buildExtensions(refs: Refs): Extension[] {
     // Before markdownSetup's keys: inside a table, Tab and Return edit the table.
     tableEditing(),
     sectionFolding(),
+    snippetKeys(() => p().snippets ?? [], locale),
     markdownSetup({ smartQuotes: () => p().smartQuotes }),
     placeholder(EMPTY_DOC_PLACEHOLDER),
     markdownHighlight(),

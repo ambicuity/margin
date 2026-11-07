@@ -1,6 +1,7 @@
 // The shape of user settings, their defaults, and validation of persisted values
 // (including migration from older saved formats).
 
+import { cleanSnippets, type Snippet } from '../lib/text/snippets';
 import { TEMPLATE_IDS, type TemplateId } from '../lib/export/templates';
 import type { PosClass } from '../lib/style/pos';
 import type { Language } from '../lib/text/language';
@@ -66,6 +67,8 @@ export interface Settings {
   aiThinking: AiThinking;
   /** Secret that margin://write links must carry (Settings ▸ Automation); '' until created. */
   automationToken: string;
+  /** The writer's text snippets (lib/text/snippets.ts). */
+  snippets: Snippet[];
 }
 
 export const FONT_SIZE_MIN = 12;
@@ -100,9 +103,10 @@ export const DEFAULT_SETTINGS: Settings = {
   aiModel: '',
   aiThinking: '',
   automationToken: '',
+  snippets: [],
 };
 
-type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template' | 'token' | 'url' | 'model';
+type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template' | 'token' | 'url' | 'model' | 'snippets';
 
 /** An https address, or http to this Mac; checked again where it is used (src-tauri/src/ai/providers.rs). */
 const URL_RE = /^(?:https:\/\/[^\s/@]+|http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?)(?:\/[^\s]*)?$/i;
@@ -143,6 +147,7 @@ const RULES: { [K in keyof Settings]: Rule } = {
   aiModel: 'model',
   aiThinking: AI_THINKING_LEVELS,
   automationToken: 'token',
+  snippets: 'snippets',
 };
 
 export const clampFontSize = (size: number): number =>
@@ -157,6 +162,7 @@ export function cleanWords(words: readonly unknown[]): string[] {
 function clean(rule: Rule, value: unknown): { ok: boolean; value?: unknown } {
   if (rule === 'number') return { ok: typeof value === 'number' && Number.isFinite(value), value };
   if (rule === 'boolean') return { ok: typeof value === 'boolean', value };
+  if (rule === 'snippets') return Array.isArray(value) ? { ok: true, value: cleanSnippets(value) } : { ok: false };
   if (rule === 'words') return Array.isArray(value) ? { ok: true, value: cleanWords(value) } : { ok: false };
   if (rule === 'url') return { ok: typeof value === 'string' && (value === '' || (value.length <= 300 && URL_RE.test(value))), value };
   if (rule === 'model') return { ok: typeof value === 'string' && (value === '' || MODEL_RE.test(value)), value };

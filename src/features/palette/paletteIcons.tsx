@@ -33,6 +33,9 @@ const GROUP_GLYPHS: Record<string, ReactNode> = {
   help: <><circle cx="8" cy="8" r="6" /><path d="M6.3 6.3a1.8 1.8 0 1 1 2.5 1.6c-.5.2-.8.6-.8 1.1v.4" /><circle cx="8" cy="11.6" r=".4" fill="currentColor" /></>,
 };
 
+/** A snippet: a short line that opens into longer text. */
+const SNIPPET_GLYPH = <path d="M2.5 4.5h4M2.5 8h11M2.5 11.5h11M9 3l2.5 1.5L9 6" />;
+
 /** A text hit: lines of text. */
 const TEXT_GLYPH = <path d="M2.5 4h11M2.5 8h11M2.5 12h7" />;
 
@@ -45,6 +48,7 @@ export function iconKey(item: Pick<PaletteItem, 'kind' | 'groupId'>): string {
 export function ItemIcon({ item }: { item: Pick<PaletteItem, 'kind' | 'groupId'> }) {
   if (item.kind === 'file') return <FileIcon />;
   if (item.kind === 'text') return <Glyph>{TEXT_GLYPH}</Glyph>;
+  if (item.kind === 'snippet') return <Glyph>{SNIPPET_GLYPH}</Glyph>;
   const glyph = item.groupId ? GROUP_GLYPHS[item.groupId] : undefined;
   return glyph ? <Glyph>{glyph}</Glyph> : <span>⌘</span>;
 }

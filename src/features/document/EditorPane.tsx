@@ -94,6 +94,7 @@ export function EditorPane() {
           authors={authors}
           onAuthorsChange={onAuthorsChange}
           typewriter={settings.typewriter}
+          snippets={settings.snippets}
           smartQuotes={settings.smartQuotes}
           spell={settings.spell}
           language={language}

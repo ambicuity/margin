@@ -4,9 +4,10 @@ import type { Node } from '../../lib/backend';
 import { stripExt } from '../../lib/text/names';
 import { pathOf } from '../../stores/librarySelectors';
 import type { Command } from './commandTypes';
+import type { Snippet } from '../../lib/text/snippets';
 
 export type PaletteMode = 'palette' | 'palette:files' | 'palette:tab';
-export type PaletteKind = 'file' | 'cmd' | 'text';
+export type PaletteKind = 'file' | 'cmd' | 'text' | 'snippet';
 
 export interface PaletteItem {
   key: string;
@@ -17,7 +18,7 @@ export interface PaletteItem {
   groupId?: string;
   kbd: string;
   score: number;
-  /** File id for files and text hits; command id for commands. */
+  /** File id for files and text hits; command id for commands; the abbreviation for snippets. */
   target: string;
   offset?: number;
   length?: number;
@@ -31,6 +32,8 @@ export interface PaletteInput {
   texts: Record<string, string>;
   commands: Command[];
   groupLabels: Readonly<Record<string, string>>;
+  /** The writer's snippets (Settings ▸ Snippets), offered while searching. */
+  snippets?: readonly Snippet[];
 }
 
 export const PALETTE_MODES: readonly string[] = ['palette', 'palette:files', 'palette:tab'];
@@ -74,6 +77,19 @@ function commandItems(input: PaletteInput): PaletteItem[] {
     }));
 }
 
+const SNIPPET_PREVIEW = 40;
+
+/** Snippets matching the query by abbreviation or text: "sig — Best,". */
+function snippetItems(input: PaletteInput, q: string): PaletteItem[] {
+  if (!q || input.mode !== 'palette') return [];
+  return (input.snippets ?? [])
+    .filter((s) => s.abbr.toLowerCase().includes(q) || s.text.toLowerCase().includes(q))
+    .map((s) => ({
+      key: `s:${s.abbr}`, kind: 'snippet', label: `${s.abbr} — ${(s.text.split('\n')[0] ?? '').slice(0, SNIPPET_PREVIEW)}`,
+      group: t('Snippets'), kbd: '⇥', score: s.abbr.toLowerCase().startsWith(q) ? 4 : 2, target: s.abbr,
+    }));
+}
+
 function snippet(text: string, at: number, qLen: number): string {
   const lineStart = text.lastIndexOf('\n', at - 1) + 1;
   const start = Math.max(lineStart, at - 30);
@@ -105,9 +121,10 @@ export function buildPaletteItems(input: PaletteInput): PaletteItem[] {
   const base = q
     ? [...files, ...cmds, ...textHits(input, q)]
     : input.mode === 'palette' ? [...files.slice(0, RECENT_FILES_WITHOUT_QUERY), ...cmds] : files;
-  const scored = base
-    .map((x) => ({ ...x, score: x.kind === 'text' ? 0.9 : score(q, x.label) || (score(q, x.group) ? 0.5 : 0) }))
-    .filter((x) => x.score > 0);
+  const scored = [
+    ...base.map((x) => ({ ...x, score: x.kind === 'text' ? 0.9 : score(q, x.label) || (score(q, x.group) ? 0.5 : 0) })),
+    ...snippetItems(input, q),
+  ].filter((x) => x.score > 0);
   if (q) scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, MAX_ITEMS);
 }

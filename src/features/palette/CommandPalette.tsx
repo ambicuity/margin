@@ -1,6 +1,9 @@
 /** ⇧⌘P palette, ⌘O Open Quickly and ⌘T new-tab picker in one overlay. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
+import { insertSnippet } from '../../editor/extensions/snippets';
+import { useSettings } from '../../stores/settings';
+import { getEditorHandle } from '../document/editorRef';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { isDocument } from '../../stores/librarySelectors';
@@ -19,9 +22,19 @@ const PLACEHOLDERS: Record<PaletteMode, string> = {
 };
 const LIST_ID = 'palette-list';
 
+/** Puts the chosen snippet in at the caret of the open document. */
+function insertSnippetAtCaret(abbr: string): void {
+  const view = getEditorHandle()?.view;
+  const chosen = useSettings.getState().snippets.find((s) => s.abbr === abbr);
+  if (!view || !chosen) return;
+  insertSnippet(view, chosen, locale());
+  focusEditorWhenReady();
+}
+
 async function activate(item: PaletteItem, mode: PaletteMode, newTab: boolean): Promise<void> {
   const editor = useEditor.getState();
   if (item.kind === 'cmd') return runCommand(item.target);
+  if (item.kind === 'snippet') return insertSnippetAtCaret(item.target);
   if (newTab || mode === 'palette:tab') await editor.openInTab(item.target);
   else await editor.open(item.target);
   // Opening a document leaves the caret in it, so typing continues there.
@@ -34,12 +47,17 @@ function usePaletteItems(mode: PaletteMode | null, query: string): PaletteItem[]
   const root = useLibrary((s) => s.root);
   const indexed = useTextIndex((s) => s.texts);
   const edited = useEditor((s) => s.texts);
+  const snippets = useSettings((s) => s.snippets);
+  const hasDocument = useEditor((s) => s.activeId !== null);
   return useMemo(() => {
     if (!mode) return [];
     const files = nodes.filter(isDocument);
     const texts = { ...indexed, ...edited };
-    return buildPaletteItems({ mode, query, root, files, texts, commands: buildCommands(), groupLabels: GROUP_LABELS });
-  }, [mode, query, nodes, root, indexed, edited]);
+    return buildPaletteItems({
+      mode, query, root, files, texts, commands: buildCommands(), groupLabels: GROUP_LABELS,
+      snippets: hasDocument ? snippets : [],
+    });
+  }, [mode, query, nodes, root, indexed, edited, snippets, hasDocument]);
 }
 
 interface ListProps {

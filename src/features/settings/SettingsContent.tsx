@@ -10,6 +10,7 @@ import { AiSettingsRows } from './AiSettingsRows';
 import { InterfaceLanguageRow } from './InterfaceLanguageRow';
 import { AutomationRow } from './AutomationRow';
 import { StyleWordsRow } from './StyleWordsRow';
+import { SnippetsRows } from './SnippetsRows';
 import './settings.css';
 
 function Section({ id, title, children }: { id: SettingsSection; title: string; children: ReactNode }) {
@@ -116,6 +117,9 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
         <SegmentRows section="writing" />
         <ToggleRows section="writing" />
         <StyleWordsRow />
+      </Section>
+      <Section id="snippets" title={t('Snippets')}>
+        <SnippetsRows />
       </Section>
       <Section id="pdf" title={t('PDF')}>
         <ToggleRows section="pdf" />

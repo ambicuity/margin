@@ -598,5 +598,16 @@
   "Unfold All Sections": "Déplier toutes les sections",
   "Fold section": "Replier la section",
   "Unfold section": "Déplier la section",
-  "{n} line|{n} lines": "{n} ligne|{n} lignes"
+  "{n} line|{n} lines": "{n} ligne|{n} lignes",
+  "Snippets": "Extraits",
+  "One word, without spaces": "Un seul mot, sans espace",
+  "Already used by another snippet": "Déjà utilisé par un autre extrait",
+  "Type an abbreviation and press Tab to put its text in, or find it with ⇧⌘P. In the text, {date} and {time} are filled in and {cursor} is where the caret goes.": "Tapez une abréviation puis Tab pour insérer son texte, ou trouvez-la avec ⇧⌘P. Dans le texte, {date} et {time} sont remplis et {cursor} indique où se place le curseur.",
+  "Abbreviation {n}": "Abréviation {n}",
+  "Snippet text {n}": "Texte de l’extrait {n}",
+  "Remove snippet {abbr}": "Supprimer l’extrait {abbr}",
+  "Remove": "Supprimer",
+  "Add Snippet": "Ajouter un extrait",
+  "sig": "sig",
+  "Best wishes,\n{cursor}": "Bien à vous,\n{cursor}"
 }

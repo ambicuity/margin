@@ -598,5 +598,16 @@
   "Unfold All Sections": "Alle Abschnitte ausklappen",
   "Fold section": "Abschnitt einklappen",
   "Unfold section": "Abschnitt ausklappen",
-  "{n} line|{n} lines": "{n} Zeile|{n} Zeilen"
+  "{n} line|{n} lines": "{n} Zeile|{n} Zeilen",
+  "Snippets": "Textbausteine",
+  "One word, without spaces": "Ein Wort, ohne Leerzeichen",
+  "Already used by another snippet": "Schon von einem anderen Textbaustein verwendet",
+  "Type an abbreviation and press Tab to put its text in, or find it with ⇧⌘P. In the text, {date} and {time} are filled in and {cursor} is where the caret goes.": "Tippe ein Kürzel und drücke Tab, um seinen Text einzusetzen, oder suche es mit ⇧⌘P. Im Text werden {date} und {time} ausgefüllt, und bei {cursor} steht danach die Einfügemarke.",
+  "Abbreviation {n}": "Kürzel {n}",
+  "Snippet text {n}": "Text des Bausteins {n}",
+  "Remove snippet {abbr}": "Textbaustein {abbr} entfernen",
+  "Remove": "Entfernen",
+  "Add Snippet": "Textbaustein hinzufügen",
+  "sig": "gruss",
+  "Best wishes,\n{cursor}": "Viele Grüße,\n{cursor}"
 }

@@ -598,5 +598,16 @@
   "Unfold All Sections": "Expandir todas las secciones",
   "Fold section": "Contraer sección",
   "Unfold section": "Expandir sección",
-  "{n} line|{n} lines": "{n} línea|{n} líneas"
+  "{n} line|{n} lines": "{n} línea|{n} líneas",
+  "Snippets": "Fragmentos",
+  "One word, without spaces": "Una sola palabra, sin espacios",
+  "Already used by another snippet": "Ya lo usa otro fragmento",
+  "Type an abbreviation and press Tab to put its text in, or find it with ⇧⌘P. In the text, {date} and {time} are filled in and {cursor} is where the caret goes.": "Escribe una abreviatura y pulsa Tab para insertar su texto, o búscala con ⇧⌘P. En el texto, {date} y {time} se rellenan y {cursor} marca dónde queda el cursor.",
+  "Abbreviation {n}": "Abreviatura {n}",
+  "Snippet text {n}": "Texto del fragmento {n}",
+  "Remove snippet {abbr}": "Quitar el fragmento {abbr}",
+  "Remove": "Quitar",
+  "Add Snippet": "Añadir fragmento",
+  "sig": "firma",
+  "Best wishes,\n{cursor}": "Un saludo,\n{cursor}"
 }
