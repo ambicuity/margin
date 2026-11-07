@@ -8,6 +8,7 @@ import { consumeSearchIntent } from '../palette/intents';
 import { countLabel, findMatches, searchItems, type SearchItem } from './searchItems';
 import { applyQuery, replaceAllMatches, replaceNextMatch, type QuerySpec } from './searchView';
 import './search.css';
+import { t, tn } from '../../i18n';
 
 const LIST_ID = 'search-results';
 const INDENT_PX = 14;
@@ -40,8 +41,8 @@ function runReplace(spec: QuerySpec, all: boolean): void {
   if (!v || !spec.search) return;
   if (all) {
     const n = replaceAllMatches(v, spec);
-    flash(n ? `Replaced ${countLabel(n)}` : 'No matches');
-  } else if (!replaceNextMatch(v, spec)) flash('No matches');
+    flash(n ? tn('Replaced {n} match', 'Replaced {n} matches', n) : t('No matches'));
+  } else if (!replaceNextMatch(v, spec)) flash(t('No matches'));
 }
 
 function listKeys(count: number, selected: number, setIndex: (i: number) => void, onEnter: () => void, onEscape: () => void) {
@@ -75,15 +76,15 @@ function QueryRow({ st, count, onKeyDown }: { st: SearchState; count: number; on
         <line x1="10.1" y1="10.1" x2="13.8" y2="13.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
       <input
-        ref={st.inputRef} role="combobox" aria-expanded="true" aria-controls={LIST_ID} aria-label="Search"
-        className="search-pop__input" placeholder="Search" spellCheck={false} value={st.query}
+        ref={st.inputRef} role="combobox" aria-expanded="true" aria-controls={LIST_ID} aria-label={t('Search')}
+        className="search-pop__input" placeholder={t('Search')} spellCheck={false} value={st.query}
         onChange={(e) => { st.setQuery(e.target.value); st.setIndex(0); }} onKeyDown={onKeyDown}
       />
       <span className="search-pop__count" aria-live="polite">{st.query ? countLabel(count) : ''}</span>
-      <button type="button" className="search-pop__chip" aria-pressed={st.caseSensitive} title="Match case"
-        aria-label="Match case" onClick={() => st.setCase(!st.caseSensitive)}>Aa</button>
-      <button type="button" className="search-pop__chip" aria-pressed={st.showReplace} title="Replace  ⌥⌘F"
-        onClick={() => st.setShowReplace(!st.showReplace)}>Replace</button>
+      <button type="button" className="search-pop__chip" aria-pressed={st.caseSensitive} title={t('Match case')}
+        aria-label={t('Match case')} onClick={() => st.setCase(!st.caseSensitive)}>Aa</button>
+      <button type="button" className="search-pop__chip" aria-pressed={st.showReplace} title={`${t('Replace')}  ⌥⌘F`}
+        onClick={() => st.setShowReplace(!st.showReplace)}>{t('Replace')}</button>
     </div>
   );
 }
@@ -101,17 +102,17 @@ function ReplaceRow({ st, spec, onEscape }: { st: SearchState; spec: QuerySpec; 
   return (
     <div className="search-pop__row search-pop__row--replace">
       <span className="search-pop__arrow" aria-hidden="true">↳</span>
-      <input className="search-pop__input search-pop__input--replace" placeholder="Replace with" aria-label="Replace with"
+      <input className="search-pop__input search-pop__input--replace" placeholder={t('Replace with')} aria-label={t('Replace with')}
         spellCheck={false} value={st.replace} onChange={(e) => st.setReplace(e.target.value)} onKeyDown={onKeyDown} />
-      <button type="button" className="search-pop__pill" aria-label="Replace next match" onClick={() => runReplace(spec, false)}>Replace</button>
-      <button type="button" className="search-pop__pill" aria-label="Replace all matches" onClick={() => runReplace(spec, true)}>All</button>
+      <button type="button" className="search-pop__pill" aria-label={t('Replace next match')} onClick={() => runReplace(spec, false)}>{t('Replace')}</button>
+      <button type="button" className="search-pop__pill" aria-label={t('Replace all matches')} onClick={() => runReplace(spec, true)}>{t('All')}</button>
     </div>
   );
 }
 
 function ResultList({ items, selected, query, onPick }: { items: SearchItem[]; selected: number; query: string; onPick(i: number): void }) {
   return (
-    <div id={LIST_ID} role="listbox" aria-label="Outline and matches" className="search-pop__list">
+    <div id={LIST_ID} role="listbox" aria-label={t('Outline and matches')} className="search-pop__list">
       {items.map((item, i) => (
         <div key={`${item.kind}:${item.offset}`} role="option" aria-selected={i === selected}
           className={`search-pop__item${i === selected ? ' search-pop__item--on' : ''}${item.heading ? ' search-pop__item--heading' : ''}`}
@@ -122,7 +123,7 @@ function ResultList({ items, selected, query, onPick }: { items: SearchItem[]; s
         </div>
       ))}
       {items.length === 0 ? (
-        <div className="search-pop__empty">{query ? `Nothing found for “${query}”` : 'Add headings to navigate this file.'}</div>
+        <div className="search-pop__empty">{query ? t('Nothing found for “{query}”', { query }) : t('Add headings to navigate this file.')}</div>
       ) : null}
     </div>
   );
@@ -152,7 +153,7 @@ export function SearchPopover() {
   if (!open) return null;
 
   return (
-    <div className="search-pop" role="dialog" aria-label="Find" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="search-pop" role="dialog" aria-label={t('Find')} onMouseDown={(e) => e.stopPropagation()}>
       <QueryRow st={st} count={matches.length} onKeyDown={onQueryKey} />
       {st.showReplace ? <ReplaceRow st={st} spec={spec} onEscape={close} /> : null}
       <ResultList items={items} selected={selected} query={st.query}

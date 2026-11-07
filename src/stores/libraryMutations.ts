@@ -12,6 +12,7 @@ import { pathOf } from './librarySelectors';
 import type { LibraryCtx } from './libraryTypes';
 import { isWithin } from './paths';
 import { useView } from './view';
+import { t } from '../i18n';
 
 const flash = (msg: string): void => useView.getState().flash(msg);
 
@@ -39,7 +40,7 @@ export async function rename(ctx: LibraryCtx, id: string, name: string): Promise
   try {
     await relocated(ctx, id, await getBackend().rename(id, finalName));
   } catch (error) {
-    flash(`Couldn’t rename “${node.name}”: ${errorMessage(error)}`);
+    flash(t('Couldn’t rename “{name}”: {reason}', { name: node.name, reason: errorMessage(error) }));
   }
 }
 
@@ -49,7 +50,7 @@ export async function moveNode(ctx: LibraryCtx, id: string, parent: string): Pro
   if (!(await settle())) return;
   try {
     await relocated(ctx, id, await getBackend().moveNode(id, parent));
-    flash(`Moved to ${pathOf(ctx.get(), parent)}`);
+    flash(t('Moved to {path}', { path: pathOf(ctx.get(), parent) }));
   } catch (error) {
     flash(errorMessage(error));
   }
@@ -62,7 +63,7 @@ export async function trashNode(ctx: LibraryCtx, id: string): Promise<void> {
   try {
     await getBackend().trashNode(id);
   } catch (error) {
-    flash(`Couldn’t move “${node.name}” to Trash: ${errorMessage(error)}`);
+    flash(t('Couldn’t move “{name}” to Trash: {reason}', { name: node.name, reason: errorMessage(error) }));
     return;
   }
   await ctx.get().refresh();
@@ -71,7 +72,7 @@ export async function trashNode(ctx: LibraryCtx, id: string): Promise<void> {
   const wasActive = editor.activeId !== null && isWithin(editor.activeId, id);
   editor.forget([id]);
   if (wasActive) await openFallback(ctx);
-  flash(`Moved “${node.name}” to Trash`);
+  flash(t('Moved “{name}” to Trash', { name: node.name }));
   void ctx.get().saveMeta();
 }
 
@@ -79,8 +80,8 @@ export async function restore(ctx: LibraryCtx, tid: string): Promise<void> {
   try {
     const node = await getBackend().restore(tid);
     await ctx.get().refresh();
-    flash(`Restored “${node.name}”`);
+    flash(t('Restored “{name}”', { name: node.name }));
   } catch (error) {
-    flash(`Couldn’t restore: ${errorMessage(error)}`);
+    flash(t('Couldn’t restore: {reason}', { reason: errorMessage(error) }));
   }
 }

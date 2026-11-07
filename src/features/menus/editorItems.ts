@@ -6,6 +6,7 @@ import { getEditorHandle } from '../document/editorRef';
 import { copyText } from '../palette/commandContext';
 import { setSearchIntent } from '../palette/intents';
 import { SEP, type CtxEntry } from './menuTypes';
+import { t } from '../../i18n';
 
 const FIND_LABEL_MAX = 18;
 
@@ -37,9 +38,9 @@ async function paste(): Promise<void> {
 }
 
 function findLabel(sel: string): string {
-  if (!sel) return 'Find…';
+  if (!sel) return t('Find…');
   const shown = sel.length > FIND_LABEL_MAX ? `${sel.slice(0, FIND_LABEL_MAX)}…` : sel.split('\n')[0];
-  return `Find “${shown}”`;
+  return t('Find “{text}”', { text: shown ?? '' });
 }
 
 /** A context-menu row that runs the same command as the menu bar, with its shortcut. */
@@ -52,9 +53,9 @@ export function editorItems(): CtxEntry[] {
   const sel = getEditorHandle()?.getSelection() ?? '';
   const spell = useSettings.getState().spell;
   return [
-    { label: 'Cut', kbd: '⌘X', disabled: !sel, run: cut },
-    { label: 'Copy', kbd: '⌘C', disabled: !sel, run: copy },
-    { label: 'Paste', kbd: '⌘V', run: paste }, SEP,
+    { label: t('Cut'), kbd: '⌘X', disabled: !sel, run: cut },
+    { label: t('Copy'), kbd: '⌘C', disabled: !sel, run: copy },
+    { label: t('Paste'), kbd: '⌘V', run: paste }, SEP,
     command('bold'), command('italic'), command('link'), SEP,
     command('heading1'), command('heading2'),
     command('bulletList'), command('taskList'), command('quote'), SEP,
@@ -62,6 +63,6 @@ export function editorItems(): CtxEntry[] {
       setSearchIntent(sel ? { query: sel.split('\n')[0] ?? '' } : {});
       useView.getState().openPop('search');
     } },
-    { label: 'Spelling', checked: spell, run: () => useSettings.getState().set({ spell: !spell }) },
+    { label: t('Spelling'), checked: spell, run: () => useSettings.getState().set({ spell: !spell }) },
   ];
 }

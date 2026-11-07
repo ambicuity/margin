@@ -1,5 +1,6 @@
 /** Outline + text-match rows for the ⌘F popover (prototype search list). */
 import { normalizeText, outline } from '../../lib/markdown/outline';
+import { t, tn } from '../../i18n';
 
 export interface SearchItem {
   kind: string;
@@ -30,7 +31,7 @@ function matchItem(text: string, [a, b]: [number, number]): SearchItem | null {
   if (HEADING_LINE_RE.test(text.slice(lineStart, lineStart + 7))) return null;
   const start = Math.max(lineStart, a - 28);
   const label = (start > lineStart ? '…' : '') + (text.slice(start, Math.min(text.length, b + 48)).split('\n')[0] ?? '');
-  return { kind: 'Text', label, level: 1, offset: a, length: b - a, heading: false };
+  return { kind: t('Text'), label, level: 1, offset: a, length: b - a, heading: false };
 }
 
 export function searchItems(raw: string, query: string, matches: [number, number][]): SearchItem[] {
@@ -45,6 +46,6 @@ export function searchItems(raw: string, query: string, matches: [number, number
 }
 
 export function countLabel(n: number): string {
-  if (!n) return 'No matches';
-  return `${n} ${n === 1 ? 'match' : 'matches'}`;
+  if (!n) return t('No matches');
+  return tn('{n} match', '{n} matches', n);
 }

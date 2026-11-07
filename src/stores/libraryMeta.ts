@@ -7,13 +7,14 @@ import type { LibraryCtx } from './libraryTypes';
 import { omitWithin, without } from './paths';
 import { addSmartFolder, removeSmartFolder, smartCwd } from './smartFolders';
 import { useView } from './view';
+import { t } from '../i18n';
 
 export function toggleFav({ set, get }: LibraryCtx, id: string): void {
   const { favorites, nodes } = get();
   const has = favorites.includes(id);
   set({ favorites: has ? without(favorites, id) : [...favorites, id] });
   const node = nodes.find((n) => n.id === id);
-  if (node) useView.getState().flash(has ? `Removed “${node.name}” from Favorites` : `Added “${node.name}” to Favorites`);
+  if (node) useView.getState().flash(has ? t('Removed “{name}” from Favorites', { name: node.name }) : t('Added “{name}” to Favorites', { name: node.name }));
   void get().saveMeta();
 }
 
@@ -33,7 +34,7 @@ export function setTags({ set, get }: LibraryCtx, id: string, tags: string[]): v
 export function saveSmartFolder({ set, get }: LibraryCtx, name: string, query: string): string {
   const added = addSmartFolder(get().smartFolders, name, query);
   set({ smartFolders: added.list, cwd: smartCwd(added.name), filter: '' });
-  useView.getState().flash(`Saved “${added.name}” to Smart Folders`);
+  useView.getState().flash(t('Saved “{name}” to Smart Folders', { name: added.name }));
   void get().saveMeta();
   return added.name;
 }
@@ -41,7 +42,7 @@ export function saveSmartFolder({ set, get }: LibraryCtx, name: string, query: s
 export function deleteSmartFolder({ set, get }: LibraryCtx, name: string): void {
   const { cwd, smartFolders } = get();
   set({ smartFolders: removeSmartFolder(smartFolders, name), cwd: cwd === smartCwd(name) ? '' : cwd });
-  useView.getState().flash(`Removed “${name}” from Smart Folders`);
+  useView.getState().flash(t('Removed “{name}” from Smart Folders', { name }));
   void get().saveMeta();
 }
 

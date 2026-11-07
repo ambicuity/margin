@@ -1,6 +1,7 @@
 import { useLibrary } from '../../stores/library';
 import { favoriteAll, trashAll } from '../sidebar/sidebarActions';
 import './library.css';
+import { t, tn } from '../../i18n';
 
 /** Floating bar for a multi-selection: Favorite, Trash, Clear. */
 export function BulkBar() {
@@ -18,11 +19,11 @@ export function BulkBar() {
   };
 
   return (
-    <div role="toolbar" aria-label="Selection" className="bulk-bar" onMouseDown={(e) => e.stopPropagation()}>
-      <span className="bulk-bar__count">{selection.length} selected</span>
-      <button type="button" className="pill" onClick={favorite}>Favorite</button>
-      <button type="button" className="pill pill--danger" onClick={trash}>Trash</button>
-      <button type="button" className="bulk-bar__clear" aria-label="Clear selection" title="Clear selection" onClick={() => setSelection([])}>×</button>
+    <div role="toolbar" aria-label={t('Selection')} className="bulk-bar" onMouseDown={(e) => e.stopPropagation()}>
+      <span className="bulk-bar__count">{tn('{n} selected', '{n} selected', selection.length)}</span>
+      <button type="button" className="pill" onClick={favorite}>{t('Favorite')}</button>
+      <button type="button" className="pill pill--danger" onClick={trash}>{t('Trash')}</button>
+      <button type="button" className="bulk-bar__clear" aria-label={t('Clear selection')} title={t('Clear selection')} onClick={() => setSelection([])}>×</button>
     </div>
   );
 }

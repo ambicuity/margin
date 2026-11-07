@@ -7,6 +7,7 @@ import { moveAll } from '../sidebar/sidebarActions';
 import { ChevronRightIcon, FolderIcon } from '../shared/icons';
 import { RenameField } from './RenameField';
 import './rows.css';
+import { t } from '../../i18n';
 
 /** A single click waits this long so a double-click can rename instead of navigating. */
 export const FOLDER_CLICK_DELAY_MS = 220;
@@ -77,7 +78,7 @@ export function FolderRow({ rowId, node, count, cursor, renaming, onStartRename,
     >
       <FolderIcon className="lib-row__folder-icon" />
       {renaming
-        ? <RenameField initial={node.name} label="Rename folder" onCommit={commit} onCancel={onEndRename} />
+        ? <RenameField initial={node.name} label={t('Rename folder')} onCommit={commit} onCancel={onEndRename} />
         : <span className="lib-row__name">{node.name}</span>}
       <span className="lib-row__count">{count || ''}</span>
       <ChevronRightIcon className="lib-row__chevron" />

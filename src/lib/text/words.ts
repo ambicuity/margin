@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 /** Word, character and reading-time helpers ported from the Margin prototype. */
 
 /**
@@ -28,7 +29,7 @@ export function readingMinutes(words: number): number {
 
 function csvExcerpt(text: string): string {
   const firstLine = text.split('\n')[0] ?? '';
-  return firstLine.replace(/,/g, ' · ') || 'Empty Document';
+  return firstLine.replace(/,/g, ' · ') || t('Empty Document');
 }
 
 /** Short preview of a document body for list rows. */
@@ -41,6 +42,6 @@ export function excerpt(text: string, name: string): string {
     .filter((line) => line && !HEADING_LINE_RE.test(line) && !TAG_ONLY_LINE_RE.test(line));
   const joined = lines.join(' ').replace(/[*[\]|]/g, '').slice(0, EXCERPT_LENGTH);
   if (joined) return joined;
-  if (!normalized.trim()) return 'Empty Document';
+  if (!normalized.trim()) return t('Empty Document');
   return normalized.replace(/^#+\s*/, '').trim().slice(0, EXCERPT_LENGTH);
 }

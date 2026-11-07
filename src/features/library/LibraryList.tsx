@@ -24,6 +24,7 @@ import { useListKeys, type ListItem } from './useListKeys';
 import { useRowSelection } from './useRowSelection';
 import { onRenameRequest } from '../palette/intents';
 import './library.css';
+import { t } from '../../i18n';
 
 const rowDomId = (index: number): string => `lib-row-${index}`;
 
@@ -38,18 +39,18 @@ export interface EmptyCopy {
 /** What an empty list says: what the place is for, and how to fill it. */
 export function emptyCopy(cwd: string, filter: string): EmptyCopy {
   if (filter.trim()) {
-    return { kind: 'filter', title: `No results for “${filter}”`, detail: 'Check the spelling, or try fewer words.' };
+    return { kind: 'filter', title: t('No results for “{filter}”', { filter }), detail: t('Check the spelling, or try fewer words.') };
   }
   if (cwd === 'trash') {
-    return { kind: 'trash', title: 'Trash is empty', detail: 'Deleted documents stay here until you empty the Trash.' };
+    return { kind: 'trash', title: t('Trash is empty'), detail: t('Deleted documents stay here until you empty the Trash.') };
   }
   if (cwd.startsWith(SMART_PREFIX)) {
-    return { kind: 'filter', title: 'Nothing matches this Smart Folder', detail: 'Documents that match its search appear here as you write.' };
+    return { kind: 'filter', title: t('Nothing matches this Smart Folder'), detail: t('Documents that match its search appear here as you write.') };
   }
   if (cwd.startsWith('tag:')) {
-    return { kind: 'tag', title: 'No files with this tag', detail: 'Write the tag anywhere in a document to list it here.' };
+    return { kind: 'tag', title: t('No files with this tag'), detail: t('Write the tag anywhere in a document to list it here.') };
   }
-  return { kind: 'folder', title: 'This folder is empty', detail: 'Press ⌘N to start a document here.' };
+  return { kind: 'folder', title: t('This folder is empty'), detail: t('Press ⌘N to start a document here.') };
 }
 
 const EMPTY_ICONS: Record<EmptyKind, ReactNode> = {
@@ -95,8 +96,8 @@ function FilterField() {
       <label className="lib-filter__field">
         <FilterIcon />
         <input
-          aria-label="Filter"
-          placeholder="Filter"
+          aria-label={t('Filter')}
+          placeholder={t('Filter')}
           spellCheck={false}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
@@ -158,8 +159,8 @@ function ListRows({ model }: { model: ListModel }) {
           excerpt={excerpt(texts[f.id] ?? '', f.name)} active={f.id === activeId} selected={selection.includes(f.id)}
           cursor={isCursor(f.id)} dragIds={dragIds(f.id)} onClick={(e) => rowClick(e, f.id)} />
       ))}
-      {trashRows.map((t) => (
-        <TrashRow key={t.tid} entry={t} sub={`Deleted ${fmtTime(t.deletedMs)} · from ${pathOf({ root }, t.parent)}`} />
+      {trashRows.map((entry) => (
+        <TrashRow key={entry.tid} entry={entry} sub={t('Deleted {time} · from {path}', { time: fmtTime(entry.deletedMs), path: pathOf({ root }, entry.parent) })} />
       ))}
     </>
   );
@@ -175,7 +176,7 @@ export function LibraryList() {
       <LibraryToolbar />
       <div
         role="listbox"
-        aria-label="Documents"
+        aria-label={t('Documents')}
         aria-multiselectable="true"
         aria-activedescendant={model.cursorIndex >= 0 ? rowDomId(model.cursorIndex) : undefined}
         tabIndex={0}

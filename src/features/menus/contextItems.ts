@@ -15,6 +15,7 @@ import { requestRename, setTitleIntent, type TitleIntent } from '../palette/inte
 import { editorItems } from './editorItems';
 import { SEP, type CtxEntry, type CtxItem } from './menuTypes';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
+import { t } from '../../i18n';
 
 export type { CtxEntry, CtxItem } from './menuTypes';
 
@@ -44,30 +45,30 @@ async function duplicate(node: Node): Promise<void> {
 
 function favItem(id: string): CtxItem {
   const fav = lib().favorites.includes(id);
-  return { label: fav ? 'Remove from Favorites' : 'Add to Favorites', run: () => lib().toggleFav(id) };
+  return { label: fav ? t('Remove from Favorites') : t('Add to Favorites'), run: () => lib().toggleFav(id) };
 }
 
 function trashItems(tid: string | null): CtxEntry[] {
   const entry = lib().trash.find((t) => t.tid === tid);
   if (!entry) return [];
   return [
-    { label: 'Put Back', run: () => lib().restore(entry.tid) }, SEP,
-    { label: 'Delete Immediately', danger: true, run: () => lib().purge(entry.tid) },
+    { label: t('Put Back'), run: () => lib().restore(entry.tid) }, SEP,
+    { label: t('Delete Immediately'), danger: true, run: () => lib().purge(entry.tid) },
   ];
 }
 
 function fileItems(n: Node): CtxEntry[] {
   return [
-    { label: 'Open', run: () => ed().open(n.id) },
-    { label: 'Open in New Tab', run: () => ed().openInTab(n.id) }, SEP,
-    { label: 'Rename…', run: viaDoc(n.id, openTitle('rename')) },
-    { label: 'Move To…', run: viaDoc(n.id, openTitle('move')) },
-    { label: 'Duplicate', run: () => duplicate(n) },
+    { label: t('Open'), run: () => ed().open(n.id) },
+    { label: t('Open in New Tab'), run: () => ed().openInTab(n.id) }, SEP,
+    { label: t('Rename…'), run: viaDoc(n.id, openTitle('rename')) },
+    { label: t('Move To…'), run: viaDoc(n.id, openTitle('move')) },
+    { label: t('Duplicate'), run: () => duplicate(n) },
     favItem(n.id),
-    { label: 'Copy Link', run: () => copyText(`[[${stripExt(n.name)}]]`, 'Link copied') }, SEP,
-    { label: 'Export HTML', run: viaDoc(n.id, () => exportDoc('html')) },
-    { label: 'Export Markdown', run: viaDoc(n.id, () => exportDoc('md')) }, SEP,
-    { label: 'Move to Trash', danger: true, run: () => lib().trashNode(n.id) },
+    { label: t('Copy Link'), run: () => copyText(`[[${stripExt(n.name)}]]`, t('Link copied')) }, SEP,
+    { label: t('Export HTML'), run: viaDoc(n.id, () => exportDoc('html')) },
+    { label: t('Export Markdown'), run: viaDoc(n.id, () => exportDoc('md')) }, SEP,
+    { label: t('Move to Trash'), danger: true, run: () => lib().trashNode(n.id) },
   ];
 }
 
@@ -77,21 +78,21 @@ function folderItems(id: string, isFolder: boolean): CtxEntry[] {
     await fn();
   };
   const out: CtxEntry[] = [
-    { label: 'Open', run: () => lib().setCwd(id) }, SEP,
-    { label: 'New Document Here', run: here(newDocumentAndFocus) },
-    { label: 'New Folder Here', run: here(() => lib().newFolder()) }, SEP,
+    { label: t('Open'), run: () => lib().setCwd(id) }, SEP,
+    { label: t('New Document Here'), run: here(newDocumentAndFocus) },
+    { label: t('New Folder Here'), run: here(() => lib().newFolder()) }, SEP,
   ];
-  if (isFolder) out.push({ label: 'Rename', run: () => { lib().setCwd(parentOf(id)); requestRename(id); } });
+  if (isFolder) out.push({ label: t('Rename'), run: () => { lib().setCwd(parentOf(id)); requestRename(id); } });
   out.push(favItem(id));
-  if (isFolder) out.push(SEP, { label: 'Move to Trash', danger: true, run: () => lib().trashNode(id) });
+  if (isFolder) out.push(SEP, { label: t('Move to Trash'), danger: true, run: () => lib().trashNode(id) });
   return out;
 }
 
 /** A saved search: removing it never touches the documents it lists. */
 function smartItems(name: string): CtxEntry[] {
   return [
-    { label: 'Open', run: () => lib().setCwd(smartCwd(name)) }, SEP,
-    { label: 'Remove Smart Folder', run: () => lib().removeSmartFolder(name) },
+    { label: t('Open'), run: () => lib().setCwd(smartCwd(name)) }, SEP,
+    { label: t('Remove Smart Folder'), run: () => lib().removeSmartFolder(name) },
   ];
 }
 

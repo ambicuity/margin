@@ -6,6 +6,7 @@ import { Popover } from '../shared/Popover';
 import { contextItems } from './contextItems';
 import { isSep, type CtxEntry } from './menuTypes';
 import './menus.css';
+import { t } from '../../i18n';
 
 export const MENU_WIDTH = 250;
 const ROW_H = 28;
@@ -34,12 +35,12 @@ export function ContextMenu() {
     closeCtx();
     Promise.resolve(run()).catch((error: unknown) => {
       console.error('Context menu action failed', error);
-      useView.getState().flash('Something went wrong');
+      useView.getState().flash(t('Something went wrong'));
     });
   };
 
   return (
-    <Popover role="menu" label="Context menu" x={x} y={y} onClose={closeCtx} className="ctx-menu">
+    <Popover role="menu" label={t('Context menu')} x={x} y={y} onClose={closeCtx} className="ctx-menu">
       {entries.map((entry, i) =>
         isSep(entry) ? (
           <div key={`sep-${i}`} role="separator" className="ctx-menu__sep" />

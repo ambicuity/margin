@@ -7,6 +7,7 @@ import { open, save } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { Backend, Hit, Meta, Node, PaperSize, TrashEntry, Version, TemplateFiles } from './types';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { t } from '../../i18n';
 
 interface RustNode {
   id: string;
@@ -129,7 +130,7 @@ export function createTauriBackend(): Backend {
     pickFolder: () => open({ directory: true }).then((p) => (typeof p === 'string' ? p : null)),
     pickSavePath: (defaultName) => save({ defaultPath: defaultName }),
     pickImport: () =>
-      open({ multiple: true, filters: [{ name: 'Documents', extensions: IMPORT_EXTENSIONS }] }).then(toList),
+      open({ multiple: true, filters: [{ name: t('Documents'), extensions: IMPORT_EXTENSIONS }] }).then(toList),
     openExternal: (url) => openUrl(url),
     print: (title) => invoke<void>('print_page', { title: title ?? null }),
     printPaper: () => invoke<PaperSize>('print_paper'),
