@@ -64,6 +64,12 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Assistant: a stopped or cut-short answer can be inserted or copied, never replace your text; switching AI service no longer shows the previous service’s thinking levels or key status; streamed answers survive a missing final line or a stream that closes early.
+- Listen no longer reads `snake_case` or `2 * 3` as emphasis, and stopping one reading never ends the next.
+- Word export (Book): code, quotes, rules and table cells are no longer justified and indented. Paged PDF uses the paper size, starts each sheet at its top margin and keeps a continuing paragraph’s indent.
+- Importing Word tables keeps cells with several paragraphs, lists or a pipe on one row; old .doc/.rtf/.odt files convert in the background and stop after a minute.
+- Search: `NEAR(a, a)` needs two occurrences and `""` is ignored; Style Check refuses patterns that could freeze Margin and accepts `/pattern/i`; `margin://` links run one at a time and `open` finds documents without `.md`.
+
 - Assistant: translations no longer rename [[link targets]] or #tags (they broke
   links and tag lists), answers add no links or content blocks of their own, and
   Shorten really shortens. An answer that still changes a link, tag, content
