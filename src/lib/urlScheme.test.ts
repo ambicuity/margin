@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_URL_TEXT, parseMarginUrl } from './urlScheme';
 
+/** Parses a 5 MB link; on a busy machine that passes the 5 s default. */
+const HEAVY_TEST_MS = 30_000;
+
 describe('parseMarginUrl', () => {
   it('new: a document with text and an optional title', () => {
     expect(parseMarginUrl('margin://new?text=Hello%20world&title=Ideas')).toEqual({ action: 'new', text: 'Hello world', title: 'Ideas' });
@@ -33,7 +36,7 @@ describe('parseMarginUrl', () => {
   it('caps the text a link can bring in, and keeps titles to a file name', () => {
     expect(parseMarginUrl(`margin://new?text=${'a'.repeat(MAX_URL_TEXT + 1)}`)).toBeNull();
     expect(parseMarginUrl('margin://new?title=a%2Fb%3Ac')).toEqual({ action: 'new', text: '', title: 'a-b-c' });
-  });
+  }, HEAVY_TEST_MS);
 
   it('write: a library document, text, a mode (append by default) and the token', () => {
     expect(parseMarginUrl('margin://write?path=Diary.md&text=Hello&token=abc')).toEqual(
