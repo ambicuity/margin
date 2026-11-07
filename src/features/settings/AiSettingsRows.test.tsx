@@ -71,6 +71,33 @@ describe('Settings ▸ AI', () => {
     expect(useSettings.getState().aiThinking).toBe('');
   });
 
+  test('your thinking choice survives switching models: kept where offered, the nearest level where not', async () => {
+    fake({ hasKey: true, models: ['kimi-k3', 'clef:27b', 'gpt-oss:120b'], levels: {
+      'kimi-k3': { values: ['off', 'low', 'high', 'max'], default: 'max' },
+      'clef:27b': null,
+      'gpt-oss:120b': { values: ['low', 'medium', 'high'], default: 'medium' },
+    } });
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: 'kimi-k3', aiThinking: '', aiThinkingChoice: '' });
+    render(<AiSettingsRows />);
+    await screen.findByRole('radiogroup', { name: 'Thinking' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Low' }));
+    const model = screen.getByRole('combobox', { name: 'Model' });
+    // A model without levels thinks as it chooses…
+    fireEvent.change(model, { target: { value: 'clef:27b' } });
+    await waitFor(() => expect(useSettings.getState().aiThinking).toBe(''));
+    // …and coming back restores Low, not the model's default (Max).
+    fireEvent.change(model, { target: { value: 'kimi-k3' } });
+    await waitFor(() => expect(useSettings.getState().aiThinking).toBe('low'));
+    // Medium on gpt-oss; kimi has no Medium: the nearest lighter level, not Max.
+    fireEvent.change(model, { target: { value: 'gpt-oss:120b' } });
+    await screen.findByRole('radio', { name: 'Medium' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Medium' }));
+    fireEvent.change(model, { target: { value: 'kimi-k3' } });
+    await waitFor(() => expect(useSettings.getState().aiThinking).toBe('low'));
+    fireEvent.change(model, { target: { value: 'gpt-oss:120b' } });
+    await waitFor(() => expect(useSettings.getState().aiThinking).toBe('medium'));
+  });
+
   test('a saved key is checked with the service and the answer shown', async () => {
     fake({ hasKey: false, models: ['m1'], keyCheck: 'The API key wasn’t accepted. Check it in Settings ▸ AI.' });
     useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '' });

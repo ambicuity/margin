@@ -16,10 +16,18 @@ describe('choosing a model automatically', () => {
 describe('choosing a thinking level automatically', () => {
   const levels = { values: ['off', 'low', 'high', 'max'], default: 'max' };
 
-  it('keeps the writer’s level when the model supports it, else the model’s default', () => {
+  it('keeps the writer’s level when the model supports it, else the nearest one (the lighter on a tie)', () => {
     expect(pickThinking(levels, 'low')).toBe('low');
-    expect(pickThinking(levels, 'medium')).toBe('max');
+    expect(pickThinking(levels, 'medium')).toBe('low');
+    expect(pickThinking(levels, 'xhigh')).toBe('high');
+    expect(pickThinking({ values: ['low', 'high'], default: 'high' }, 'max')).toBe('high');
+  });
+
+  it('no choice yet, or a choice that doesn’t apply (on/off where effort is asked), takes the model’s default', () => {
     expect(pickThinking(levels, '')).toBe('max');
+    expect(pickThinking(levels, 'on')).toBe('max');
+    expect(pickThinking({ values: ['low', 'medium', 'high'], default: 'medium' }, 'off')).toBe('medium');
+    expect(pickThinking({ values: ['off', 'on'], default: 'on' }, 'low')).toBe('on');
   });
 
   it('a model that doesn’t report levels thinks as it chooses', () => {

@@ -70,7 +70,10 @@ export interface Settings {
   aiProvider: AiProvider;
   aiBaseUrl: string;
   aiModel: string;
+  /** The level sent with the current model (Settings ▸ AI ▸ Thinking keeps it within the model's levels). */
   aiThinking: AiThinking;
+  /** The level the writer last chose; each model gets it, or its nearest level (aiModelChoice.ts). */
+  aiThinkingChoice: AiThinking;
   /** Secret that margin://write links must carry (Settings ▸ Automation); '' until created. */
   automationToken: string;
   /** Settings ▸ Privacy: when Margin locks itself (stores/lock.ts). */
@@ -111,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiBaseUrl: '',
   aiModel: '',
   aiThinking: '',
+  aiThinkingChoice: '',
   automationToken: '',
   snippets: [],
   appLock: 'off',
@@ -157,6 +161,7 @@ const RULES: { [K in keyof Settings]: Rule } = {
   aiBaseUrl: 'url',
   aiModel: 'model',
   aiThinking: AI_THINKING_LEVELS,
+  aiThinkingChoice: AI_THINKING_LEVELS,
   automationToken: 'token',
   snippets: 'snippets',
   appLock: APP_LOCKS,

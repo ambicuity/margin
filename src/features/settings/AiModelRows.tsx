@@ -68,7 +68,8 @@ function useThinkingLevels(config: AiConfig | null) {
         if (!live) return;
         setLevels(found);
         const s = useSettings.getState();
-        const level = pickThinking(found, s.aiThinking) as AiThinking;
+        // The writer's own choice, not the level the previous model ended up with.
+        const level = pickThinking(found, s.aiThinkingChoice || s.aiThinking) as AiThinking;
         if (level !== s.aiThinking) s.set({ aiThinking: level });
       })
       .catch(() => { if (live) setLevels(null); });
@@ -114,7 +115,7 @@ function ThinkingRow({ levels }: { levels: ThinkingLevels }) {
       </div>
       <Segmented label={t('Thinking')} value={value}
         options={levels.values.map((v) => ({ value: v, label: LEVEL_LABELS[v] ?? v }))}
-        onChange={(aiThinking) => useSettings.getState().set({ aiThinking: aiThinking as AiThinking })} />
+        onChange={(level) => useSettings.getState().set({ aiThinking: level as AiThinking, aiThinkingChoice: level as AiThinking })} />
     </div>
   );
 }
