@@ -117,3 +117,13 @@ describe('part-of-speech tagging per language', () => {
   });
 });
 
+describe('Markdown markup is not a word', () => {
+  it('heading signs, list and quote markers and #tags get no part of speech', () => {
+    const text = '# Field notes\n\n- The cat sat.\n\n> The dog ran. #draft';
+    const tagged = posTags(text).map((t) => text.slice(t.from, t.to));
+    expect(tagged).not.toContain('#');
+    expect(tagged.some((w) => w.includes('#') || w === '-' || w === '>' || w === 'draft')).toBe(false);
+    expect(tagged).toEqual(expect.arrayContaining(['cat', 'sat', 'dog', 'ran']));
+  });
+});
+

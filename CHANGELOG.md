@@ -64,6 +64,9 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Focus: a paragraph with line breaks is lit as a whole, a sentence that runs over a line break stays lit on both lines, and a selection keeps every sentence it touches lit. Typewriter mode no longer scrolls the text when you click.
+- Show Syntax no longer colours heading signs, list and quote markers or #tags.
+
 - Assistant: a stopped or cut-short answer can be inserted or copied, never replace your text; switching AI service no longer shows the previous service’s thinking levels or key status; streamed answers survive a missing final line or a stream that closes early.
 - Listen no longer reads `snake_case` or `2 * 3` as emphasis, and stopping one reading never ends the next.
 - Word export (Book): code, quotes, rules and table cells are no longer justified and indented. Paged PDF uses the paper size, starts each sheet at its top margin and keeps a continuing paragraph’s indent.

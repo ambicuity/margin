@@ -5,7 +5,7 @@
  */
 import nlp from 'compromise';
 import type { Language } from '../text/language';
-import { maskCode, snapToParagraphs } from './codeMask';
+import { maskCode, maskMarkup, snapToParagraphs } from './codeMask';
 
 export type PosClass = 'adj' | 'noun' | 'adv' | 'verb' | 'conj';
 
@@ -133,7 +133,7 @@ function cached(text: string, from: number, to: number, language: Language, comp
 
 /** Tag every word in `text`. Offsets index into the original text. */
 export function posTags(text: string, language: Language = 'en'): PosTag[] {
-  return cached(text, 0, text.length, language, () => tagSlice(maskCode(text), 0, language));
+  return cached(text, 0, text.length, language, () => tagSlice(maskMarkup(maskCode(text)), 0, language));
 }
 
 /**
@@ -144,7 +144,7 @@ export function posTags(text: string, language: Language = 'en'): PosTag[] {
 export function posTagsInRange(text: string, from: number, to: number, language: Language = 'en'): PosTag[] {
   return cached(text, from, to, language, () => {
     const range = snapToParagraphs(text, from, to);
-    const masked = maskCode(text).slice(range.from, range.to);
+    const masked = maskMarkup(maskCode(text)).slice(range.from, range.to);
     return tagSlice(masked, range.from, language);
   });
 }

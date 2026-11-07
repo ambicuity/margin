@@ -9,7 +9,9 @@ import { makeView, textsWithClass } from '../editor/testView';
 import { markdownHighlight } from '../editor/extensions/markdownHighlight';
 import { outline } from '../lib/markdown/outline';
 import { renderMarkdown } from '../lib/markdown/render';
-import { focusRange } from '../lib/text/sentences';
+import { Text } from '@codemirror/state';
+import { sentenceWithin } from '../lib/text/sentences';
+import { rangeAt } from '../editor/extensions/focusMode';
 import { resolveWikilink, backlinksFor } from '../lib/text/wikilinks';
 import { wordCount } from '../lib/text/words';
 import { styleIssues } from '../lib/style/styleCheck';
@@ -47,8 +49,12 @@ describe('a 100,000-character line with no newline', () => {
     }));
 
   it('focus range returns within 50 ms', () => {
-    expect(timed(() => focusRange(longLine, 50_000, 'sentence'))).toBeLessThan(50);
-    expect(timed(() => focusRange(longLine, 50_000, 'paragraph'))).toBeLessThan(50);
+    expect(timed(() => sentenceWithin(longLine, 50_000))).toBeLessThan(50);
+    // 20,000 lines with no blank line between them: still one quick look.
+    const wall = Text.of(Array.from({ length: 20_000 }, (_, i) => `Line ${i} of a wall of text.`));
+    const middle = wall.line(10_000).from + 3;
+    expect(timed(() => rangeAt(wall, middle, 'sentence'))).toBeLessThan(50);
+    expect(timed(() => rangeAt(wall, middle, 'paragraph'))).toBeLessThan(50);
   });
 
   it('style check never backtracks catastrophically', () => {

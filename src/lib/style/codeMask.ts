@@ -42,3 +42,18 @@ export function snapToParagraphs(text: string, from: number, to: number): { from
   }
   return { from: snappedFrom, to: snappedTo };
 }
+
+/** Line markup that isn't words: heading signs, list and task markers, quote signs. */
+const LINE_MARKUP_RE = /^([ \t]*)((?:>[ \t]?)*(?:#{1,6}(?=[ \t]|$)|[-*+](?=[ \t])|\d+[.)](?=[ \t]))?(?:[ \t]+\[[ xX]\])?)/gm;
+/** A #tag: Margin's metadata, not part of a sentence. */
+const HASHTAG_RE = /(^|[\s(])#[\p{L}\p{N}_][\p{L}\p{N}_/-]*/gu;
+
+/**
+ * Blanks Markdown line markup and #tags with spaces (same length, so offsets
+ * still index into `text`): the part-of-speech tagger would read `#` or `-` as words.
+ */
+export function maskMarkup(text: string): string {
+  return text
+    .replace(LINE_MARKUP_RE, (_m, indent: string, markup: string) => indent + ' '.repeat(markup.length))
+    .replace(HASHTAG_RE, (m, lead: string) => lead + ' '.repeat(m.length - lead.length));
+}
