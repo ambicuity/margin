@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { aiTransport } from '../../lib/ai/client';
+import { wordCount } from '../../lib/text/words';
 import { ACTIONS, TONES, TRANSLATE_TO, type AssistantAction, type Tone } from '../../lib/ai/prompts';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
@@ -18,7 +19,6 @@ import { useAssistantRun } from './useAssistantRun';
 import './assistant.css';
 
 const flash = (msg: string): void => useView.getState().flash(msg);
-const wordCount = (text: string): number => (text.match(/\S+/g) ?? []).length;
 
 /** The selection, or the whole document when nothing is selected. */
 function captureTarget(): (AssistTarget & { whole: boolean }) | null {

@@ -59,6 +59,12 @@ describe('AssistantPanel', () => {
     expect(useView.getState().pop).toBeNull();
   });
 
+  test('counts words the way the status bar does (Markdown symbols are not words)', () => {
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '## Title\n\n- one two' }, selection: { anchor: 0 } });
+    render(<AssistantPanel />);
+    expect(screen.getByText('The whole document · 3 words')).toBeInTheDocument();
+  });
+
   test('Ask sends the writer’s own instruction', async () => {
     const fake = fakeTransport([{ kind: 'done', refused: false, truncated: false }]);
     setAiTransportForTests(fake.transport);

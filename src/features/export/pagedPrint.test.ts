@@ -28,7 +28,10 @@ describe('pageBox', () => {
   it('converts the paper (points) to CSS pixels and leaves margins for header and footer', () => {
     const a4 = pageBox({ width: 595, height: 842 });
     expect(a4.width).toBeCloseTo(793.3, 0);
-    expect(a4.height).toBeCloseTo(1122.7, 0);
+    // WebKit shrinks a sheet to the paper's width; a sheet as tall as the paper
+    // then spills over by the printer's margin and adds a blank page.
+    expect(a4.height).toBeLessThan(1122.7 * 0.98);
+    expect(a4.height).toBeGreaterThan(1122.7 * 0.9);
     expect(a4.contentHeight).toBeLessThan(a4.height - 2 * a4.marginY + 1);
     const letter = pageBox({ width: 612, height: 792 });
     expect(letter.contentHeight).toBeLessThan(a4.contentHeight);

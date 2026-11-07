@@ -55,6 +55,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- PDF with a header or page numbers printed a blank page after every page on
+  printers with a margin (found on device).
 - Undoing a paste over selected text left a Reference mark on the restored
   text.
 - Menus opened from controls near the bottom of the window (the preview's

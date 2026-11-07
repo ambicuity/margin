@@ -11,6 +11,12 @@ const PX_PER_PT = 96 / 72;
 /** Page margins in points: room above for the header and below for the page number. */
 const MARGIN_X_PT = 60;
 const MARGIN_Y_PT = 66;
+/**
+ * Each sheet is a little shorter than the paper. WebKit scales a sheet to the
+ * paper's width, so a full-height sheet overflows by the printer's unprintable
+ * margin and every page gets a blank one after it (seen on device).
+ */
+const SHEET_HEIGHT_SHARE = 0.96;
 /** Slack so the last line never touches the margin (as the preview leaves). */
 const SAFETY_PX = 12;
 
@@ -26,7 +32,7 @@ export interface PageBox {
 /** The sheet and its text area in CSS pixels. */
 export function pageBox(paper: PaperSize): PageBox {
   const width = paper.width * PX_PER_PT;
-  const height = paper.height * PX_PER_PT;
+  const height = paper.height * PX_PER_PT * SHEET_HEIGHT_SHARE;
   const marginX = MARGIN_X_PT * PX_PER_PT;
   const marginY = MARGIN_Y_PT * PX_PER_PT;
   return { width, height, marginX, marginY, contentWidth: width - 2 * marginX, contentHeight: height - 2 * marginY - SAFETY_PX };
