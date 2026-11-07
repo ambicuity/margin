@@ -36,6 +36,9 @@
 
   #print-root .print-page:last-child { break-after: auto; page-break-after: auto; }
 
+  /* Every sheet's text starts at its top margin, not one block's spacing below it. */
+  #print-root .print-page .print-article > :first-child { margin-top: 0; }
+
   /* A block taller than a page runs on over several sheets instead of being cut. */
   #print-root .print-page--tall { height: auto !important; overflow: visible; }
 

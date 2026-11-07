@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageBox, planPages } from './pagedPrint';
+import { continuesParagraph, pageBox, pageRuleCss, planPages } from './pagedPrint';
 
 describe('planPages', () => {
   it('fills each page and starts a new one before a block would overflow', () => {
@@ -35,5 +35,20 @@ describe('pageBox', () => {
     expect(a4.contentHeight).toBeLessThan(a4.height - 2 * a4.marginY + 1);
     const letter = pageBox({ width: 612, height: 792 });
     expect(letter.contentHeight).toBeLessThan(a4.contentHeight);
+  });
+});
+
+describe('paged print details', () => {
+  it('the printed page is exactly one sheet, with no margins of its own', () => {
+    expect(pageRuleCss({ width: 595, height: 842 })).toBe('@media print{@page{size:595pt 842pt;margin:0}}');
+  });
+
+  it('a sheet continues a paragraph run only when the block before its first is a paragraph', () => {
+    const blocks = ['H1', 'P', 'P', 'UL', 'P'].map((tag) => document.createElement(tag));
+    expect(continuesParagraph(blocks, 0)).toBe(false);
+    expect(continuesParagraph(blocks, 2)).toBe(true);
+    expect(continuesParagraph(blocks, 1)).toBe(false);
+    expect(continuesParagraph(blocks, 4)).toBe(false);
+    expect(continuesParagraph(blocks, 3)).toBe(false);
   });
 });

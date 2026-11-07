@@ -60,6 +60,17 @@ export function planPages(tops: readonly number[], end: number, pageHeight: numb
   });
 }
 
+/** One sheet per printed page: the paper's own size, no printer margins. */
+export const pageRuleCss = (paper: PaperSize): string => `@media print{@page{size:${paper.width}pt ${paper.height}pt;margin:0}}`;
+
+/**
+ * Whether the sheet starting at block `first` carries on a run of paragraphs,
+ * so its first paragraph keeps a book's first-line indent.
+ */
+export function continuesParagraph(blocks: readonly Element[], first: number): boolean {
+  return first > 0 && blocks[first]?.tagName === 'P' && blocks[first - 1]?.tagName === 'P';
+}
+
 export interface PrintDecor {
   title: string;
   /** Shown on the title page, already formatted. */
@@ -135,6 +146,7 @@ export async function layoutPages(root: HTMLElement, article: HTMLElement, decor
     const page = sheet(box, planned.tall ? 'print-page print-page--tall' : 'print-page');
     page.style.fontFamily = article.style.fontFamily;
     const body = article.cloneNode(false) as HTMLElement;
+    if (continuesParagraph(blocks, planned.blocks[0] ?? 0)) body.dataset.continued = '';
     planned.blocks.forEach((b) => body.appendChild(blocks[b]!));
     page.append(body);
     if (decor.header) page.prepend(margin('print-page__header', decor.title, box));
@@ -143,7 +155,7 @@ export async function layoutPages(root: HTMLElement, article: HTMLElement, decor
   });
   // Each sheet is the whole paper, so the printed page has no margins of its own.
   const pageRule = document.createElement('style');
-  pageRule.textContent = '@media print{@page{margin:0}}';
+  pageRule.textContent = pageRuleCss(paper);
   const styles = Array.from(root.querySelectorAll(':scope > style'));
   root.replaceChildren(...styles, pageRule, ...sheets);
   return sheets.length;

@@ -72,9 +72,13 @@ function paragraph(children: InlineChild[], extra: Omit<IParagraphOptions, 'chil
   return new Paragraph({ ...extra, children });
 }
 
+/** For blocks that aren't body text: never a book's justified, indented paragraph style. */
+const NOT_BODY = { alignment: AlignmentType.LEFT, indent: { firstLine: 0 } } as const;
+
 function codeLines(value: string): Paragraph[] {
   return value.split('\n').map((line) =>
     paragraph([new TextRun({ text: line, font: CODE_FONT, size: CODE_SIZE })], {
+      ...NOT_BODY,
       shading: { type: ShadingType.CLEAR, fill: CODE_FILL, color: 'auto' },
       spacing: { after: 0, line: 260 },
     }),
@@ -83,6 +87,7 @@ function codeLines(value: string): Paragraph[] {
 
 function rule(): Paragraph {
   return paragraph([], {
+    ...NOT_BODY,
     border: { bottom: { style: BorderStyle.SINGLE, size: 6, space: 1, color: RULE_COLOR } },
   });
 }
@@ -91,7 +96,7 @@ function quote(node: Blockquote, ctx: Ctx): DocxChild[] {
   const marks: RunMarks = { italics: true, color: QUOTE_COLOR };
   return node.children.flatMap((child) => {
     if (child.type !== 'paragraph') return block(child, ctx, marks);
-    return [paragraph(inlineRuns(child.children, marks), { indent: { left: QUOTE_INDENT } })];
+    return [paragraph(inlineRuns(child.children, marks), { alignment: AlignmentType.LEFT, indent: { left: QUOTE_INDENT, firstLine: 0 } })];
   });
 }
 
@@ -129,7 +134,7 @@ function table(node: MdTable): Table {
         children: row.children.map(
           (cell) =>
             new TableCell({
-              children: [paragraph(inlineRuns(cell.children, { bold: rowIndex === 0 }))],
+              children: [paragraph(inlineRuns(cell.children, { bold: rowIndex === 0 }), NOT_BODY)],
             }),
         ),
       }),

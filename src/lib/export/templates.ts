@@ -75,6 +75,8 @@ const RULES: Partial<Record<TemplateId, string[]>> = {
   book: [
     '& p{margin:0;text-align:justify;hyphens:auto;-webkit-hyphens:auto;text-indent:1.5em}',
     '& h1+p,& h2+p,& h3+p,& h4+p,& hr+p,& blockquote+p,& ul+p,& ol+p,& pre+p,& table+p,& figure+p,& p:first-child{text-indent:0}',
+    // A printed sheet that starts mid-run (pagedPrint.ts) keeps the indent.
+    '&[data-continued] > p:first-child{text-indent:1.5em}',
     '& p+h1,& p+h2,& p+h3{margin-top:1.6em}',
     '& h1,& h2,& h3{text-align:center;font-weight:600}',
     '& h1{font-size:2.1em;margin-bottom:1em}',

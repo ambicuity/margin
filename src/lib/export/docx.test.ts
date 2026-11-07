@@ -125,3 +125,19 @@ describe('markdownToDocxChildren', () => {
     expect(json(children[0])).toContain('after');
   });
 });
+
+describe('Book layout stays in body paragraphs', () => {
+  it('code, quotes, rules and table cells are left-aligned without a first-line indent', async () => {
+    const markdown = 'Body text.\n\n```\ncode\n```\n\n> A quote\n\n---\n\n| A |\n|---|\n| b |\n';
+    const bytes = await buildDocx({ title: 'Doc', markdown, template: 'book' });
+    const xml = await (await JSZip.loadAsync(bytes)).file('word/document.xml')!.async('string');
+    const paragraphs = xml.match(/<w:p>[\s\S]*?<\/w:p>|<w:p [\s\S]*?<\/w:p>/g) ?? [];
+    const plain = paragraphs.filter((p) => /code|A quote|w:pBdr|>A<|>b</.test(p));
+    expect(plain.length).toBeGreaterThanOrEqual(5);
+    for (const p of plain) {
+      expect(p).toContain('w:firstLine="0"');
+      expect(p).toMatch(/<w:jc w:val="(left|start)"\/>/);
+    }
+  });
+});
+
