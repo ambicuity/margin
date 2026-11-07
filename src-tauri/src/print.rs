@@ -6,6 +6,7 @@ use crate::i18n::trf;
 
 #[tauri::command]
 pub fn print_page(window: tauri::WebviewWindow, title: Option<String>) -> Result<(), String> {
+    crate::lock::refuse_if_locked()?;
     #[cfg(target_os = "macos")]
     {
         print_named(&window, title.unwrap_or_default())

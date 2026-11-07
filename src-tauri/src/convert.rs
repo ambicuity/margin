@@ -24,6 +24,7 @@ const POLL: Duration = Duration::from_millis(50);
 /// Runs off the main thread, so a slow conversion never freezes the window.
 #[tauri::command]
 pub async fn office_to_html(bytes: Vec<u8>, extension: String) -> Result<String, String> {
+    crate::lock::refuse_if_locked()?;
     tauri::async_runtime::spawn_blocking(move || convert(&bytes, &extension, CONVERT_TIMEOUT))
         .await
         .map_err(|e| trf("Can’t run the converter: {error}", &[("error", &e.to_string())]))?

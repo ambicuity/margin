@@ -168,19 +168,34 @@ mod auth {
     }
 }
 
+/// The lock is one process-wide flag: tests that touch it, here or in other
+/// modules, take turns through this guard.
+#[cfg(test)]
+pub(crate) mod test_support {
+    use super::{Ordering, LOCKED, PROMPTING};
+    use std::sync::{Mutex, MutexGuard};
+
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    /// Holds the lock state for one test, starting `locked` or not.
+    pub(crate) fn hold(locked: bool) -> MutexGuard<'static, ()> {
+        let guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        set_locked(locked);
+        PROMPTING.store(false, Ordering::SeqCst);
+        guard
+    }
+
+    pub(crate) fn set_locked(locked: bool) {
+        LOCKED.store(locked, Ordering::SeqCst);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-
-    /// The lock is one process-wide flag: these tests take turns.
-    static SERIAL: Mutex<()> = Mutex::new(());
 
     fn locked() -> std::sync::MutexGuard<'static, ()> {
-        let guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-        LOCKED.store(true, Ordering::SeqCst);
-        PROMPTING.store(false, Ordering::SeqCst);
-        guard
+        test_support::hold(true)
     }
 
     #[test]

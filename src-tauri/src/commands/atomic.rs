@@ -3,8 +3,11 @@
 //! truncated one. The original creation date is carried over so "Created"
 //! sorting survives saves.
 
-use std::fs::{self, File, FileTimes};
+use std::fs::{self, File};
 use std::io::Write;
+#[cfg(target_os = "macos")]
+use std::fs::FileTimes;
+#[cfg(target_os = "macos")]
 use std::os::darwin::fs::FileTimesExt;
 use std::path::{Path, PathBuf};
 
@@ -19,10 +22,13 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let result = (|| {
         let mut file = File::create(&tmp)?;
         file.write_all(bytes)?;
+        #[cfg(target_os = "macos")]
         if let Some(created) = created {
             // Best effort: a filesystem without birth times still gets the save.
             let _ = file.set_times(FileTimes::new().set_created(created));
         }
+        #[cfg(not(target_os = "macos"))]
+        let _ = created;
         file.sync_all()?;
         fs::rename(&tmp, path)
     })();
@@ -47,6 +53,7 @@ mod tests {
         assert_eq!(names.len(), 1);
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn keeps_the_original_creation_date() {
         let dir = tempfile::tempdir().unwrap();

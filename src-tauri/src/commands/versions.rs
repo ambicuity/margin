@@ -65,8 +65,43 @@ pub fn move_history(root: &Path, old_rel: &str, new_rel: &str) -> Result<(), Str
         } else {
             continue;
         };
-        fs::rename(entry.path(), base.join(encode_key(&moved)))
-            .map_err(|e| format!("Can’t move version history: {e}"))?;
+        merge_into(&entry.path(), &base.join(encode_key(&moved)))?;
+    }
+    Ok(())
+}
+
+fn history_error(e: &std::io::Error) -> String {
+    trf("Can’t move version history: {error}", &[("error", &e.to_string())])
+}
+
+/// Moves the version folder `src` to `dest`. When `dest` already has history
+/// (a document once had that name), the snapshots are merged, never replaced:
+/// a snapshot whose stamp is taken moves to the next free millisecond.
+fn merge_into(src: &Path, dest: &Path) -> Result<(), String> {
+    if !dest.exists() {
+        return fs::rename(src, dest).map_err(|e| history_error(&e));
+    }
+    for file in fs::read_dir(src).map_err(|e| history_error(&e))?.filter_map(|e| e.ok()) {
+        let name = file.file_name().to_string_lossy().into_owned();
+        let target = match name.strip_suffix(".md").and_then(|stem| stem.parse::<u64>().ok()) {
+            Some(ms) => (ms..).map(|m| version_file(dest, m)).find(|p| !p.exists()).unwrap_or_else(|| dest.join(&name)),
+            None => dest.join(&name),
+        };
+        if target.exists() {
+            log::warn!("Left {} in the old history folder: the name is taken", name);
+            continue;
+        }
+        fs::rename(file.path(), &target).map_err(|e| history_error(&e))?;
+    }
+    if let Err(err) = fs::remove_dir(src) {
+        log::warn!("Could not remove the old history folder {}: {err}", src.display());
+    }
+    prune(dest)
+}
+
+fn prune(dir: &Path) -> Result<(), String> {
+    for old in stored_ms(dir)?.into_iter().skip(MAX_VERSIONS) {
+        fs::remove_file(version_file(dir, old)).map_err(|e| trf("Can’t prune version: {error}", &[("error", &e.to_string())]))?;
     }
     Ok(())
 }
@@ -99,9 +134,7 @@ pub fn snapshot_at(root: &Path, rel: &str, text: &str, ms: u64) -> Result<u64, S
     fs::create_dir_all(&dir).map_err(|e| trf("Can’t create versions folder: {error}", &[("error", &e.to_string())]))?;
     let ms = (ms..).find(|m| !version_file(&dir, *m).exists()).unwrap_or(ms);
     fs::write(version_file(&dir, ms), text).map_err(|e| trf("Can’t write version: {error}", &[("error", &e.to_string())]))?;
-    for old in stored_ms(&dir)?.into_iter().skip(MAX_VERSIONS) {
-        fs::remove_file(version_file(&dir, old)).map_err(|e| trf("Can’t prune version: {error}", &[("error", &e.to_string())]))?;
-    }
+    prune(&dir)?;
     Ok(ms)
 }
 
@@ -154,6 +187,39 @@ mod tests {
         snapshot_at(dir.path(), "a__b.md", "flat", 2).unwrap();
         assert_eq!(list_versions(dir.path(), "a/b.md").unwrap().len(), 1);
         assert_eq!(list_versions(dir.path(), "a__b.md").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn moving_onto_an_existing_history_merges_both() {
+        let dir = tempfile::tempdir().unwrap();
+        snapshot_at(dir.path(), "old.md", "old one", 1).unwrap();
+        snapshot_at(dir.path(), "old.md", "old shared stamp", 5).unwrap();
+        snapshot_at(dir.path(), "new.md", "new one", 3).unwrap();
+        snapshot_at(dir.path(), "new.md", "new shared stamp", 5).unwrap();
+
+        move_history(dir.path(), "old.md", "new.md").unwrap();
+
+        let texts: Vec<String> = list_versions(dir.path(), "new.md").unwrap().iter()
+            .map(|v| read_version(dir.path(), "new.md", v.ms).unwrap())
+            .collect();
+        assert_eq!(texts.len(), 4, "{texts:?}");
+        for text in ["old one", "old shared stamp", "new one", "new shared stamp"] {
+            assert!(texts.iter().any(|t| t == text), "{text} lost: {texts:?}");
+        }
+        assert!(list_versions(dir.path(), "old.md").unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_merged_history_keeps_the_newest_forty() {
+        let dir = tempfile::tempdir().unwrap();
+        for i in 0..30u64 {
+            snapshot_at(dir.path(), "a.md", "a", 100 + i).unwrap();
+            snapshot_at(dir.path(), "b.md", "b", 200 + i).unwrap();
+        }
+        move_history(dir.path(), "a.md", "b.md").unwrap();
+        let list = list_versions(dir.path(), "b.md").unwrap();
+        assert_eq!(list.len(), MAX_VERSIONS);
+        assert_eq!(list[0].ms, 229);
     }
 
     #[test]

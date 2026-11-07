@@ -36,26 +36,61 @@ const MAX_ANSWER_BYTES: usize = 4_000_000;
 /// Largest model list or error body read.
 const MAX_BODY_BYTES: usize = 1_000_000;
 
+/// One request's stop signal. `order` says how early it was first seen;
+/// `running` marks a request that has started (never evicted).
+struct Stop {
+    notify: Arc<Notify>,
+    order: u64,
+    running: bool,
+}
+
 #[derive(Default)]
 pub struct AiState {
-    cancels: Mutex<HashMap<u32, Arc<Notify>>>,
+    cancels: Mutex<Cancels>,
+}
+
+#[derive(Default)]
+struct Cancels {
+    stops: HashMap<u32, Stop>,
+    next: u64,
+}
+
+impl Cancels {
+    fn entry(&mut self, request: u32) -> &mut Stop {
+        let order = self.next;
+        self.next += 1;
+        self.stops.entry(request).or_insert_with(|| Stop { notify: Arc::new(Notify::new()), order, running: false })
+    }
+
+    /// Makes room by dropping the oldest stop whose run never started.
+    fn evict_oldest_pending(&mut self) {
+        let oldest = self.stops.iter().filter(|(_, s)| !s.running).min_by_key(|(_, s)| s.order).map(|(id, _)| *id);
+        if let Some(id) = oldest {
+            self.stops.remove(&id);
+        }
+    }
+
+    fn pending(&self) -> usize {
+        self.stops.values().filter(|s| !s.running).count()
+    }
 }
 
 /// Stops pressed before their run is known (Stop right after Ask) are kept, but not forever.
 const MAX_PENDING_CANCELS: usize = 64;
 
 impl AiState {
-    fn cancels(&self) -> std::sync::MutexGuard<'_, HashMap<u32, Arc<Notify>>> {
+    fn cancels(&self) -> std::sync::MutexGuard<'_, Cancels> {
         self.cancels.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Stops a run, or remembers the stop for a run that hasn't started yet.
+    /// When too many early stops pile up, the oldest one is dropped first.
     fn cancel(&self, request: u32) -> Arc<Notify> {
         let mut cancels = self.cancels();
-        if cancels.len() >= MAX_PENDING_CANCELS && !cancels.contains_key(&request) {
-            cancels.clear();
+        if !cancels.stops.contains_key(&request) && cancels.pending() >= MAX_PENDING_CANCELS {
+            cancels.evict_oldest_pending();
         }
-        let cancel = cancels.entry(request).or_insert_with(|| Arc::new(Notify::new())).clone();
+        let cancel = cancels.entry(request).notify.clone();
         // notify_one keeps a permit when nothing is waiting yet.
         cancel.notify_one();
         cancel
@@ -63,11 +98,14 @@ impl AiState {
 
     /// The run's stop signal (already set if Stop came first).
     fn register(&self, request: u32) -> Arc<Notify> {
-        self.cancels().entry(request).or_insert_with(|| Arc::new(Notify::new())).clone()
+        let mut cancels = self.cancels();
+        let stop = cancels.entry(request);
+        stop.running = true;
+        stop.notify.clone()
     }
 
     fn forget(&self, request: u32) {
-        self.cancels().remove(&request);
+        self.cancels().stops.remove(&request);
     }
 }
 
@@ -241,6 +279,7 @@ pub async fn ai_run(
     request: u32,
     on_event: Channel<AiEvent>,
 ) -> Result<(), String> {
+    crate::lock::refuse_if_locked()?;
     if prompt.chars().count() > MAX_PROMPT_CHARS || system.chars().count() > MAX_SYSTEM_CHARS {
         return Err(tr("That text is too long to send in one request. Select a part of it."));
     }
@@ -492,7 +531,23 @@ mod tests {
         let registered = state.register(7);
         assert!(Arc::ptr_eq(&early, &registered), "the run must find the stop that came first");
         state.forget(7);
-        assert!(state.cancels.lock().unwrap().is_empty());
+        assert!(state.cancels.lock().unwrap().stops.is_empty());
+    }
+
+    #[test]
+    fn a_full_pool_of_early_stops_drops_only_the_oldest() {
+        let state = AiState::default();
+        let running = state.register(1_000);
+        for request in 0..MAX_PENDING_CANCELS as u32 {
+            state.cancel(request);
+        }
+        state.cancel(9_999);
+        let cancels = state.cancels.lock().unwrap();
+        assert!(!cancels.stops.contains_key(&0), "the oldest early stop makes room");
+        assert!((1..MAX_PENDING_CANCELS as u32).all(|r| cancels.stops.contains_key(&r)), "the others are kept");
+        assert!(cancels.stops.contains_key(&9_999));
+        assert!(Arc::ptr_eq(&cancels.stops[&1_000].notify, &running), "a running request is never dropped");
+        assert_eq!(cancels.pending(), MAX_PENDING_CANCELS);
     }
 
     #[tokio::test]
