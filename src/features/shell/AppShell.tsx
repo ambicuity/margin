@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { t } from '../../i18n';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -97,7 +98,7 @@ function Divider({ panel, onMouseDown }: DividerProps) {
     <div
       role="separator"
       aria-orientation="vertical"
-      title="Drag to resize"
+      title={t('Drag to resize')}
       className={`shell__divider shell__divider--${panel}`}
       onMouseDown={onMouseDown}
     />
@@ -120,7 +121,7 @@ export function AppShell(props: AppShellProps) {
         </aside>
       )}
       {listOpen && (
-        <section data-testid="list" aria-label="Library" className="shell__list" style={{ width: listW }}>
+        <section data-testid="list" aria-label={t('Library')} className="shell__list" style={{ width: listW }}>
           {list}
           <Divider panel="list" onMouseDown={start('list')} />
         </section>

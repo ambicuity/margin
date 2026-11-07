@@ -1,17 +1,19 @@
 // The assistant's service from Settings ▸ AI, and how it is named in the panel.
 
+import { t } from '../../i18n';
 import type { AiConfig } from '../../lib/ai/client';
 import type { AiProvider, Settings } from '../../stores/settingsSchema';
 
+/** Product names stay as written; the descriptive ones are translated. */
 export const PROVIDER_NAMES: Record<AiProvider, string> = {
-  none: 'None',
+  none: t('None'),
   anthropic: 'Anthropic (Claude)',
   openai: 'OpenAI',
   gemini: 'Google Gemini',
   openrouter: 'OpenRouter',
-  ollama: 'Ollama (on this Mac)',
-  lmstudio: 'LM Studio (on this Mac)',
-  custom: 'Other (OpenAI-compatible)',
+  ollama: t('Ollama (on this Mac)'),
+  lmstudio: t('LM Studio (on this Mac)'),
+  custom: t('Other (OpenAI-compatible)'),
 };
 
 /** A sensible first model where the service has one; others are chosen from their list. */

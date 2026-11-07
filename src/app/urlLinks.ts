@@ -3,6 +3,7 @@
 // until the library has loaded.
 
 import { useEffect } from 'react';
+import { t } from '../i18n';
 import { getBackend } from '../lib/backend';
 import { parseMarginUrl, type MarginLink } from '../lib/urlScheme';
 import { uniqueName } from '../lib/text/names';
@@ -38,7 +39,7 @@ export async function handleMarginLink(link: MarginLink): Promise<void> {
   } else if (link.action === 'open') {
     const node = useLibrary.getState().nodes.find((n) => n.kind === 'file' && n.id.toLowerCase() === link.path.toLowerCase());
     if (!node) {
-      flash(`“${link.path}” isn’t in your library`);
+      flash(t('“{path}” isn’t in your library', { path: link.path }));
       return;
     }
     await openDocument(node.id);
@@ -70,7 +71,7 @@ async function handleUrls(urls: readonly string[]): Promise<void> {
   for (const url of urls) {
     const link = parseMarginUrl(url);
     if (link) await handleMarginLink(link);
-    else flash('Margin can’t open that link');
+    else flash(t('Margin can’t open that link'));
   }
 }
 

@@ -1,5 +1,6 @@
 /** Store accessors and helpers shared by the command implementations. */
 import type { EditorView } from '@codemirror/view';
+import { t } from '../../i18n';
 import { getBackend } from '../../lib/backend';
 import type { Node } from '../../lib/backend';
 import { useEditor } from '../../stores/editor';
@@ -9,7 +10,7 @@ import { useView } from '../../stores/view';
 import { getEditorHandle } from '../document/editorRef';
 import { useTextIndex } from '../library/textIndex';
 
-export const NO_EDITOR_MSG = 'Switch to the editor to format text';
+export const NO_EDITOR_MSG = t('Switch to the editor to format text');
 
 export const view = () => useView.getState();
 export const lib = () => useLibrary.getState();

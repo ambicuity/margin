@@ -1,4 +1,5 @@
 /** Settings actions that touch the library: switch the root folder, restore the samples. */
+import { t } from '../../i18n';
 import { getBackend } from '../../lib/backend';
 import { initialEditorState, useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
@@ -23,7 +24,7 @@ export async function switchLibraryRoot(picked: string): Promise<void> {
   const backend = getBackend();
   try {
     if (!(await useEditor.getState().flushAll())) {
-      flash('Your changes couldn’t be saved, so the library wasn’t switched');
+      flash(t('Your changes couldn’t be saved, so the library wasn’t switched'));
       return;
     }
     await backend.setRoot(picked);
@@ -33,7 +34,7 @@ export async function switchLibraryRoot(picked: string): Promise<void> {
     await useTextIndex.getState().loadAll(useLibrary.getState().nodes, true);
   } catch (error) {
     console.error('Could not change the library folder', error);
-    flash('Couldn’t open that folder');
+    flash(t('Couldn’t open that folder'));
   }
 }
 
@@ -42,9 +43,9 @@ export async function restoreSampleDocuments(): Promise<void> {
     await getBackend().seed();
     await useLibrary.getState().refresh();
     await useTextIndex.getState().loadAll(useLibrary.getState().nodes);
-    flash('Sample documents restored');
+    flash(t('Sample documents restored'));
   } catch (error) {
     console.error('Could not restore the sample documents', error);
-    flash('Couldn’t restore the sample documents');
+    flash(t('Couldn’t restore the sample documents'));
   }
 }

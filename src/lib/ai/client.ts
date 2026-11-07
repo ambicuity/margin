@@ -2,6 +2,7 @@
 // (src-tauri/src/ai), which holds the API key; the page sees only the answer.
 // Tests swap in their own transport.
 
+import { t } from '../../i18n';
 import type { AiProvider } from '../../stores/settingsSchema';
 
 export interface AiConfig {
@@ -35,7 +36,7 @@ export interface AiTransport {
 export const LOCAL_PROVIDERS: readonly AiConfig['provider'][] = ['ollama', 'lmstudio'];
 
 const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-const message = (error: unknown): string => (typeof error === 'string' ? error : error instanceof Error ? error.message : 'The assistant failed');
+const message = (error: unknown): string => (typeof error === 'string' ? error : error instanceof Error ? error.message : t('The assistant failed'));
 const toRust = (c: AiConfig) => ({ provider: c.provider, baseUrl: c.baseUrl || null, model: c.model });
 
 /** A random id per run, so cancels from two windows can never meet the wrong run. */
@@ -69,7 +70,7 @@ function tauriTransport(): AiTransport {
   };
 }
 
-const DESKTOP_ONLY = 'The assistant works in the Margin app';
+const DESKTOP_ONLY = t('The assistant works in the Margin app');
 
 function browserTransport(): AiTransport {
   return {

@@ -1,5 +1,6 @@
 /** ⇧⌘P palette, ⌘O Open Quickly and ⌘T new-tab picker in one overlay. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { t } from '../../i18n';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
 import { isDocument } from '../../stores/librarySelectors';
@@ -12,9 +13,9 @@ import { buildPaletteItems, PALETTE_MODES, type PaletteItem, type PaletteMode } 
 import './palette.css';
 
 const PLACEHOLDERS: Record<PaletteMode, string> = {
-  palette: 'Search commands, documents and text…',
-  'palette:files': 'Open document…',
-  'palette:tab': 'Open in a new tab…',
+  palette: t('Search commands, documents and text…'),
+  'palette:files': t('Open document…'),
+  'palette:tab': t('Open in a new tab…'),
 };
 const LIST_ID = 'palette-list';
 
@@ -51,7 +52,7 @@ interface ListProps {
 
 function PaletteList({ items, selected, listRef, onHover, onPick }: ListProps) {
   return (
-    <div id={LIST_ID} ref={listRef} role="listbox" aria-label="Results" className="palette__list">
+    <div id={LIST_ID} ref={listRef} role="listbox" aria-label={t('Results')} className="palette__list">
       {items.map((item, i) => (
         <div key={item.key} id={`pal-${i}`} role="option" aria-selected={i === selected}
           className={i === selected ? 'palette__item palette__item--on' : 'palette__item'}
@@ -62,7 +63,7 @@ function PaletteList({ items, selected, listRef, onHover, onPick }: ListProps) {
           {item.kbd ? <span className="palette__kbd">{item.kbd}</span> : null}
         </div>
       ))}
-      {items.length === 0 ? <div className="palette__empty">No matches</div> : null}
+      {items.length === 0 ? <div className="palette__empty">{t('No matches')}</div> : null}
     </div>
   );
 }
@@ -117,7 +118,7 @@ export function CommandPalette() {
 
   return (
     <div className="palette-backdrop" onMouseDown={closePop}>
-      <div className="palette" role="dialog" aria-label="Command palette" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="palette" role="dialog" aria-label={t('Command palette')} onMouseDown={(e) => e.stopPropagation()}>
         <div className="palette__field">
           <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true" className="palette__glass">
             <circle cx="6.3" cy="6.3" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.7" />

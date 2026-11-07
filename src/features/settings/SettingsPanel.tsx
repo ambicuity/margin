@@ -1,6 +1,7 @@
 /** Settings as a sheet, used where there is no separate Settings window (the
  *  browser build). In the app, ⌘, opens SettingsWindow instead. */
 import { useRef, type KeyboardEvent } from 'react';
+import { t } from '../../i18n';
 import { useLibrary } from '../../stores/library';
 import { useView } from '../../stores/view';
 import { changeLibraryRoot, restoreSampleDocuments } from './libraryRoot';
@@ -35,8 +36,8 @@ export function SettingsPanel() {
       <div ref={dialogRef} className="prefs" role="dialog" aria-modal="true" aria-labelledby="prefs-title" tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
         <header className="prefs__head">
-          <h1 id="prefs-title" className="prefs__title">Settings</h1>
-          <button type="button" className="prefs__done" onClick={closePop}>Done</button>
+          <h1 id="prefs-title" className="prefs__title">{t('Settings')}</h1>
+          <button type="button" className="prefs__done" onClick={closePop}>{t('Done')}</button>
         </header>
         <div className="prefs__body">
           <SettingsSections library={{ root, onChangeRoot: () => void changeLibraryRoot(), onRestore: restore }} />

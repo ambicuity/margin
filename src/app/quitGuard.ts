@@ -2,12 +2,13 @@
 // Quit item (⌘Q) emits `menu:quit`; we save, then ask Rust to exit.
 
 import { useEffect } from 'react';
+import { t } from '../i18n';
 import { useEditor } from '../stores/editor';
 import { useLibrary } from '../stores/library';
 import { useAuthors } from '../stores/authors';
 
 export const QUIT_EVENT = 'menu:quit';
-const UNSAVED_PROMPT = 'Some changes couldn’t be saved. Quit anyway?';
+const UNSAVED_PROMPT = t('Some changes couldn’t be saved. Quit anyway?');
 
 /** Saves every document and the library metadata; false if a document failed to save. */
 export async function saveEverything(): Promise<boolean> {

@@ -1,4 +1,5 @@
 /** Palette rows: files, commands and full-text hits, scored like the prototype. */
+import { t } from '../../i18n';
 import type { Node } from '../../lib/backend';
 import { stripExt } from '../../lib/text/names';
 import { pathOf } from '../../stores/librarySelectors';
@@ -88,7 +89,7 @@ function textHits(input: PaletteInput, q: string): PaletteItem[] {
     let i = lower.indexOf(q);
     for (let n = 0; i >= 0 && n < HITS_PER_FILE && hits.length < MAX_HITS; n += 1) {
       hits.push({
-        key: `t:${f.id}:${i}`, kind: 'text', label: snippet(text, i, q.length), group: `in ${stripExt(f.name)}`,
+        key: `t:${f.id}:${i}`, kind: 'text', label: snippet(text, i, q.length), group: t('in {name}', { name: stripExt(f.name) }),
         kbd: '', score: 0.9, target: f.id, offset: i, length: q.length,
       });
       i = lower.indexOf(q, i + q.length);

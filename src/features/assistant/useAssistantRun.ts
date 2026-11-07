@@ -2,6 +2,7 @@
 // answer, and cancels it when a new run starts or the panel closes.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '../../i18n';
 import { aiTransport, type AiConfig, type AiRun } from '../../lib/ai/client';
 import { buildRequest, type AssistantAction } from '../../lib/ai/prompts';
 
@@ -31,7 +32,7 @@ export function useAssistantRun() {
 
   const stop = useCallback(() => {
     if (!cancelRun()) return;
-    setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: 'Stopped.' }));
+    setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: t('Stopped.') }));
   }, [cancelRun]);
 
   useEffect(() => () => void cancelRun(), [cancelRun]);
@@ -49,11 +50,11 @@ export function useAssistantRun() {
         setState((s) => ({
           status: s.answer || !event.refused ? 'done' : 'error',
           answer: s.answer,
-          note: event.refused ? 'The model declined this request.' : event.truncated ? 'The answer was cut short.' : '',
+          note: event.refused ? t('The model declined this request.') : event.truncated ? t('The answer was cut short.') : '',
         }));
       } else if (event.kind === 'cancelled') {
         current.current = null;
-        setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: 'Stopped.' }));
+        setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: t('Stopped.') }));
       } else {
         current.current = null;
         setState((s) => ({ ...s, status: 'error', note: event.message }));

@@ -1,5 +1,6 @@
 /** Mirrors toggle state and the favourite label into the native menu. */
 import { useEffect } from 'react';
+import { t } from '../../i18n';
 import { syncMenuChecked, syncMenuLabel } from '../../hooks/useMenuEvents';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
@@ -23,7 +24,7 @@ function makeSync(): () => void {
       sent.set(id, checked);
       syncMenuChecked(id, checked).catch(warn);
     }
-    const label = findCommand('toggleFavorite')?.dynamicLabel?.() ?? 'Add to Favorites';
+    const label = findCommand('toggleFavorite')?.dynamicLabel?.() ?? t('Add to Favorites');
     if (sent.get('label:toggleFavorite') === label) return;
     sent.set('label:toggleFavorite', label);
     syncMenuLabel('toggleFavorite', label).catch(warn);

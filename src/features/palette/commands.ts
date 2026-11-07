@@ -1,4 +1,5 @@
 /** The single command table behind the native menu, palette, context menus and shortcuts. */
+import { t } from '../../i18n';
 import registry from './commandIds.json';
 import { kbdGlyphs } from './accelerators';
 import type { Behaviors, Command } from './commandTypes';
@@ -23,7 +24,7 @@ export const GROUP_LABELS: Readonly<Record<string, string>> = Object.fromEntries
   registry.groups.map((g) => [g.id, g.label]),
 );
 
-const missing = () => flash('That command isn’t available yet');
+const missing = () => flash(t('That command isn’t available yet'));
 
 function toCommand(entry: RegistryEntry): Command {
   const behavior = BEHAVIORS[entry.id] ?? { run: missing };
@@ -50,6 +51,6 @@ export async function runCommand(id: string): Promise<void> {
     await cmd.run();
   } catch (error) {
     console.error(`Command ${id} failed`, error);
-    flash(`Couldn’t ${(cmd.dynamicLabel?.() ?? cmd.label).replace(/…$/, '').toLowerCase()}`);
+    flash(t('Couldn’t {action}', { action: (cmd.dynamicLabel?.() ?? cmd.label).replace(/…$/, '').toLowerCase() }));
   }
 }
