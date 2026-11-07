@@ -4,6 +4,7 @@
 //! (src/lib/import/htmlToMarkdown.ts). Modern .docx goes through mammoth in the
 //! frontend instead, which keeps headings, tables and images better.
 
+use crate::i18n::{tr, trf};
 use std::process::Command;
 
 /// Formats imported this way, each with its file signature. `textutil` reads
@@ -19,27 +20,27 @@ const TEXTUTIL: &str = "/usr/bin/textutil";
 pub fn office_to_html(bytes: Vec<u8>, extension: String) -> Result<String, String> {
     let ext = extension.to_ascii_lowercase();
     let Some((_, signature)) = FORMATS.iter().find(|(name, _)| *name == ext) else {
-        return Err(format!("Margin can’t convert .{ext} files"));
+        return Err(trf("Margin can’t convert .{ext} files", &[("ext", &ext)]));
     };
     if !bytes.starts_with(signature) {
-        return Err(format!("This file isn’t a valid .{ext} document, or it is damaged"));
+        return Err(trf("This file isn’t a valid .{ext} document, or it is damaged", &[("ext", &ext)]));
     }
     let dir = tempfile::Builder::new()
         .prefix("margin-import")
         .tempdir()
-        .map_err(|e| format!("Can’t prepare the import: {e}"))?;
+        .map_err(|e| trf("Can’t prepare the import: {error}", &[("error", &e.to_string())]))?;
     let input = dir.path().join(format!("document.{ext}"));
-    std::fs::write(&input, &bytes).map_err(|e| format!("Can’t prepare the import: {e}"))?;
+    std::fs::write(&input, &bytes).map_err(|e| trf("Can’t prepare the import: {error}", &[("error", &e.to_string())]))?;
     let output = Command::new(TEXTUTIL)
         .args(["-convert", "html", "-stdout"])
         .arg(&input)
         .output()
-        .map_err(|e| format!("Can’t run the converter: {e}"))?;
+        .map_err(|e| trf("Can’t run the converter: {error}", &[("error", &e.to_string())]))?;
     if !output.status.success() {
         let reason = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("This file couldn’t be read as .{ext}: {}", reason.trim()));
+        return Err(trf("This file couldn’t be read as .{ext}: {reason}", &[("ext", &ext), ("reason", reason.trim())]));
     }
-    String::from_utf8(output.stdout).map_err(|_| "The converted document isn’t valid text".to_string())
+    String::from_utf8(output.stdout).map_err(|_| tr("The converted document isn’t valid text"))
 }
 
 #[cfg(all(test, target_os = "macos"))]

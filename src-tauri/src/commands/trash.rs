@@ -1,5 +1,6 @@
 //! Trash: moves nodes into `.margin/trash/<tid>/` and tracks them in `index.json`.
 
+use crate::i18n::{tr, trf};
 use std::collections::hash_map::RandomState;
 use std::fs;
 use std::hash::{BuildHasher, Hasher};
@@ -52,13 +53,13 @@ fn read_index(root: &Path) -> Result<Vec<TrashEntry>, String> {
             }
             Ok(entries)
         }
-        Err(err) => Err(format!("Can’t read trash index: {err}")),
+        Err(err) => Err(trf("Can’t read trash index: {error}", &[("error", &err.to_string())])),
     }
 }
 
 fn keep_damaged_index(root: &Path, path: &Path) -> Result<(), String> {
     let aside = trash_dir(root).join(format!("index.damaged-{}.json", now_ms()));
-    fs::rename(path, &aside).map_err(|e| format!("Can’t set the damaged trash index aside: {e}"))
+    fs::rename(path, &aside).map_err(|e| trf("Can’t set the damaged trash index aside: {error}", &[("error", &e.to_string())]))
 }
 
 fn rebuild_index(root: &Path) -> Result<Vec<TrashEntry>, String> {
@@ -114,9 +115,9 @@ fn modified_ms(path: &Path) -> Option<u64> {
 
 fn write_index(root: &Path, entries: &[TrashEntry]) -> Result<(), String> {
     let dir = trash_dir(root);
-    fs::create_dir_all(&dir).map_err(|e| format!("Can’t create trash: {e}"))?;
+    fs::create_dir_all(&dir).map_err(|e| trf("Can’t create trash: {error}", &[("error", &e.to_string())]))?;
     let text = serde_json::to_string_pretty(entries).map_err(|e| e.to_string())?;
-    write_atomic(&dir.join(INDEX_FILE), text.as_bytes()).map_err(|e| format!("Can’t write trash index: {e}"))
+    write_atomic(&dir.join(INDEX_FILE), text.as_bytes()).map_err(|e| trf("Can’t write trash index: {error}", &[("error", &e.to_string())]))
 }
 
 fn base36(mut n: u64) -> String {
@@ -159,8 +160,8 @@ pub fn trash_node(root: &Path, rel: &str) -> Result<TrashEntry, String> {
     let deleted_ms = now_ms();
     let tid = tid_at(deleted_ms);
     let dir = trash_dir(root).join(&tid);
-    fs::create_dir_all(&dir).map_err(|e| format!("Can’t create trash: {e}"))?;
-    fs::rename(&src, dir.join(&node.name)).map_err(|e| format!("Can’t move {rel} to trash: {e}"))?;
+    fs::create_dir_all(&dir).map_err(|e| trf("Can’t create trash: {error}", &[("error", &e.to_string())]))?;
+    fs::rename(&src, dir.join(&node.name)).map_err(|e| trf("Can’t move {file} to trash: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     let entry = TrashEntry {
         tid,
         name: node.name,
@@ -183,17 +184,17 @@ pub fn list_trash(root: &Path) -> Result<Vec<TrashEntry>, String> {
 
 fn take_entry(root: &Path, tid: &str) -> Result<(TrashEntry, Vec<TrashEntry>), String> {
     let (found, rest): (Vec<_>, Vec<_>) = read_index(root)?.into_iter().partition(|e| e.tid == tid);
-    let entry = found.into_iter().next().ok_or_else(|| "That item is no longer in the trash".to_string())?;
+    let entry = found.into_iter().next().ok_or_else(|| tr("That item is no longer in the trash"))?;
     Ok((entry, rest))
 }
 
 pub fn restore(root: &Path, tid: &str) -> Result<Node, String> {
     let (entry, rest) = take_entry(root, tid)?;
     let dest_dir = resolve(root, &entry.parent)?;
-    fs::create_dir_all(&dest_dir).map_err(|e| format!("Can’t recreate folder {}: {e}", entry.parent))?;
+    fs::create_dir_all(&dest_dir).map_err(|e| trf("Can’t recreate folder {folder}: {error}", &[("folder", &entry.parent), ("error", &e.to_string())]))?;
     let name = unique_name(&dest_dir, &entry.name);
     let src = trash_dir(root).join(tid).join(&entry.name);
-    fs::rename(&src, dest_dir.join(&name)).map_err(|e| format!("Can’t restore {}: {e}", entry.name))?;
+    fs::rename(&src, dest_dir.join(&name)).map_err(|e| trf("Can’t restore {name}: {error}", &[("name", &entry.name), ("error", &e.to_string())]))?;
     let _ = fs::remove_dir_all(trash_dir(root).join(tid));
     write_index(root, &rest)?;
     node_for(root, &join_rel(&entry.parent, &name))
@@ -203,7 +204,7 @@ pub fn purge(root: &Path, tid: &str) -> Result<(), String> {
     let (entry, rest) = take_entry(root, tid)?;
     let dir = trash_dir(root).join(tid);
     if dir.exists() {
-        fs::remove_dir_all(&dir).map_err(|e| format!("Can’t delete {}: {e}", name_of(&entry.name)))?;
+        fs::remove_dir_all(&dir).map_err(|e| trf("Can’t delete {name}: {error}", &[("name", &name_of(&entry.name)), ("error", &e.to_string())]))?;
     }
     write_index(root, &rest)
 }
@@ -211,7 +212,7 @@ pub fn purge(root: &Path, tid: &str) -> Result<(), String> {
 pub fn empty_trash(root: &Path) -> Result<(), String> {
     let dir = trash_dir(root);
     if dir.exists() {
-        fs::remove_dir_all(&dir).map_err(|e| format!("Can’t empty trash: {e}"))?;
+        fs::remove_dir_all(&dir).map_err(|e| trf("Can’t empty trash: {error}", &[("error", &e.to_string())]))?;
     }
     write_index(root, &[])
 }

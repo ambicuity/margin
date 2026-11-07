@@ -1,5 +1,6 @@
 //! Per-root metadata in `.margin/meta.json`.
 
+use crate::i18n::trf;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -59,7 +60,7 @@ pub fn read_meta(root: &Path) -> Result<Meta, String> {
     if !path.exists() {
         return Ok(Meta::default());
     }
-    let text = fs::read_to_string(&path).map_err(|e| format!("Can’t read metadata: {e}"))?;
+    let text = fs::read_to_string(&path).map_err(|e| trf("Can’t read metadata: {error}", &[("error", &e.to_string())]))?;
     match serde_json::from_str(&text) {
         Ok(meta) => Ok(meta),
         Err(_) => {
@@ -73,10 +74,10 @@ pub fn read_meta(root: &Path) -> Result<Meta, String> {
 pub fn write_meta(root: &Path, meta: &Meta) -> Result<(), String> {
     let path = meta_path(root);
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("Can’t create .margin: {e}"))?;
+        fs::create_dir_all(dir).map_err(|e| trf("Can’t create .margin: {error}", &[("error", &e.to_string())]))?;
     }
     let text = serde_json::to_string_pretty(meta).map_err(|e| e.to_string())?;
-    write_atomic(&path, text.as_bytes()).map_err(|e| format!("Can’t write metadata: {e}"))
+    write_atomic(&path, text.as_bytes()).map_err(|e| trf("Can’t write metadata: {error}", &[("error", &e.to_string())]))
 }
 
 #[cfg(test)]

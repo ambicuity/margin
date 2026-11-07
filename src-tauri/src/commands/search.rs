@@ -1,5 +1,6 @@
 //! Case-insensitive substring search over `.md`, `.txt` and `.csv` files.
 
+use crate::i18n::trf;
 use std::fs;
 use std::path::Path;
 
@@ -46,12 +47,12 @@ pub fn search(root: &Path, query: &str, limit: usize) -> Result<Vec<Hit>, String
     }
     let mut hits: Vec<Hit> = Vec::new();
     for entry in visible_entries(root) {
-        let entry = entry.map_err(|e| format!("Can’t read library: {e}"))?;
+        let entry = entry.map_err(|e| trf("Can’t read library: {error}", &[("error", &e.to_string())]))?;
         if !is_searchable(entry.path()) {
             continue;
         }
         let rel = rel_of(root, entry.path())?;
-        let bytes = fs::read(entry.path()).map_err(|e| format!("Can’t read {rel}: {e}"))?;
+        let bytes = fs::read(entry.path()).map_err(|e| trf("Can’t read {file}: {error}", &[("file", &rel), ("error", &e.to_string())]))?;
         let text = String::from_utf8_lossy(&bytes);
         hits.extend(hits_in(&rel, &text, &needle, limit - hits.len()));
         if hits.len() >= limit {

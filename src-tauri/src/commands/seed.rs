@@ -1,6 +1,7 @@
 //! Seeds a fresh root with the prototype's welcome library. The strings below
 //! are copied verbatim from `Margin v2.dc.html` (`TXT`).
 
+use crate::i18n::trf;
 use std::fs;
 
 use super::atomic::write_atomic;
@@ -201,7 +202,7 @@ pub fn refresh_unedited_samples(root: &Path) -> Result<usize, String> {
     }
     let image = root.join(SAMPLE_IMAGE);
     if updated > 0 && !image.exists() {
-        fs::write(&image, SAMPLE_IMAGE_BYTES).map_err(|e| format!("Can’t write {SAMPLE_IMAGE}: {e}"))?;
+        fs::write(&image, SAMPLE_IMAGE_BYTES).map_err(|e| trf("Can’t write {file}: {error}", &[("file", SAMPLE_IMAGE), ("error", &e.to_string())]))?;
     }
     Ok(updated)
 }
@@ -213,18 +214,18 @@ const SAMPLE_IMAGE_BYTES: &[u8] = include_bytes!("../../icons/128x128@2x.png");
 /// Writes the welcome library into `root`; existing files are left untouched.
 pub fn seed(root: &Path) -> Result<(), String> {
     for folder in FOLDERS {
-        fs::create_dir_all(root.join(folder)).map_err(|e| format!("Can’t create {folder}: {e}"))?;
+        fs::create_dir_all(root.join(folder)).map_err(|e| trf("Can’t create {folder}: {error}", &[("folder", folder), ("error", &e.to_string())]))?;
     }
     for (rel, text) in FILES {
         let path = root.join(rel);
         if path.exists() {
             continue;
         }
-        fs::write(&path, text).map_err(|e| format!("Can’t write {rel}: {e}"))?;
+        fs::write(&path, text).map_err(|e| trf("Can’t write {file}: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     }
     let image = root.join(SAMPLE_IMAGE);
     if !image.exists() {
-        fs::write(&image, SAMPLE_IMAGE_BYTES).map_err(|e| format!("Can’t write {SAMPLE_IMAGE}: {e}"))?;
+        fs::write(&image, SAMPLE_IMAGE_BYTES).map_err(|e| trf("Can’t write {file}: {error}", &[("file", SAMPLE_IMAGE), ("error", &e.to_string())]))?;
     }
     Ok(())
 }

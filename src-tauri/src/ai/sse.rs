@@ -1,6 +1,7 @@
 //! Server-sent events from a streaming response, decoded into what Margin
 //! shows: text as it arrives, how the answer ended, or an error.
 
+use crate::i18n::{tr, trf};
 use serde_json::Value;
 
 use super::providers::Protocol;
@@ -32,7 +33,7 @@ impl SseBuffer {
             }
         }
         if self.pending.len() > MAX_EVENT_BYTES {
-            return Err("The AI service sent a response Margin can’t read.".into());
+            return Err(tr("The AI service sent a response Margin can’t read."));
         }
         Ok(events)
     }
@@ -61,7 +62,7 @@ pub enum Delta {
 }
 
 fn error_message(v: &Value) -> String {
-    scrub(v["error"]["message"].as_str().or_else(|| v["message"].as_str()).unwrap_or("The AI service reported an error"))
+    v["error"]["message"].as_str().or_else(|| v["message"].as_str()).map(scrub).unwrap_or_else(|| tr("The AI service reported an error"))
 }
 
 fn anthropic(v: &Value) -> Delta {
@@ -111,11 +112,11 @@ pub fn decode(protocol: Protocol, data: &str) -> Delta {
 pub fn http_error(status: u16, body: &str) -> String {
     let detail = serde_json::from_str::<Value>(body).ok().map(|v| error_message(&v));
     let base = match status {
-        401 | 403 => "The API key wasn’t accepted. Check it in Settings ▸ AI.".to_string(),
-        404 => "The service doesn’t know that model. Choose another in Settings ▸ AI.".to_string(),
-        402 | 429 => "The service is rate-limiting this key or it has run out of credit. Try again shortly.".to_string(),
-        500..=599 => "The AI service is busy or unavailable. Try again in a moment.".to_string(),
-        _ => format!("The AI service returned an error ({status})."),
+        401 | 403 => tr("The API key wasn’t accepted. Check it in Settings ▸ AI."),
+        404 => tr("The service doesn’t know that model. Choose another in Settings ▸ AI."),
+        402 | 429 => tr("The service is rate-limiting this key or it has run out of credit. Try again shortly."),
+        500..=599 => tr("The AI service is busy or unavailable. Try again in a moment."),
+        _ => trf("The AI service returned an error ({status}).", &[("status", &status.to_string())]),
     };
     match detail {
         Some(d) if !d.is_empty() && status != 401 && status != 403 => format!("{base} {d}"),

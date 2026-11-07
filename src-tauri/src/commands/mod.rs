@@ -14,6 +14,7 @@ pub mod trash;
 pub mod tree;
 pub mod versions;
 
+use crate::i18n::{tr, trf};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -44,11 +45,11 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
     }
     let is_bad = |part: &str| part.is_empty() || part == "." || part == "..";
     if rel.split('/').any(is_bad) || rel.split('/').next() == Some(MARGIN_DIR) {
-        return Err(format!("Invalid path “{rel}”"));
+        return Err(trf("Invalid path “{file}”", &[("file", rel)]));
     }
     let path = root.join(rel);
     if escapes_root(root, &path) {
-        return Err(format!("“{rel}” points outside the library"));
+        return Err(trf("“{file}” points outside the library", &[("file", rel)]));
     }
     Ok(path)
 }
@@ -79,16 +80,16 @@ pub fn name_of(rel: &str) -> String {
 pub fn valid_name(name: &str) -> Result<(), String> {
     let trimmed = name.trim();
     if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
-        return Err("Name can’t be empty".to_string());
+        return Err(tr("Name can’t be empty"));
     }
     if name.contains('/') || name.contains('\\') || name.starts_with('.') {
-        return Err(format!("“{name}” isn’t a valid name"));
+        return Err(trf("“{name}” isn’t a valid name", &[("name", name)]));
     }
     Ok(())
 }
 
 fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path().app_config_dir().map_err(|e| format!("Can’t find settings folder: {e}"))
+    app.path().app_config_dir().map_err(|e| trf("Can’t find settings folder: {error}", &[("error", &e.to_string())]))
 }
 
 fn current_root(app: &AppHandle) -> Result<PathBuf, String> {
