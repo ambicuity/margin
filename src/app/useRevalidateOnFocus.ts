@@ -5,9 +5,11 @@ import { useEffect } from 'react';
 import { useTextIndex } from '../features/library/textIndex';
 import { useEditor } from '../stores/editor';
 import { useLibrary } from '../stores/library';
+import { useLock } from '../stores/lock';
 
 export async function revalidateLibrary(): Promise<void> {
-  if (!useLibrary.getState().loaded) return;
+  // Locked: the app refuses file access; unlocking revalidates (stores/lock.ts).
+  if (!useLibrary.getState().loaded || useLock.getState().locked) return;
   await useLibrary.getState().refresh();
   const { activeId } = useEditor.getState();
   if (activeId !== null) await useEditor.getState().revalidate(activeId);

@@ -645,5 +645,9 @@
   "Nothing in this document is called “{name}”": "Nada en este documento se llama «{name}»",
   "Couldn’t export {name}: {reason}": "No se ha podido exportar {name}: {reason}",
   "Couldn’t import “{name}”: {reason}": "No se ha podido importar «{name}»: {reason}",
-  "“{name}” isn’t an image Margin can show (JPEG, PNG, GIF or WebP)": "«{name}» no es una imagen que Margin pueda mostrar (JPEG, PNG, GIF o WebP)"
+  "“{name}” isn’t an image Margin can show (JPEG, PNG, GIF or WebP)": "«{name}» no es una imagen que Margin pueda mostrar (JPEG, PNG, GIF o WebP)",
+  "“{name}” isn’t an image Margin can import (PNG, JPEG, GIF or WebP)": "«{name}» no es una imagen que Margin pueda importar (PNG, JPEG, GIF o WebP)",
+  "“{name}” is too large to import (the limit is 50 MB)": "«{name}» es demasiado grande para importarlo (el límite es de 50 MB)",
+  "Can’t save {path}: it is larger than 200 MB": "No se puede guardar {path}: supera los 200 MB",
+  "Can’t move version history: {error}": "No se puede mover el historial de versiones: {error}"
 }

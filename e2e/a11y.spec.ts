@@ -67,6 +67,38 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
     await page.keyboard.press('Meta+,');
     await expect(page.getByRole('textbox', { name: 'Service address' })).toBeVisible();
   }],
+  ['version history', async (page) => {
+    await page.evaluate(async () => {
+      const { useEditor } = await import('/src/stores/editor.ts');
+      const id = useEditor.getState().activeId!;
+      useEditor.getState().setText(id, 'The first draft.');
+      await useEditor.getState().saveNow(id);
+      useEditor.getState().setText(id, 'A second draft.');
+      await useEditor.getState().saveNow(id);
+    });
+    await page.keyboard.press('Meta+Shift+p');
+    await page.keyboard.type('Version History');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Version History' })).toBeVisible();
+  }],
+  ['export menu', async (page) => {
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Export as' }).or(page.getByRole('menu', { name: 'Export as' }))).toBeVisible();
+  }],
+  ['lock screen', async (page) => {
+    await page.evaluate(async () => {
+      const { useLock } = await import('/src/stores/lock.ts');
+      useLock.setState({ locked: true, unlocking: true, touchId: true });
+    });
+    await expect(page.getByRole('dialog').filter({ has: page.locator('#lock-title') })).toBeVisible();
+  }],
+  ['toast', async (page) => {
+    await page.evaluate(async () => {
+      const { useView } = await import('/src/stores/view.ts');
+      useView.getState().flash('Saved');
+    });
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  }],
   ['style pattern error', async (page) => {
     await page.keyboard.press('Meta+,');
     const words = page.getByRole('textbox', { name: /Style check words/ });
@@ -78,8 +110,8 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
 
 for (const theme of ['light', 'dark']) {
   for (const [name, open] of SCREENS) {
-    test(`a11y: ${name} (${theme})`, async ({ page, browserName }) => {
-      test.skip(browserName !== 'chromium', 'axe runs once, in Chromium');
+    // Both engines: WebKit is what Margin ships in, Chromium is axe's reference.
+    test(`a11y: ${name} (${theme})`, async ({ page }) => {
       await page.goto('/');
       await expect(page.locator('.cm-content')).toBeVisible();
       await page.evaluate(async (t) => {

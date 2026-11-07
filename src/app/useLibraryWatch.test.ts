@@ -3,6 +3,7 @@ import { setBackendForTests } from '../lib/backend';
 import { useTextIndex } from '../features/library/textIndex';
 import { useEditor } from '../stores/editor';
 import { useLibrary } from '../stores/library';
+import { useLock } from '../stores/lock';
 import { loadLibrary, resetStores } from '../test/stores';
 import { applyOutsideChanges, createCoalescer } from './useLibraryWatch';
 
@@ -42,5 +43,19 @@ describe('applyOutsideChanges', () => {
     expect(useEditor.getState().texts['Welcome.md']).toBe('edited in another app');
     expect(useTextIndex.getState().texts['Research/Earth.md']).toBe('new findings');
     expect(useTextIndex.getState().texts['From git.md']).toBe('pulled in');
+  });
+
+  it('waits while Margin is locked and applies the changes after unlocking', async () => {
+    const backend = resetStores();
+    await loadLibrary('Welcome.md');
+    await backend.writeFile('While locked.md', 'x', null);
+    useLock.setState({ locked: true });
+    let done = false;
+    const applying = applyOutsideChanges(['While locked.md']).then(() => { done = true; });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(done).toBe(false);
+    useLock.setState({ locked: false });
+    await applying;
+    expect(useLibrary.getState().nodes.some((n) => n.id === 'While locked.md')).toBe(true);
   });
 });

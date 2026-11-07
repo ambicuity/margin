@@ -46,7 +46,15 @@ export function App() {
   useQuitGuard();
   useWindowFileDrop();
   const boot = useBoot();
-  if (boot.status === 'loading') return <div className="app-status" aria-busy="true" />;
+  if (boot.status === 'loading') {
+    // Locked at opening, the library loads only after unlocking: show the lock screen meanwhile.
+    return (
+      <>
+        <div className="app-status" aria-busy="true" />
+        <LockScreen />
+      </>
+    );
+  }
   if (boot.status === 'error') {
     return (
       <div className="app-status" role="alert">

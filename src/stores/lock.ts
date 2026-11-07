@@ -138,9 +138,9 @@ async function saveBeforeLocking(): Promise<void> {
 async function catchUpAfterUnlock(): Promise<void> {
   try {
     const { useEditor } = await import('./editor');
-    const { useLibrary } = await import('./library');
+    const { revalidateLibrary } = await import('../app/useRevalidateOnFocus');
     await useEditor.getState().flushAll();
-    await useLibrary.getState().refresh();
+    await revalidateLibrary();
   } catch (error) {
     console.error('Could not catch up after unlocking', error);
   }

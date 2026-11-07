@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { getBackend } from '../lib/backend';
 import { useTextIndex } from '../features/library/textIndex';
 import { useLibrary } from '../stores/library';
+import { whenUnlocked } from '../stores/lock';
 import { revalidateLibrary } from './useRevalidateOnFocus';
 
 const EVENT = 'library:changed';
@@ -39,6 +40,8 @@ export function createCoalescer(task: () => Promise<void>): () => void {
 
 /** Refreshes the list and open document, then re-reads changed files into the search index. */
 export async function applyOutsideChanges(paths: readonly string[]): Promise<void> {
+  // Changes made while locked wait for the unlock (file access is refused meanwhile).
+  await whenUnlocked();
   await revalidateLibrary();
   const files = new Set(useLibrary.getState().nodes.filter((n) => n.kind === 'file').map((n) => n.id));
   const backend = getBackend();

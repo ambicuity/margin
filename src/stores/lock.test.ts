@@ -97,6 +97,9 @@ describe('locking with unsaved work', () => {
     const { useLibrary } = await import('./library');
     vi.spyOn(useEditor.getState(), 'flushAll').mockImplementation(async () => { order.push('save'); return true; });
     vi.spyOn(useLibrary.getState(), 'refresh').mockImplementation(async () => { order.push('refresh'); });
+    const { useTextIndex } = await import('../features/library/textIndex');
+    vi.spyOn(useTextIndex.getState(), 'loadAll').mockImplementation(async () => {});
+    useLibrary.setState({ loaded: true });
     setLockTransportForTests({
       info: async () => ({ locked: false, available: true, touchId: true }),
       lock: async () => { order.push('lock'); },

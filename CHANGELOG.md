@@ -74,6 +74,15 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Saving**: an edit made while a save was still being written is no longer lost; two saves of the same document no longer overlap (which could leave a “(conflict)” copy on a slow disk). Moving a document to the Trash stops if its last edits couldn't be saved. Authorship marks that couldn't be saved are retried, and Quit and switching libraries wait for them.
+- **Search** finds documents that were renamed, moved, trashed or put back without being opened.
+- **Export, file drops and image imports** say what went wrong (“Couldn’t export…”, “Couldn’t import…”, “…isn’t an image Margin can show”) instead of failing silently.
+- **Preview** keeps the last good page when a render fails, and never shows a render of the document you just left. Opening documents quickly one after another ends on the last one chosen.
+- **Listen** stops cleanly when the voice fails.
+- **Lock**: while Margin is locked the app itself refuses every file, search, export, print, AI and spelling request, not just the window. Pending edits are saved before locking and written after unlocking; outside changes made while locked are picked up on unlocking; locking at opening shows the lock screen before the library loads.
+- **Library safety**: Trash entries and restored items can't point outside the library; writes never follow a symlink that leads outside it, even one swapped in during a save; a save is refused if another app changed the file within the same millisecond; moving a folder into itself is refused whatever the letter case; moving a document onto one with history merges both histories (newest 40 kept); damaged index and metadata files are set aside under names that never overwrite an earlier copy; a file-watcher error triggers a full refresh.
+- **Limits**: exports over 200 MB, image imports over 50 MB or of other kinds, and more than 50 template stylesheets (2 MB) are refused with a message.
+
 - Wide tables no longer stick out past the text, or get cut off in the PDF view and printed PDFs (the last columns used to be missing): on screen they scroll sideways inside the text column, with a fading edge while columns are hidden; on paper they are scaled down to fit the page (not below 60%). Exported HTML scrolls them too.
 
 - Security: KaTeX (maths in the preview and HTML export) upgraded from 0.16.47 to 0.19.1 for advisory GHSA-238p-pmpm-9mq7; an npm override keeps rehype-katex and remark-math on the same version. Maths renders exactly as before; `npm audit --omit=dev` reports no vulnerabilities.

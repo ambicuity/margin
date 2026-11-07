@@ -5,7 +5,7 @@ import { bindTextIndexToEditor, useTextIndex } from '../features/library/textInd
 import { focusEditorWhenReady } from '../features/palette/goToWhenReady';
 import { useLibrary } from '../stores/library';
 import { useSettings } from '../stores/settings';
-import { useLock } from '../stores/lock';
+import { useLock, whenUnlocked } from '../stores/lock';
 
 export type BootState = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
 
@@ -13,6 +13,8 @@ export async function boot(): Promise<void> {
   await useSettings.getState().hydrate();
   // Before any document is read or shown.
   await useLock.getState().start(useSettings.getState().appLock);
+  // Locked at opening: the app refuses to read the library until the owner unlocks.
+  await whenUnlocked();
   await useLibrary.getState().load();
   await useTextIndex.getState().loadAll(useLibrary.getState().nodes);
 }
