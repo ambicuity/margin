@@ -9,8 +9,9 @@ import {
   collect, countWords, createState, ensureFolders, insertSubtree, isWithin, joinPath, listTree,
   nameOf, nodeFor, parentOf, relocate, remove, requireExists, search, uniquify,
 } from './mockState';
+import { t } from '../../i18n';
 
-const CYCLE_ERROR = 'Can’t move a folder into itself';
+const CYCLE_ERROR = t('Can’t move a folder into itself');
 const BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 interface VersionRecord extends Version {
@@ -151,11 +152,11 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
     listTemplates: async () => [...templates.keys()].sort((a, b) => a.localeCompare(b)),
     readTemplate: async (name) => {
       const found = templates.get(name);
-      if (!found) throw new Error(`The template “${name}” is missing`);
+      if (!found) throw new Error(t('The template “{name}” is missing', { name }));
       return found;
     },
     importTemplate: async () => {
-      throw new Error('Adding templates needs the desktop app');
+      throw new Error(t('Adding templates needs the desktop app'));
     },
     ...fileOps(s),
     getRoot: async () => root,

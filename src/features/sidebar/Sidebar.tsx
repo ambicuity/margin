@@ -17,6 +17,7 @@ import { favoriteAll, trashAll } from './sidebarActions';
 import { SideRow } from './SideRow';
 import { TagRow } from './TagRow';
 import './sidebar.css';
+import { t } from '../../i18n';
 
 const CONVENTIONAL: Record<string, LocationKind> = { Documents: 'documents', Desktop: 'desktop' };
 
@@ -47,17 +48,17 @@ function FavoritesSection({ cwd, activeId }: { cwd: string; activeId: string | n
   return (
     <div
       role="group"
-      aria-label="Favorites"
+      aria-label={t('Favorites')}
       className={drop.isOver ? 'side__favs side__favs--over' : 'side__favs'}
       onDragOver={drop.onDragOver}
       onDragLeave={drop.onDragLeave}
       onDrop={drop.onDrop}
     >
-      <SectionTitle>Favorites</SectionTitle>
+      <SectionTitle>{t('Favorites')}</SectionTitle>
       {rows.map((n) => (
         <FavoriteRow key={n.id} node={n} active={n.kind === 'file' ? n.id === activeId : n.id === cwd} />
       ))}
-      {rows.length === 0 && <div className="side__hint">Drag folders and files here for quick access</div>}
+      {rows.length === 0 && <div className="side__hint">{t('Drag folders and files here for quick access')}</div>}
     </div>
   );
 }
@@ -79,11 +80,11 @@ function SmartFolders({ cwd }: { cwd: string }) {
   const saved = useLibrary((s) => s.smartFolders);
   const drop = useDropTarget((ids) => void trashAll(ids));
   return (
-    <div role="group" aria-label="Smart Folders">
-      <SectionTitle>Smart Folders</SectionTitle>
-      <SideRow name="Recents" icon={<ClockIcon />} iconTone="recents" active={cwd === 'recents'} onSelect={() => setCwd('recents')} />
+    <div role="group" aria-label={t('Smart Folders')}>
+      <SectionTitle>{t('Smart Folders')}</SectionTitle>
+      <SideRow name={t('Recents')} icon={<ClockIcon />} iconTone="recents" active={cwd === 'recents'} onSelect={() => setCwd('recents')} />
       <SideRow
-        name="Trash"
+        name={t('Trash')}
         icon={<TrashIcon />}
         count={trashCount}
         active={cwd === 'trash'}
@@ -104,12 +105,12 @@ function Hashtags({ cwd }: { cwd: string }) {
   const texts = useTextIndex((s) => s.texts);
   const tags = useMemo(() => [...tagCounts({ nodes, tagsMeta }, texts)], [nodes, tagsMeta, texts]);
   return (
-    <div role="group" aria-label="Hashtags">
-      <SectionTitle>Hashtags</SectionTitle>
+    <div role="group" aria-label={t('Hashtags')}>
+      <SectionTitle>{t('Hashtags')}</SectionTitle>
       {tags.map(([tag, count]) => (
         <TagRow key={tag} tag={tag} count={count} active={cwd === `tag:${tag}`} />
       ))}
-      {tags.length === 0 && <div className="side__hint">Write #tags to group files</div>}
+      {tags.length === 0 && <div className="side__hint">{t('Write #tags to group files')}</div>}
     </div>
   );
 }
@@ -123,16 +124,16 @@ export function Sidebar() {
   const locations = useMemo(() => locationsOf(root, nodes), [root, nodes]);
 
   return (
-    <nav className="side" aria-label="Sidebar">
+    <nav className="side" aria-label={t('Sidebar')}>
       <div className="side__top">
         <span className="side__lights" aria-hidden="true" />
-        <IconButton label="Hide sidebar" title="Hide sidebar  ⌘1" onClick={() => toggle('sidebar')}>
+        <IconButton label={t('Hide sidebar')} title={`${t('Hide sidebar')}  ⌘1`} onClick={() => toggle('sidebar')}>
           <SidebarIcon />
         </IconButton>
       </div>
       <div className="side__scroll">
-        <div role="group" aria-label="Locations">
-          <SectionTitle>Locations</SectionTitle>
+        <div role="group" aria-label={t('Locations')}>
+          <SectionTitle>{t('Locations')}</SectionTitle>
           {locations.map((l) => (
             <LocationRow key={l.id || 'root'} id={l.id} name={l.name} kind={l.kind} active={cwd === l.id} />
           ))}

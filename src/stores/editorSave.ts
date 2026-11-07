@@ -8,6 +8,7 @@ import { baselines, cancelPending, formats, pendingSaves, stamps } from './edito
 import { SAVE_DELAY_MS, SNAPSHOT_GAP_MS, type EditorCtx } from './editorTypes';
 import { nameOf, parentOf, union, without } from './paths';
 import { useView } from './view';
+import { t } from '../i18n';
 
 const flash = (msg: string): void => useView.getState().flash(msg);
 
@@ -66,18 +67,18 @@ async function keepBoth(ctx: EditorCtx, id: string, text: string): Promise<boole
     await loadFromDisk(ctx, id);
     const { useLibrary } = await import('./library');
     await useLibrary.getState().refresh();
-    flash(`“${name}” changed outside Margin. Your version was saved as “${copy.name}”.`);
+    flash(t('“{name}” changed outside Margin. Your version was saved as “{copy}”.', { name, copy: copy.name }));
     return true;
   } catch (error) {
     console.error(`Could not keep both versions of ${id}`, error);
-    flash(`“${name}” changed outside Margin and your version couldn’t be saved`);
+    flash(t('“{name}” changed outside Margin and your version couldn’t be saved', { name }));
     return false;
   }
 }
 
 function markMissing({ set }: EditorCtx, id: string): false {
   set((s) => ({ missing: union(s.missing, id) }));
-  flash(`“${nameOf(id)}” was moved or deleted outside Margin. Your text is kept; press ⌘S to save it again.`);
+  flash(t('“{name}” was moved or deleted outside Margin. Your text is kept; press ⌘S to save it again.', { name: nameOf(id) }));
   return false;
 }
 
@@ -95,7 +96,7 @@ export async function persist(ctx: EditorCtx, id: string, force: boolean): Promi
     if (reason.includes(CHANGED_ON_DISK)) return keepBoth(ctx, id, text);
     if (reason.includes(MISSING_ON_DISK)) return markMissing(ctx, id);
     console.error(`Could not save ${id}`, error);
-    flash(`Couldn’t save “${nameOf(id)}”`);
+    flash(t('Couldn’t save “{name}”', { name: nameOf(id) }));
     return false;
   }
   ctx.set((s) => ({ dirty: without(s.dirty, id), missing: without(s.missing, id) }));
@@ -147,6 +148,6 @@ export async function restoreVersion(ctx: EditorCtx, id: string, ms: number): Pr
     await refreshVersions(ctx, id);
   } catch (error) {
     console.error(`Could not restore version ${ms} of ${id}`, error);
-    flash('Couldn’t restore that version');
+    flash(t('Couldn’t restore that version'));
   }
 }

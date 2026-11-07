@@ -7,6 +7,7 @@ import { formats, stamps } from './editorCache';
 import { HISTORY_MAX, type EditorCtx, type EditorStore, type OpenOptions } from './editorTypes';
 import { nameOf, union, without } from './paths';
 import { useView } from './view';
+import { t } from '../i18n';
 
 interface Loaded {
   text: string;
@@ -40,7 +41,7 @@ async function loadDoc(before: EditorStore, id: string): Promise<Loaded | null> 
     const stillThere = await backend.stat(id).catch(() => null);
     if (stillThere === null) return { text: before.texts[id] ?? '', missing: true };
     console.warn(`Could not open ${id}`, error);
-    useView.getState().flash(typeof error === 'string' ? error : `Couldn’t open “${nameOf(id)}”`);
+    useView.getState().flash(typeof error === 'string' ? error : t('Couldn’t open “{name}”', { name: nameOf(id) }));
     return null;
   }
 }

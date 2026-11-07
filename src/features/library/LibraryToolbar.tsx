@@ -12,18 +12,19 @@ import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, PlusIcon } fro
 import './library.css';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { anchorOf } from '../document/anchor';
+import { t } from '../../i18n';
 
 export const SORT_LABELS: Record<SortKey, string> = {
-  modified: 'Date Modified',
-  created: 'Date Created',
-  name: 'Name',
+  modified: t('Date Modified'),
+  created: t('Date Created'),
+  name: t('Name'),
 };
 
 const SORT_KEYS: SortKey[] = ['modified', 'created', 'name'];
 
 export function listTitle(root: string, cwd: string): string {
-  if (cwd === 'trash') return 'Trash';
-  if (cwd === 'recents') return 'Recents';
+  if (cwd === 'trash') return t('Trash');
+  if (cwd === 'recents') return t('Recents');
   if (cwd.startsWith('tag:')) return `#${cwd.slice('tag:'.length)}`;
   if (cwd.startsWith(SMART_PREFIX)) return cwd.slice(SMART_PREFIX.length);
   if (cwd === '') return pathOf({ root }, '');
@@ -52,17 +53,17 @@ function NewButton() {
   };
   return (
     <div className="lib-new">
-      <button type="button" className="lib-new__main" aria-label="New document" title="New document  ⌘N" onClick={run('newDoc')}>
+      <button type="button" className="lib-new__main" aria-label={t('New document')} title={`${t('New document')}  ⌘N`} onClick={run('newDoc')}>
         <PlusIcon />
       </button>
       <span className="lib-new__sep" aria-hidden="true" />
-      <button ref={triggerRef} type="button" className="lib-new__more" aria-label="New…" aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
+      <button ref={triggerRef} type="button" className="lib-new__more" aria-label={t('New…')} aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
         <ChevronDownIcon />
       </button>
       {pop.open && (
-        <Popover role="menu" label="New" onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} align="right" className="lib-pop lib-pop--new">
-          <MenuItem label="New Document" kbd="⌘N" onSelect={run('newDoc')} />
-          <MenuItem label="New Folder" kbd="⇧⌘N" onSelect={run('newFolder')} />
+        <Popover role="menu" label={t('New')} onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} align="right" className="lib-pop lib-pop--new">
+          <MenuItem label={t('New Document')} kbd="⌘N" onSelect={run('newDoc')} />
+          <MenuItem label={t('New Folder')} kbd="⇧⌘N" onSelect={run('newFolder')} />
         </Popover>
       )}
     </div>
@@ -85,17 +86,17 @@ function SortRow() {
     <div className="lib-sortbar">
       {isSortable && (
         <button ref={triggerRef} type="button" className="pill pill--muted" aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
-          <span>Sort by {SORT_LABELS[sort]}</span>
+          <span>{t('Sort by {key}', { key: SORT_LABELS[sort] })}</span>
           <ChevronDownIcon />
         </button>
       )}
       {cwd === 'trash' && trashCount > 0 && (
         <button type="button" className="pill pill--danger lib-sortbar__empty" onClick={() => void useLibrary.getState().emptyTrash()}>
-          Empty Trash
+          {t('Empty Trash')}
         </button>
       )}
       {isSortable && pop.open && (
-        <Popover role="menu" label="Sort by" onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} className="lib-pop lib-pop--sort">
+        <Popover role="menu" label={t('Sort by')} onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} className="lib-pop lib-pop--sort">
           {SORT_KEYS.map((key) => (
             <MenuItem key={key} label={SORT_LABELS[key]} checked={sort === key} onSelect={choose(key)} />
           ))}
@@ -116,8 +117,8 @@ export function LibraryToolbar() {
         <button
           type="button"
           className="lib-glass-btn"
-          aria-label="Enclosing folder"
-          title="Enclosing folder"
+          aria-label={t('Enclosing folder')}
+          title={t('Enclosing folder')}
           disabled={parent === null}
           onClick={() => parent !== null && useLibrary.getState().setCwd(parent)}
         >

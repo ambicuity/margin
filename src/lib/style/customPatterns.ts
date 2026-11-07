@@ -2,6 +2,7 @@
 // and -exceptions (a leading minus) that silence any mark they cover.
 
 import { compilePhrases, phraseSpans, regexSpans, type Span } from './phrases';
+import { t } from '../../i18n';
 
 export interface PatternError {
   pattern: string;
@@ -55,9 +56,9 @@ function compileRegex(entry: string): { matcher?: Matcher; error?: string } {
   try {
     regex = new RegExp(entry.slice(1, -1), 'giu');
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'Not a valid pattern' };
+    return { error: error instanceof Error ? error.message : t('Not a valid pattern') };
   }
-  if (regex.test('')) return { error: 'Matches empty text, so it would mark nothing useful' };
+  if (regex.test('')) return { error: t('Matches empty text, so it would mark nothing useful') };
   return { matcher: { spans: (text, from, to) => regexSpans(regex, text, from, to) } };
 }
 
@@ -76,7 +77,7 @@ function compileSide(entries: string[], errors: PatternError[], prefix: string):
     }
     const { matcher, error } = compileRegex(entry);
     if (matcher) matchers.push(matcher);
-    else errors.push({ pattern: prefix + entry, message: error ?? 'Not a valid pattern' });
+    else errors.push({ pattern: prefix + entry, message: error ?? t('Not a valid pattern') });
   }
   const phrases = phraseMatcher(words);
   return phrases ? [phrases, ...matchers] : matchers;

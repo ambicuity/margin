@@ -4,6 +4,7 @@ import { useLibrary } from '../../stores/library';
 import { useView } from '../../stores/view';
 import { FileIcon, FolderIcon } from '../shared/icons';
 import './rows.css';
+import { t } from '../../i18n';
 
 export interface TrashRowProps {
   entry: TrashEntry;
@@ -27,7 +28,7 @@ export function TrashRow({ entry, sub }: TrashRowProps) {
         <span className="lib-row__name">{entry.name}</span>
         <span className="lib-row__sub">{sub}</span>
       </div>
-      <button type="button" className="pill" onClick={putBack}>Put Back</button>
+      <button type="button" className="pill" onClick={putBack}>{t('Put Back')}</button>
     </div>
   );
 }

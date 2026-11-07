@@ -7,6 +7,7 @@ import { extractHashtags } from '../lib/text/tags';
 import { backlinksFor } from '../lib/text/wikilinks';
 import type { SortKey } from './settings';
 import { SMART_PREFIX } from './smartFolders';
+import { t } from '../i18n';
 
 export interface LibrarySnapshot {
   root: string;
@@ -95,7 +96,7 @@ export function tagCounts(state: Pick<LibrarySnapshot, 'nodes' | 'tagsMeta'>, te
   return new Map([...counts].sort(([a], [b]) => a.localeCompare(b)));
 }
 
-export const rootName = (root: string): string => root.split('/').filter(Boolean).pop() ?? 'Library';
+export const rootName = (root: string): string => root.split('/').filter(Boolean).pop() ?? t('Library');
 
 /** Breadcrumb for an id: root basename then each path segment, joined by ' › '. */
 export function pathOf(state: Pick<LibrarySnapshot, 'root'>, id: string): string {

@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import { LIST_DEFAULT_WIDTH, SIDEBAR_DEFAULT_WIDTH } from '../features/shell/panelWidths';
+import { t } from '../i18n';
 
 export type Layout = 'full' | 'split';
 export type PreviewKind = 'web' | 'pdf';
@@ -74,7 +75,7 @@ export const initialViewState: ViewState = {
 };
 
 /** Shown on entering Distraction Free; cleared when the mode ends. */
-export const ZEN_TOAST = 'Distraction free. Press Esc to return.';
+export const ZEN_TOAST = t('Distraction free. Press Esc to return.');
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
