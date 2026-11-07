@@ -10,8 +10,9 @@ const INLINE: [RegExp, string | ((...groups: string[]) => string)][] = [
   [/\[([^\]]+)\]\([^)]*\)/g, '$1'],
   [/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, name: string, shown?: string) => shown ?? name],
   [/`([^`]*)`/g, '$1'],
-  [/(\*\*|__)(.+?)\1/g, '$2'],
-  [/(\*|_)(.+?)\1/g, '$2'],
+  // Emphasis only where Markdown sees it (no lookbehind: macOS 13's WebKit lacks it): not inside words (snake_case) or around spaces (2 * 3).
+  [/(^|[^\p{L}\p{N}*_])(\*\*|__)(\S(?:.*?\S)?)\2(?![\p{L}\p{N}*_])/gu, '$1$3'],
+  [/(^|[^\p{L}\p{N}*_])([*_])(\S(?:.*?\S)?)\2(?![\p{L}\p{N}*_])/gu, '$1$3'],
   [/~~(.+?)~~/g, '$1'],
 ];
 /** A content-block line (`/image.png` on its own): embedded content, not words. */
@@ -45,6 +46,8 @@ export function speakable(markdown: string): string[] {
 }
 
 let active = false;
+/** Bumped by every listen and stop, so a cancelled reading's late events change nothing. */
+let reading = 0;
 
 export const isListening = (): boolean => active;
 
@@ -57,18 +60,23 @@ export function listen(markdown: string, lang: string): boolean {
   if (paragraphs.length === 0) return false;
   speechSynthesis.cancel();
   const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang.toLowerCase())) ?? null;
+  const id = ++reading;
   active = true;
+  const end = (): void => { if (reading === id) active = false; };
   paragraphs.forEach((text, i) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = lang;
     utterance.voice = voice;
-    if (i === paragraphs.length - 1) utterance.onend = () => { active = false; };
+    if (i === paragraphs.length - 1) utterance.onend = end;
+    // Any failed paragraph ends the reading (the rest is cancelled with it).
+    utterance.onerror = end;
     speechSynthesis.speak(utterance);
   });
   return true;
 }
 
 export function stopListening(): void {
+  reading++;
   active = false;
   if (supported()) speechSynthesis.cancel();
 }

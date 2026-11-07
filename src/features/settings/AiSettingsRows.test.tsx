@@ -97,6 +97,18 @@ describe('Settings ▸ AI', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Thinking' })).toBeNull();
   });
 
+  test('switching service clears the previous service’s levels, key status and typed key', async () => {
+    fake({ hasKey: true, models: ['kimi-k3'], levels: { 'kimi-k3': { values: ['off', 'max'], default: 'max' } } });
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '', aiThinking: '' });
+    render(<AiSettingsRows />);
+    await screen.findByRole('radiogroup', { name: 'Thinking' });
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'typed-but-not-saved' } });
+    fake({ hasKey: false, models: [] });
+    fireEvent.change(screen.getByRole('combobox', { name: 'AI service' }), { target: { value: 'openai' } });
+    await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Thinking' })).toBeNull());
+    expect(screen.getByLabelText('API key')).toHaveValue('');
+  });
+
   test('no key yet: nothing is fetched until one is saved', async () => {
     fake({ hasKey: false, models: ['m1'] });
     useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '' });

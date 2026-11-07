@@ -3,7 +3,7 @@
 // the service, its address (for a custom one), the model and its thinking level
 // (AiModelRows.tsx).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { aiTransport, LOCAL_PROVIDERS } from '../../lib/ai/client';
 import { useSettings } from '../../stores/settings';
@@ -16,10 +16,15 @@ const errorText = (e: unknown): string => (typeof e === 'string' ? e : e instanc
 
 function useKeyStatus(provider: AiProvider, baseUrl: string) {
   const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const asked = useRef(0);
   const refresh = (): void => {
+    const id = ++asked.current;
     const config = aiConfigOf({ aiProvider: provider, aiBaseUrl: baseUrl, aiModel: '' });
     if (!config) return setHasKey(null);
-    aiTransport().hasKey(config).then(setHasKey).catch(() => setHasKey(false));
+    // Only the latest answer counts: a slow reply for the previous service is dropped.
+    aiTransport().hasKey(config)
+      .then((has) => { if (asked.current === id) setHasKey(has); })
+      .catch(() => { if (asked.current === id) setHasKey(false); });
   };
   useEffect(refresh, [provider, baseUrl]);
   return { hasKey, refresh };
@@ -100,6 +105,7 @@ function AddressRow() {
 
 export function AiSettingsRows() {
   const provider = useSettings((s) => s.aiProvider);
+  const baseUrl = useSettings((s) => s.aiBaseUrl);
   const [keyVersion, setKeyVersion] = useState(0);
   const choose = (next: AiProvider): void => {
     useSettings.getState().set({ aiProvider: next, aiModel: DEFAULT_MODELS[next] ?? '', aiThinking: '' });
@@ -121,7 +127,7 @@ export function AiSettingsRows() {
         </select>
       </div>
       {provider === 'custom' && <AddressRow />}
-      {provider !== 'none' && <KeyRow onSaved={() => setKeyVersion((n) => n + 1)} />}
+      {provider !== 'none' && <KeyRow key={`${provider} ${baseUrl}`} onSaved={() => setKeyVersion((n) => n + 1)} />}
       {provider !== 'none' && <AiModelRows keyVersion={keyVersion} />}
     </>
   );

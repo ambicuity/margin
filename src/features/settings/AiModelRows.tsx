@@ -60,6 +60,7 @@ function useThinkingLevels(config: AiConfig | null) {
   const [levels, setLevels] = useState<ThinkingLevels | null>(null);
   const model = config?.model;
   useEffect(() => {
+    setLevels(null);
     if (!config || !model) return undefined;
     let live = true;
     aiTransport().thinking(config)

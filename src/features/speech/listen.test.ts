@@ -16,6 +16,10 @@ describe('speakable', () => {
     expect(speakable('See [[Earth]] and [[Research/Mars|the red planet]].')).toEqual(['See Earth and the red planet.']);
   });
 
+  it('underscores inside words and spaced stars are not emphasis', () => {
+    expect(speakable('Use snake_case_name and 2 * 3 * 4 here, but _this_ is *emphasis*.')).toEqual(['Use snake_case_name and 2 * 3 * 4 here, but this is emphasis.']);
+  });
+
   it('skips code blocks, rules and empty lines', () => {
     expect(speakable('Before.\n\n```js\nconst x = 1;\n```\n\n---\n\nAfter.')).toEqual(['Before.', 'After.']);
   });
@@ -43,6 +47,21 @@ describe('listen', () => {
     expect(isListening()).toBe(true);
     stopListening();
     expect(cancel).toHaveBeenCalled();
+    expect(isListening()).toBe(false);
+  });
+
+  it('a stopped reading’s late “end” doesn’t end a new one; an error ends it', () => {
+    const utterances: { onend: (() => void) | null; onerror: (() => void) | null }[] = [];
+    vi.stubGlobal('speechSynthesis', {
+      speak: (u: { onend: (() => void) | null; onerror: (() => void) | null }) => utterances.push(u),
+      cancel: vi.fn(), getVoices: () => [],
+    });
+    listen('One.\n\nTwo.', 'en');
+    const first = utterances.slice();
+    listen('Three.', 'en');
+    first.forEach((u) => u.onend?.());
+    expect(isListening()).toBe(true);
+    utterances.at(-1)!.onerror?.();
     expect(isListening()).toBe(false);
   });
 

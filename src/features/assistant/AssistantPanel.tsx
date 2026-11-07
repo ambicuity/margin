@@ -107,7 +107,9 @@ export function AssistantPanel() {
     setLastAction(action);
     start(config, action, target.text);
   };
-  const mode = ACTIONS.find((a) => a.id === lastAction?.id)?.result ?? 'replace';
+  const chosen = ACTIONS.find((a) => a.id === lastAction?.id)?.result ?? 'replace';
+  // A stopped or cut-short answer never replaces the text: only insert or copy it.
+  const mode = state.partial ? 'insert-after' : chosen;
   const accept = (how: 'replace' | 'insert'): void => {
     const view = getEditorHandle()?.view;
     if (!view || !target) return;
@@ -124,7 +126,8 @@ export function AssistantPanel() {
   };
   const running = state.status === 'running';
   // Links and tags an answer drops or changes would break; name them before Replace.
-  const changed = state.status === 'done' && mode === 'replace' && target ? markupChanges(target.text, state.answer) : [];
+  const changed = state.status === 'done' && chosen === 'replace' && target ? markupChanges(target.text, state.answer) : [];
+  const notes = [state.note, changed.length > 0 ? t('Check before replacing: this answer changes {items}', { items: changed.join(', ') }) : ''].filter(Boolean);
   const words = target ? wordCount(target.text) : 0;
   const scope = !target
     ? t('No document is open')
@@ -150,18 +153,22 @@ export function AssistantPanel() {
             {state.status !== 'idle' && (
               <section className="assistant__answer" aria-label={t('Answer')}>
                 <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? (state.thinking ? t('Thinking…') : t('Writing…')) : '')}</div>
-                {(state.note || changed.length > 0) && (
+                {notes.length > 0 && (
                   <p className={state.status === 'error' ? 'assistant__note assistant__note--error' : 'assistant__note'} role="status">
-                    {state.note || t('Check before replacing: this answer changes {items}', { items: changed.join(', ') })}
+                    {notes.join(' ')}
                   </p>
                 )}
                 <div className="assistant__actions">
                   {running && <button type="button" className="assistant__chip" onClick={stop}>{t('Stop')}</button>}
                   {state.status === 'done' && state.answer && (
                     <>
-                      <button type="button" className="assistant__chip assistant__chip--default" onClick={() => accept(mode)}>
-                        {mode === 'replace' ? t('Replace') : t('Insert')}
-                      </button>
+                      {mode === 'insert-after' ? (
+                        <button type="button" className="assistant__chip assistant__chip--default" onClick={() => accept('insert')}>{t('Insert After')}</button>
+                      ) : (
+                        <button type="button" className="assistant__chip assistant__chip--default" onClick={() => accept(mode)}>
+                          {mode === 'replace' ? t('Replace') : t('Insert')}
+                        </button>
+                      )}
                       {mode === 'replace' && <button type="button" className="assistant__chip" onClick={() => accept('insert')}>{t('Insert After')}</button>}
                       <button type="button" className="assistant__chip" onClick={() => void copyText(state.answer, t('Copied the answer'))}>{t('Copy')}</button>
                     </>

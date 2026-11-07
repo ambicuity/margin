@@ -15,16 +15,21 @@ export interface RunState {
   note: string;
   /** The model is thinking and hasn't started the answer yet. */
   thinking: boolean;
+  /** The answer was stopped or cut short: it may be inserted or copied, never replace the text. */
+  partial: boolean;
 }
 
-const IDLE: RunState = { status: 'idle', answer: '', note: '', thinking: false };
+const IDLE: RunState = { status: 'idle', answer: '', note: '', thinking: false, partial: false };
 
 export function useAssistantRun() {
   const [state, setState] = useState<RunState>(IDLE);
   const current = useRef<AiRun | null>(null);
+  /** Bumped by every start and cancel; events from an older run are ignored. */
+  const generation = useRef(0);
 
   /** Cancels the run in flight, if any, without waiting for the service. */
   const cancelRun = useCallback((): boolean => {
+    generation.current++;
     const run = current.current;
     if (!run) return false;
     current.current = null;
@@ -34,17 +39,21 @@ export function useAssistantRun() {
 
   const stop = useCallback(() => {
     if (!cancelRun()) return;
-    setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: t('Stopped.') }));
+    setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: t('Stopped.'), partial: true, thinking: false }));
   }, [cancelRun]);
 
   useEffect(() => () => void cancelRun(), [cancelRun]);
 
   const start = useCallback((config: AiConfig, action: AssistantAction, text: string) => {
     cancelRun();
-    setState({ status: 'running', answer: '', note: '', thinking: false });
+    const id = ++generation.current;
+    let finished = false;
+    setState({ ...IDLE, status: 'running' });
     const { system, prompt } = buildRequest(action, text);
+    // A transport may report events before run() returns (the browser one does).
     const run = aiTransport().run(config, system, prompt, (event) => {
-      if (current.current !== run) return;
+      if (generation.current !== id) return;
+      if (event.kind !== 'text' && event.kind !== 'thinking') finished = true;
       if (event.kind === 'text') {
         setState((s) => ({ ...s, answer: s.answer + event.text, thinking: false }));
       } else if (event.kind === 'thinking') {
@@ -53,6 +62,7 @@ export function useAssistantRun() {
         current.current = null;
         setState((s) => ({
           thinking: false,
+          partial: event.truncated,
           status: s.answer || !event.refused ? 'done' : 'error',
           answer: s.answer,
           note: event.refused ? t('The model declined this request.')
@@ -61,13 +71,13 @@ export function useAssistantRun() {
         }));
       } else if (event.kind === 'cancelled') {
         current.current = null;
-        setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: t('Stopped.') }));
+        setState((s) => ({ ...s, status: s.answer ? 'done' : 'idle', note: t('Stopped.'), partial: true, thinking: false }));
       } else {
         current.current = null;
-        setState((s) => ({ ...s, status: 'error', note: event.message }));
+        setState((s) => ({ ...s, status: 'error', note: event.message, thinking: false }));
       }
     });
-    current.current = run;
+    if (!finished && generation.current === id) current.current = run;
   }, [cancelRun]);
 
   const reset = useCallback(() => {

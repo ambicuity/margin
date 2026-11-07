@@ -105,6 +105,38 @@ describe('AssistantPanel', () => {
     expect(screen.getByRole('button', { name: 'Replace' })).toBeEnabled();
   });
 
+  test('a cut-short answer can be inserted or copied but never replaces the text', async () => {
+    const fake = fakeTransport([{ kind: 'text', text: 'The cat' }, { kind: 'done', refused: false, truncated: true }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Proofread' })); });
+    expect(screen.getByRole('status')).toHaveTextContent('The answer was cut short.');
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Insert After' })).toBeInTheDocument();
+  });
+
+  test('a stopped answer can’t replace the text either', async () => {
+    const fake = fakeTransport([{ kind: 'text', text: 'Partial' }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Proofread' })); });
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+  });
+
+  test('without the desktop app the assistant explains instead of getting stuck', async () => {
+    setAiTransportForTests({
+      run: (_c, _s, _p, onEvent) => { onEvent({ kind: 'error', message: 'The assistant works in the Margin app' }); return { done: Promise.resolve(), cancel: () => undefined }; },
+      models: async () => [], setKey: async () => undefined, hasKey: async () => false, writingTools: async () => false,
+      thinking: async () => null, checkKey: async () => false,
+    });
+    render(<AssistantPanel />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Proofread' })); });
+    expect(screen.getByRole('status')).toHaveTextContent('The assistant works in the Margin app');
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+  });
+
   test('Ask sends the writer’s own instruction', async () => {
     const fake = fakeTransport([{ kind: 'done', refused: false, truncated: false }]);
     setAiTransportForTests(fake.transport);
