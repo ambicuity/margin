@@ -1,3 +1,5 @@
+import { afterEach } from 'vitest';
+import { setLocaleForTests } from '../../i18n';
 import { fmtTime } from './fmtTime';
 
 describe('fmtTime', () => {
@@ -13,5 +15,17 @@ describe('fmtTime', () => {
 
   test('adds the year for other years', () => {
     expect(fmtTime(new Date(2024, 11, 25).getTime(), now)).toBe('Dec 25, 2024');
+  });
+});
+
+describe('fmtTime in the interface language', () => {
+  afterEach(() => setLocaleForTests('en'));
+
+  it('formats dates the German way when Margin speaks German', () => {
+    setLocaleForTests('de', {});
+    const now = new Date(2026, 10, 6, 12).getTime();
+    expect(fmtTime(new Date(2026, 2, 5, 9).getTime(), now)).toBe('5. März');
+    expect(fmtTime(new Date(2025, 2, 5, 9).getTime(), now)).toBe('5. März 2025');
+    expect(fmtTime(new Date(2026, 10, 6, 9, 5).getTime(), now)).toBe('09:05');
   });
 });
