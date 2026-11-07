@@ -1,5 +1,6 @@
 // On-device helpers shared by the assistant panel and the menu commands.
 
+import { t } from '../../i18n';
 import { detectLanguage } from '../../lib/text/language';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
@@ -18,5 +19,5 @@ export function toggleListen(): void {
   const text = from !== to ? view.state.sliceDoc(from, to) : view.state.sliceDoc(from === view.state.doc.length ? 0 : from);
   const setting = useSettings.getState().language;
   const language = setting === 'auto' ? detectLanguage(view.state.doc.toString().slice(0, 20_000)) : setting;
-  if (!listen(text, language)) useView.getState().flash('Nothing to read aloud here');
+  if (!listen(text, language)) useView.getState().flash(t('Nothing to read aloud here'));
 }

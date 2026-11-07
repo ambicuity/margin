@@ -2,6 +2,7 @@
 // Shortcuts can add to documents but a web page can't (src/app/writeLink.ts).
 
 import { useState } from 'react';
+import { t } from '../../i18n';
 import { useSettings } from '../../stores/settings';
 import { copyText } from '../palette/commandContext';
 
@@ -31,26 +32,26 @@ export function AutomationRow() {
   return (
     <div className="prefs__row prefs__row--stack">
       <div className="prefs__text">
-        <span>Links that change documents</span>
+        <span>{t('Links that change documents')}</span>
         <span className="prefs__sub">
           {token
-            ? 'margin://write links (for Shortcuts) must include this token. Reset it if it was shared by mistake.'
-            : 'Off: links can’t change documents. Create a token to let Shortcuts add to a diary or log.'}
+            ? t('margin://write links (for Shortcuts) must include this token. Reset it if it was shared by mistake.')
+            : t('Off: links can’t change documents. Create a token to let Shortcuts add to a diary or log.')}
         </span>
       </div>
       {token && <code className="prefs__token">{token}</code>}
       <div className="prefs__actions">
         {token ? (
           <>
-            <button type="button" className="prefs__pill" onClick={() => void copy(token)}>Copy Token</button>
-            <button type="button" className="prefs__pill" onClick={() => void copy(diaryLink(token))}>Copy Diary Link</button>
-            <button type="button" className="prefs__pill" onClick={() => replace(newToken())}>Reset Token</button>
-            <button type="button" className="prefs__pill" onClick={() => replace('')}>Turn Off</button>
+            <button type="button" className="prefs__pill" onClick={() => void copy(token)}>{t('Copy Token')}</button>
+            <button type="button" className="prefs__pill" onClick={() => void copy(diaryLink(token))}>{t('Copy Diary Link')}</button>
+            <button type="button" className="prefs__pill" onClick={() => replace(newToken())}>{t('Reset Token')}</button>
+            <button type="button" className="prefs__pill" onClick={() => replace('')}>{t('Turn Off')}</button>
           </>
         ) : (
-          <button type="button" className="prefs__pill" onClick={() => replace(newToken())}>Create Token</button>
+          <button type="button" className="prefs__pill" onClick={() => replace(newToken())}>{t('Create Token')}</button>
         )}
-        <span role="status" className="prefs__sub">{copied ? 'Copied' : ''}</span>
+        <span role="status" className="prefs__sub">{copied ? t('Copied') : ''}</span>
       </div>
     </div>
   );

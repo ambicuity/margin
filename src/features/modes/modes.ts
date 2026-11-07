@@ -2,6 +2,7 @@
 // each, with options underneath. The native menu, the palette, the in-app View
 // menu and the status bar are all built from these definitions.
 
+import { t } from '../../i18n';
 import type { IssueKind } from '../../lib/style/styleCheck';
 import type { PosClass } from '../../lib/style/pos';
 import type { Author, Settings, StyleCategory } from '../../stores/settingsSchema';
@@ -54,42 +55,42 @@ const unit = (id: string, label: string, value: Settings['focusUnit']): ModeOpti
 
 export const MODE_GROUPS: ModeGroup[] = [
   {
-    key: 'focus', toggleId: 'focusToggle', label: 'Focus Mode',
+    key: 'focus', toggleId: 'focusToggle', label: t('Focus Mode'),
     isOn: (s) => s.focusOn, toggle: (s) => ({ focusOn: !s.focusOn }),
     options: [
-      unit('focusSentence', 'Sentence', 'sentence'),
-      unit('focusParagraph', 'Paragraph', 'paragraph'),
-      { id: 'toggleTypewriter', label: 'Typewriter', isSelected: (s) => s.typewriter, choose: (s) => ({ typewriter: !s.typewriter }) },
+      unit('focusSentence', t('Sentence'), 'sentence'),
+      unit('focusParagraph', t('Paragraph'), 'paragraph'),
+      { id: 'toggleTypewriter', label: t('Typewriter'), isSelected: (s) => s.typewriter, choose: (s) => ({ typewriter: !s.typewriter }) },
     ],
   },
   {
-    key: 'syntax', toggleId: 'toggleSyntax', label: 'Show Syntax',
+    key: 'syntax', toggleId: 'toggleSyntax', label: t('Show Syntax'),
     isOn: (s) => s.syntaxOn, toggle: (s) => ({ syntaxOn: !s.syntaxOn }),
     options: [
-      listOption('syntaxAdj', 'Adjectives', 'syntaxKinds', 'adj', 'syntaxOn'),
-      listOption('syntaxNoun', 'Nouns', 'syntaxKinds', 'noun', 'syntaxOn'),
-      listOption('syntaxAdv', 'Adverbs', 'syntaxKinds', 'adv', 'syntaxOn'),
-      listOption('syntaxVerb', 'Verbs', 'syntaxKinds', 'verb', 'syntaxOn'),
-      listOption('syntaxConj', 'Conjunctions', 'syntaxKinds', 'conj', 'syntaxOn'),
+      listOption('syntaxAdj', t('Adjectives'), 'syntaxKinds', 'adj', 'syntaxOn'),
+      listOption('syntaxNoun', t('Nouns'), 'syntaxKinds', 'noun', 'syntaxOn'),
+      listOption('syntaxAdv', t('Adverbs'), 'syntaxKinds', 'adv', 'syntaxOn'),
+      listOption('syntaxVerb', t('Verbs'), 'syntaxKinds', 'verb', 'syntaxOn'),
+      listOption('syntaxConj', t('Conjunctions'), 'syntaxKinds', 'conj', 'syntaxOn'),
     ],
   },
   {
-    key: 'style', toggleId: 'toggleStyleCheck', label: 'Style Check',
+    key: 'style', toggleId: 'toggleStyleCheck', label: t('Style Check'),
     isOn: (s) => s.styleCheck, toggle: (s) => ({ styleCheck: !s.styleCheck }),
     options: [
-      listOption('styleFillers', 'Fillers', 'styleKinds', 'fillers', 'styleCheck'),
-      listOption('styleCliches', 'Clichés', 'styleKinds', 'cliches', 'styleCheck'),
-      listOption('styleRedundancies', 'Redundancies', 'styleKinds', 'redundancies', 'styleCheck'),
-      listOption('styleCustom', 'Custom', 'styleKinds', 'custom', 'styleCheck'),
+      listOption('styleFillers', t('Fillers'), 'styleKinds', 'fillers', 'styleCheck'),
+      listOption('styleCliches', t('Clichés'), 'styleKinds', 'cliches', 'styleCheck'),
+      listOption('styleRedundancies', t('Redundancies'), 'styleKinds', 'redundancies', 'styleCheck'),
+      listOption('styleCustom', t('Custom'), 'styleKinds', 'custom', 'styleCheck'),
     ],
   },
   {
-    key: 'authors', toggleId: 'toggleAuthors', label: 'Hide Authors',
+    key: 'authors', toggleId: 'toggleAuthors', label: t('Hide Authors'),
     isOn: (s) => s.authorsHidden, toggle: (s) => ({ authorsHidden: !s.authorsHidden }),
     options: [
-      listOption('hideHuman', 'Human', 'hiddenAuthors', 'human', 'authorsHidden'),
-      listOption('hideAi', 'AI', 'hiddenAuthors', 'ai', 'authorsHidden'),
-      listOption('hideReference', 'Reference', 'hiddenAuthors', 'reference', 'authorsHidden'),
+      listOption('hideHuman', t('Human'), 'hiddenAuthors', 'human', 'authorsHidden'),
+      listOption('hideAi', t('AI'), 'hiddenAuthors', 'ai', 'authorsHidden'),
+      listOption('hideReference', t('Reference'), 'hiddenAuthors', 'reference', 'authorsHidden'),
     ],
   },
 ];

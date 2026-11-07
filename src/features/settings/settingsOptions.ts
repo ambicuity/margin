@@ -1,4 +1,5 @@
 /** Prototype `prefVals`: segmented groups and toggles with their sub-labels, by section. */
+import { t } from '../../i18n';
 import type { Settings } from '../../stores/settings';
 
 /** Settings sections, in the order the sheet shows them. */
@@ -12,22 +13,23 @@ export interface SegGroup {
 }
 
 export const SEG_GROUPS: SegGroup[] = [
-  { key: 'appearance', section: 'appearance', label: 'Appearance', options: [
-    { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }] },
-  { key: 'editorFont', section: 'appearance', label: 'Editor font', options: [
-    { value: 'IBM Plex Mono', label: 'Mono' }, { value: 'IBM Plex Sans', label: 'Sans' },
-    { value: 'IBM Plex Serif', label: 'Serif' }, { value: 'JetBrains Mono', label: 'JetBrains' },
+  { key: 'appearance', section: 'appearance', label: t('Appearance'), options: [
+    { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }, { value: 'system', label: t('System') }] },
+  { key: 'editorFont', section: 'appearance', label: t('Editor font'), options: [
+    { value: 'IBM Plex Mono', label: t('Mono') }, { value: 'IBM Plex Sans', label: t('Sans') },
+    { value: 'IBM Plex Serif', label: t('Serif') }, { value: 'JetBrains Mono', label: 'JetBrains' },
     { value: 'Courier Prime', label: 'Courier' }] },
-  { key: 'lineChars', section: 'appearance', label: 'Line width', options: [
-    { value: '56', label: 'Narrow' }, { value: '66', label: 'Medium' }, { value: '80', label: 'Wide' }] },
-  { key: 'template', section: 'appearance', label: 'Preview template', options: [
-    { value: 'modern', label: 'Sans' }, { value: 'classic', label: 'Serif' }, { value: 'manuscript', label: 'Mono' },
-    { value: 'book', label: 'Book' }, { value: 'report', label: 'Report' }, { value: 'docs', label: 'Docs' }] },
-  { key: 'language', section: 'writing', label: 'Language', options: [
-    { value: 'auto', label: 'Auto' }, { value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' },
+  { key: 'lineChars', section: 'appearance', label: t('Line width'), options: [
+    { value: '56', label: t('Narrow') }, { value: '66', label: t('Medium') }, { value: '80', label: t('Wide') }] },
+  { key: 'template', section: 'appearance', label: t('Preview template'), options: [
+    { value: 'modern', label: t('Sans') }, { value: 'classic', label: t('Serif') }, { value: 'manuscript', label: t('Mono') },
+    { value: 'book', label: t('Book') }, { value: 'report', label: t('Report') }, { value: 'docs', label: t('Docs') }] },
+  // Language names are shown in their own language, so they stay as written.
+  { key: 'language', section: 'writing', label: t('Language'), options: [
+    { value: 'auto', label: t('Auto') }, { value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' },
     { value: 'fr', label: 'Français' }, { value: 'es', label: 'Español' }, { value: 'it', label: 'Italiano' }] },
-  { key: 'sort', section: 'library', label: 'Sort library by', options: [
-    { value: 'modified', label: 'Modified' }, { value: 'created', label: 'Created' }, { value: 'name', label: 'Name' }] },
+  { key: 'sort', section: 'library', label: t('Sort library by'), options: [
+    { value: 'modified', label: t('Modified') }, { value: 'created', label: t('Created') }, { value: 'name', label: t('Name') }] },
 ];
 
 export interface ToggleDef {
@@ -39,23 +41,23 @@ export interface ToggleDef {
 }
 
 export const TOGGLES: ToggleDef[] = [
-  { section: 'writing', label: 'Smart quotes', sub: 'Turn straight quotes into curly ones, and three dots into an ellipsis',
+  { section: 'writing', label: t('Smart quotes'), sub: t('Turn straight quotes into curly ones, and three dots into an ellipsis'),
     get: (s) => s.smartQuotes, patch: (s) => ({ smartQuotes: !s.smartQuotes }) },
-  { section: 'writing', label: 'Typewriter mode', sub: 'Keep the line you are writing in the middle of the window',
+  { section: 'writing', label: t('Typewriter mode'), sub: t('Keep the line you are writing in the middle of the window'),
     get: (s) => s.typewriter, patch: (s) => ({ typewriter: !s.typewriter }) },
-  { section: 'writing', label: 'Check spelling', sub: 'Underline misspelled words as you type',
+  { section: 'writing', label: t('Check spelling'), sub: t('Underline misspelled words as you type'),
     get: (s) => s.spell, patch: (s) => ({ spell: !s.spell }) },
-  { section: 'writing', label: 'Focus mode', sub: 'Dim everything but the sentence or paragraph you are writing (Focus menu)',
+  { section: 'writing', label: t('Focus mode'), sub: t('Dim everything but the sentence or paragraph you are writing (Focus menu)'),
     get: (s) => s.focusOn, patch: (s) => ({ focusOn: !s.focusOn }) },
-  { section: 'writing', label: 'Style check', sub: 'Flag fillers, clichés, redundancies and your own words (Focus menu)',
+  { section: 'writing', label: t('Style check'), sub: t('Flag fillers, clichés, redundancies and your own words (Focus menu)'),
     get: (s) => s.styleCheck, patch: (s) => ({ styleCheck: !s.styleCheck }) },
-  { section: 'writing', label: 'Syntax highlight', sub: 'Color the parts of speech chosen in the Focus menu',
+  { section: 'writing', label: t('Syntax highlight'), sub: t('Color the parts of speech chosen in the Focus menu'),
     get: (s) => s.syntaxOn, patch: (s) => ({ syntaxOn: !s.syntaxOn }) },
-  { section: 'pdf', label: 'Title page', sub: 'Start with a page showing the document’s title and the date',
+  { section: 'pdf', label: t('Title page'), sub: t('Start with a page showing the document’s title and the date'),
     get: (s) => s.pdfTitlePage, patch: (s) => ({ pdfTitlePage: !s.pdfTitlePage }) },
-  { section: 'pdf', label: 'Header', sub: 'The document’s title at the top of every page',
+  { section: 'pdf', label: t('Header'), sub: t('The document’s title at the top of every page'),
     get: (s) => s.pdfHeader, patch: (s) => ({ pdfHeader: !s.pdfHeader }) },
-  { section: 'pdf', label: 'Page numbers', sub: '“3 of 12” at the foot of every page',
+  { section: 'pdf', label: t('Page numbers'), sub: t('“3 of 12” at the foot of every page'),
     get: (s) => s.pdfPageNumbers, patch: (s) => ({ pdfPageNumbers: !s.pdfPageNumbers }) },
 ];
 

@@ -4,6 +4,7 @@
 // anything, and accepted text is marked as written by AI.
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { t, tn } from '../../i18n';
 import { aiTransport } from '../../lib/ai/client';
 import { wordCount } from '../../lib/text/words';
 import { ACTIONS, TONES, TRANSLATE_TO, type AssistantAction, type Tone } from '../../lib/ai/prompts';
@@ -31,7 +32,7 @@ function captureTarget(): (AssistTarget & { whole: boolean }) | null {
 
 export async function openWritingTools(): Promise<void> {
   if (!(await aiTransport().writingTools())) {
-    flash('Writing Tools need Apple Intelligence (macOS 15.1 or later, turned on in System Settings)');
+    flash(t('Writing Tools need Apple Intelligence (macOS 15.1 or later, turned on in System Settings)'));
   }
 }
 
@@ -39,11 +40,11 @@ function OnDevice({ close }: { close(): void }) {
   return (
     <div className="assistant__section">
       <p className="assistant__hint">
-        On this Mac: Apple’s Writing Tools proofread and rewrite the selection, and Listen reads it aloud.
+        {t('On this Mac: Apple’s Writing Tools proofread and rewrite the selection, and Listen reads it aloud.')}
       </p>
       <div className="assistant__actions">
-        <button type="button" className="assistant__chip" onClick={() => { close(); void openWritingTools(); }}>Writing Tools</button>
-        <button type="button" className="assistant__chip" onClick={() => { close(); toggleListen(); }}>Listen</button>
+        <button type="button" className="assistant__chip" onClick={() => { close(); void openWritingTools(); }}>{t('Writing Tools')}</button>
+        <button type="button" className="assistant__chip" onClick={() => { close(); toggleListen(); }}>{t('Listen')}</button>
       </div>
     </div>
   );
@@ -52,19 +53,19 @@ function OnDevice({ close }: { close(): void }) {
 function Actions({ run, disabled }: { run(action: AssistantAction): void; disabled: boolean }) {
   const simple = ACTIONS.filter((a) => a.id !== 'tone' && a.id !== 'translate' && a.id !== 'ask');
   return (
-    <div className="assistant__actions" role="group" aria-label="Actions">
+    <div className="assistant__actions" role="group" aria-label={t('Actions')}>
       {simple.map((a) => (
         <button key={a.id} type="button" className="assistant__chip" disabled={disabled}
           onClick={() => run({ id: a.id as 'proofread' })}>{a.label}</button>
       ))}
-      <select className="assistant__chip assistant__select" aria-label="Change Tone" value="" disabled={disabled}
+      <select className="assistant__chip assistant__select" aria-label={t('Change Tone')} value="" disabled={disabled}
         onChange={(e) => run({ id: 'tone', tone: e.target.value as Tone })}>
-        <option value="" disabled>Change Tone…</option>
-        {TONES.map((t) => <option key={t} value={t}>{t[0]!.toUpperCase() + t.slice(1)}</option>)}
+        <option value="" disabled>{t('Change Tone…')}</option>
+        {TONES.map((tone) => <option key={tone} value={tone}>{tone[0]!.toUpperCase() + tone.slice(1)}</option>)}
       </select>
-      <select className="assistant__chip assistant__select" aria-label="Translate" value="" disabled={disabled}
+      <select className="assistant__chip assistant__select" aria-label={t('Translate')} value="" disabled={disabled}
         onChange={(e) => run({ id: 'translate', language: e.target.value })}>
-        <option value="" disabled>Translate…</option>
+        <option value="" disabled>{t('Translate…')}</option>
         {TRANSLATE_TO.map((l) => <option key={l} value={l}>{l}</option>)}
       </select>
     </div>
@@ -109,7 +110,7 @@ export function AssistantPanel() {
     const view = getEditorHandle()?.view;
     if (!view || !target) return;
     if (!applyResult(view, target, state.answer, how)) {
-      flash('The text changed while the assistant worked. Copy the answer instead.');
+      flash(t('The text changed while the assistant worked. Copy the answer instead.'));
       return;
     }
     close();
@@ -120,47 +121,58 @@ export function AssistantPanel() {
     run({ id: 'ask', instruction: question });
   };
   const running = state.status === 'running';
-  const scope = target ? `${target.whole ? 'The whole document' : 'The selection'} · ${wordCount(target.text)} words` : 'No document is open';
+  const words = target ? wordCount(target.text) : 0;
+  const scope = !target
+    ? t('No document is open')
+    : target.whole
+      ? tn('The whole document · {n} word', 'The whole document · {n} words', words)
+      : tn('The selection · {n} word', 'The selection · {n} words', words);
+  const [settingsBefore, settingsAfter] = t('To use Claude, ChatGPT, Gemini or a model running on this Mac, add it in {settings}.').split('{settings}');
 
   return (
     <div className="palette-backdrop" onMouseDown={close}>
-      <div className="assistant" role="dialog" aria-label="Assistant" onMouseDown={(e) => e.stopPropagation()}
+      <div className="assistant" role="dialog" aria-label={t('Assistant')} onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
         <header className="assistant__head">
-          <span className="assistant__title">Assistant</span>
+          <span className="assistant__title">{t('Assistant')}</span>
           <span className="assistant__scope">{scope}</span>
         </header>
         {config && target ? (
           <>
-            <input ref={askRef} className="assistant__ask" aria-label="Ask about this text" value={question} spellCheck={false}
-              placeholder="Ask for anything: “make it rhyme”, “add a title”…" onChange={(e) => setQuestion(e.target.value)} onKeyDown={onAskKey} />
+            <input ref={askRef} className="assistant__ask" aria-label={t('Ask about this text')} value={question} spellCheck={false}
+              placeholder={t('Ask for anything: “make it rhyme”, “add a title”…')} onChange={(e) => setQuestion(e.target.value)} onKeyDown={onAskKey} />
             <Actions run={run} disabled={running} />
             {state.status !== 'idle' && (
-              <section className="assistant__answer" aria-label="Answer">
-                <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? 'Writing…' : '')}</div>
+              <section className="assistant__answer" aria-label={t('Answer')}>
+                <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? t('Writing…') : '')}</div>
                 {state.note && <p className={state.status === 'error' ? 'assistant__note assistant__note--error' : 'assistant__note'} role="status">{state.note}</p>}
                 <div className="assistant__actions">
-                  {running && <button type="button" className="assistant__chip" onClick={stop}>Stop</button>}
+                  {running && <button type="button" className="assistant__chip" onClick={stop}>{t('Stop')}</button>}
                   {state.status === 'done' && state.answer && (
                     <>
                       <button type="button" className="assistant__chip assistant__chip--default" onClick={() => accept(mode)}>
-                        {mode === 'replace' ? 'Replace' : 'Insert'}
+                        {mode === 'replace' ? t('Replace') : t('Insert')}
                       </button>
-                      {mode === 'replace' && <button type="button" className="assistant__chip" onClick={() => accept('insert')}>Insert After</button>}
-                      <button type="button" className="assistant__chip" onClick={() => void copyText(state.answer, 'Copied the answer')}>Copy</button>
+                      {mode === 'replace' && <button type="button" className="assistant__chip" onClick={() => accept('insert')}>{t('Insert After')}</button>}
+                      <button type="button" className="assistant__chip" onClick={() => void copyText(state.answer, t('Copied the answer'))}>{t('Copy')}</button>
                     </>
                   )}
-                  {!running && lastAction && <button type="button" className="assistant__chip" onClick={() => run(lastAction)}>Try Again</button>}
+                  {!running && lastAction && <button type="button" className="assistant__chip" onClick={() => run(lastAction)}>{t('Try Again')}</button>}
                 </div>
               </section>
             )}
-            <p className="assistant__fine">{PROVIDER_NAMES[config.provider]} · {config.model || 'no model chosen'} · your text is sent to this service</p>
+            <p className="assistant__fine">
+              {t('{service} · {model} · your text is sent to this service', {
+                service: PROVIDER_NAMES[config.provider], model: config.model || t('no model chosen'),
+              })}
+            </p>
           </>
         ) : (
           target && (
             <p className="assistant__hint">
-              To use Claude, ChatGPT, Gemini or a model running on this Mac, add it in{' '}
-              <button type="button" className="assistant__link" onClick={() => { close(); openSettings(); }}>Settings ▸ AI</button>.
+              {settingsBefore}
+              <button type="button" className="assistant__link" onClick={() => { close(); openSettings(); }}>{t('Settings ▸ AI')}</button>
+              {settingsAfter}
             </p>
           )
         )}

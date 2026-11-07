@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { AppShell } from './features/shell/AppShell';
 import { Sidebar } from './features/sidebar/Sidebar';
 import { LibraryList } from './features/library/LibraryList';
@@ -43,7 +44,7 @@ export function App() {
   if (boot.status === 'error') {
     return (
       <div className="app-status" role="alert">
-        <p>Margin could not open your library.</p>
+        <p>{t('Margin could not open your library.')}</p>
         <p className="app-status-detail">{boot.message}</p>
       </div>
     );

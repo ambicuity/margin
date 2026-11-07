@@ -1,4 +1,5 @@
 /** View, Focus, Go and Help menu commands. */
+import { t } from '../../i18n';
 import { isDarkAppearance } from '../../stores/settings';
 import { isSmartCwd } from '../../stores/librarySelectors';
 import { parentOf } from '../../stores/paths';
@@ -38,7 +39,7 @@ export async function setDistractionFree(on: boolean): Promise<void> {
 async function welcomeGuide(): Promise<void> {
   const welcome = lib().nodes.find((n) => n.kind === 'file' && n.name === 'Welcome.md');
   if (welcome) await ed().open(welcome.id);
-  else flash('Welcome.md was deleted. Use Restore Sample Documents.');
+  else flash(t('Welcome.md was deleted. Use Restore Sample Documents.'));
 }
 
 export const VIEW_COMMANDS: Behaviors = {

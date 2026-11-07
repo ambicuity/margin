@@ -4,6 +4,7 @@
  *  through windowBridge.ts. */
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { useEffect, useState } from 'react';
+import { t } from '../../i18n';
 import { getBackend } from '../../lib/backend';
 import { useSettings } from '../../stores/settings';
 import { useDisplayOptions } from '../../app/useDisplayOptions';
@@ -49,7 +50,7 @@ export function SettingsWindow() {
   };
 
   return (
-    <main className="settings-window prefs" aria-label="Settings">
+    <main className="settings-window prefs" aria-label={t('Settings')}>
       <div className="prefs__body">
         {isReady && (
           <SettingsSections library={{

@@ -2,6 +2,7 @@
 // (src-tauri/src/ai), which holds the API key; the page sees only the answer.
 // Tests swap in their own transport.
 
+import { t } from '../../i18n';
 import type { AiProvider } from '../../stores/settingsSchema';
 import { t } from '../../i18n';
 

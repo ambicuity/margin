@@ -1,6 +1,7 @@
 /** File > Import… and Format > Insert Image… flows (desktop only). */
 import type { EditorView } from '@codemirror/view';
 import { insertBlock } from '../../editor/commands';
+import { t, tn } from '../../i18n';
 import { getBackend } from '../../lib/backend';
 import { isSmartCwd } from '../../stores/librarySelectors';
 import { nameOf, parentOf } from '../../stores/paths';
@@ -8,7 +9,7 @@ import { activeId, basename, flash, isTauri, lib, refreshLibrary } from './comma
 import { importOfficeDocument, OFFICE_RE } from './importDocument';
 
 export const IMAGE_RE = /\.(png|jpe?g|gif|webp)$/i;
-const DESKTOP_ONLY = 'Import needs the desktop app';
+const DESKTOP_ONLY = t('Import needs the desktop app');
 
 function importTarget(): string {
   const { cwd, nodes } = lib();
@@ -50,12 +51,12 @@ export async function importFiles(): Promise<void> {
       imported += 1;
     } catch (error) {
       console.error(`Could not import ${abs}`, error);
-      flash(`Couldn’t import “${basename(abs)}”`);
+      flash(t('Couldn’t import “{name}”', { name: basename(abs) }));
     }
   }
   await refreshLibrary();
-  if (imported === 1) flash(`Imported “${basename(paths[0] ?? '')}”`);
-  else if (imported > 1) flash(`Imported ${imported} files`);
+  if (imported === 1) flash(t('Imported “{name}”', { name: basename(paths[0] ?? '') }));
+  else if (imported > 1) flash(tn('Imported {n} file', 'Imported {n} files', imported));
 }
 
 /** Picks images, copies them next to the active document and inserts `/name.ext` lines. */
@@ -74,7 +75,7 @@ export async function insertImages(v: EditorView): Promise<void> {
       insertBlock(v, `/${nameOf(rel)}`);
     } catch (error) {
       console.error(`Could not insert ${abs}`, error);
-      flash(`Couldn’t insert “${basename(abs)}”`);
+      flash(t('Couldn’t insert “{name}”', { name: basename(abs) }));
     }
   }
   await refreshLibrary();

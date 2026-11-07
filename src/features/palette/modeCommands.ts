@@ -1,11 +1,12 @@
 /** Focus menu commands (focus, syntax, style check, authors) and the Mark-as commands. */
 import { markAuthor } from '../../editor/extensions/authorship';
+import { t } from '../../i18n';
 import type { Author } from '../../stores/settingsSchema';
 import { MODE_GROUPS, type ModeGroup, type ModeOption } from '../modes/modes';
 import type { Behavior, Behaviors } from './commandTypes';
 import { flash, prefs, withEditor } from './commandContext';
 
-const CUSTOM_HINT = 'Add your own words in Settings ▸ Style check words';
+const CUSTOM_HINT = t('Add your own words in Settings ▸ Style check words');
 
 function optionBehavior(option: ModeOption): Behavior {
   return {
@@ -30,7 +31,7 @@ const markAs = (author: Author): Behavior => ({
   run: withEditor((v) => {
     const { from, to } = v.state.selection.main;
     if (from === to) {
-      flash('Select the text to mark first');
+      flash(t('Select the text to mark first'));
       return;
     }
     v.dispatch({ effects: markAuthor.of({ from, to, author }) });

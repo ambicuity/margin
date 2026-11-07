@@ -3,6 +3,7 @@
 // Automation may change anything. An open document changes through the editor
 // store, so the edit shows at once, is saved, and ⌘Z undoes it.
 
+import { t } from '../i18n';
 import { getBackend } from '../lib/backend';
 import type { MarginLink, WriteMode } from '../lib/urlScheme';
 import { useEditor } from '../stores/editor';
@@ -32,7 +33,11 @@ export function combine(existing: string, text: string, mode: WriteMode): string
   return text.endsWith('\n') ? text + existing : `${text}\n${existing}`;
 }
 
-const DONE: Record<WriteMode, string> = { append: 'Added to', prepend: 'Added to', replace: 'Replaced the text of' };
+const DONE: Record<WriteMode, (name: string) => string> = {
+  append: (name) => t('Added to “{name}”', { name }),
+  prepend: (name) => t('Added to “{name}”', { name }),
+  replace: (name) => t('Replaced the text of “{name}”', { name }),
+};
 
 async function writeExisting(id: string, link: WriteLink): Promise<void> {
   const editor = useEditor.getState();
@@ -53,7 +58,7 @@ async function create(link: WriteLink): Promise<string | null> {
   const { nodes } = useLibrary.getState();
   const folder = parent === '' ? '' : nodes.find((n) => n.kind === 'folder' && n.id.toLowerCase() === parent.toLowerCase())?.id;
   if (folder === undefined) {
-    flash(`There’s no folder “${parent}” in your library`);
+    flash(t('There’s no folder “{folder}” in your library', { folder: parent }));
     return null;
   }
   const backend = getBackend();
@@ -66,7 +71,7 @@ async function create(link: WriteLink): Promise<string | null> {
 /** Carries out a write link; returns the document's id when something was written. */
 export async function writeLink(link: WriteLink): Promise<string | null> {
   if (!sameSecret(link.token, useSettings.getState().automationToken)) {
-    flash('To let other apps change documents, use the token in Settings ▸ Automation');
+    flash(t('To let other apps change documents, use the token in Settings ▸ Automation'));
     return null;
   }
   const wanted = link.path.toLowerCase();
@@ -76,11 +81,11 @@ export async function writeLink(link: WriteLink): Promise<string | null> {
     if (id === null) return null;
     if (existing) await writeExisting(id, link);
     await useLibrary.getState().refresh();
-    flash(existing ? `${DONE[link.mode]} “${baseName(id)}”` : `Created “${baseName(id)}”`);
+    flash(existing ? DONE[link.mode](baseName(id)) : t('Created “{name}”', { name: baseName(id) }));
     return id;
   } catch (error) {
     console.error('margin://write failed', error);
-    flash(`Couldn’t write to “${baseName(link.path)}”`);
+    flash(t('Couldn’t write to “{name}”', { name: baseName(link.path) }));
     return null;
   }
 }

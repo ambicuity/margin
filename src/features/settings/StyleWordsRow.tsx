@@ -2,6 +2,7 @@
 // /regular expressions/ and -exceptions.
 
 import { useEffect, useMemo, useState } from 'react';
+import { t } from '../../i18n';
 import { compileCustom, splitPatternList } from '../../lib/style/customPatterns';
 import { cleanWords } from '../../stores/settingsSchema';
 import { useSettings } from '../../stores/settings';
@@ -22,19 +23,18 @@ export function StyleWordsRow() {
   return (
     <div className="prefs__row prefs__row--stack">
       <label className="prefs__text" htmlFor="prefs-style-words">
-        <span>Style check words</span>
+        <span>{t('Style check words')}</span>
         <span className="prefs__sub">
-          Words and phrases to flag, separated by commas (Focus ▸ Custom). Use /pattern/ for a regular
-          expression, and a leading minus (-very well) for text that should never be marked.
+          {t('Words and phrases to flag, separated by commas (Focus ▸ Custom). Use /pattern/ for a regular expression, and a leading minus (-very well) for text that should never be marked.')}
         </span>
       </label>
       <textarea id="prefs-style-words" className="prefs__words" rows={2} value={draft} spellCheck={false}
-        placeholder="synergy, /utili[sz]e/, -very well"
+        placeholder={t('synergy, /utili[sz]e/, -very well')}
         aria-describedby={ERRORS_ID}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => set({ styleCustom: parseWords(draft) })} />
       <p id={ERRORS_ID} role="status" className="prefs__sub prefs__warning">
-        {errors.map((e) => `${e.pattern} isn’t a valid pattern: ${e.message}.`).join(' ')}
+        {errors.map((e) => t('{pattern} isn’t a valid pattern: {message}.', { pattern: e.pattern, message: e.message })).join(' ')}
       </p>
     </div>
   );

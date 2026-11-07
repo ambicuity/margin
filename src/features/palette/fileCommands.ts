@@ -1,4 +1,5 @@
 /** File and Margin menu commands. */
+import { t } from '../../i18n';
 import { pathOf } from '../../stores/librarySelectors';
 import { openSettings } from '../settings/windowBridge';
 import { parentOf } from '../../stores/paths';
@@ -23,12 +24,12 @@ const isFavorite = (): boolean => {
 
 async function save(id: string): Promise<void> {
   await ed().saveNow(id);
-  flash(`Saved to ${pathOf(lib(), parentOf(id))}`);
+  flash(t('Saved to {folder}', { folder: pathOf(lib(), parentOf(id)) }));
 }
 
 async function revealInFinder(id: string): Promise<void> {
   if (!isTauri()) {
-    flash('Reveal in Finder needs the desktop app');
+    flash(t('Reveal in Finder needs the desktop app'));
     return;
   }
   const { revealItemInDir } = await import('@tauri-apps/plugin-opener');
@@ -36,7 +37,7 @@ async function revealInFinder(id: string): Promise<void> {
 }
 
 export const FILE_COMMANDS: Behaviors = {
-  about: { run: () => flash('Margin: a quiet place to write') },
+  about: { run: () => flash(t('Margin: a quiet place to write')) },
   settings: { run: () => openSettings() },
   restoreSamples: { run: restoreSampleDocuments },
   newDoc: { run: async () => { await newDocumentAndFocus(); } },
@@ -59,7 +60,7 @@ export const FILE_COMMANDS: Behaviors = {
   toggleFavorite: {
     run: withDoc((id) => lib().toggleFav(id)),
     checked: isFavorite,
-    dynamicLabel: () => (isFavorite() ? 'Remove from Favorites' : 'Add to Favorites'),
+    dynamicLabel: () => (isFavorite() ? t('Remove from Favorites') : t('Add to Favorites')),
   },
   revealInFinder: { run: withDoc(revealInFinder) },
   exportHtml: { run: () => exportDoc('html') },
