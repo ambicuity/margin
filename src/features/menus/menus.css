@@ -26,3 +26,9 @@
 .ctx-menu__sub {
   width: 250px;
 }
+
+/* A grammar explanation at the top of the editor menu is a sentence: let it wrap. */
+.ctx-menu .menu-item:disabled .menu-item__label {
+  white-space: normal;
+  line-height: 1.35;
+}

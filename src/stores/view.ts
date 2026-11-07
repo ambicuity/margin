@@ -11,11 +11,25 @@ export type PanelKey = 'sidebar' | 'list' | 'preview';
 /** The document inspector's tab (right edge of the document), or closed. */
 export type InspectorTab = 'outline' | 'statistics';
 
+/** A spelling or grammar issue under the pointer, with what macOS suggests. */
+export interface CheckAtPointer {
+  kind: 'spelling' | 'grammar';
+  from: number;
+  to: number;
+  word: string;
+  language: string;
+  suggestions: string[];
+  /** Grammar: what is wrong. */
+  message?: string | null;
+}
+
 export interface CtxMenu {
   kind: string;
   id: string | null;
   x: number;
   y: number;
+  /** Editor menu: the misspelling or grammar issue that was right-clicked. */
+  check?: CheckAtPointer;
 }
 
 export interface ViewState {

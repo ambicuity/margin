@@ -33,6 +33,7 @@ const CHECK_IDS: &[&str] = &[
     "toggleDistractionFree",
     "toggleDark",
     "toggleSpelling",
+    "toggleGrammar",
     "toggleSmartQuotes",
     "toggleFavorite",
     // Focus menu: four switches, each with its options.

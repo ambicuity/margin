@@ -15,6 +15,8 @@ import { dropTarget } from './extensions/dropTarget';
 import { tableEditing } from './extensions/tableEditing';
 import { sectionFolding } from './extensions/sectionFolding';
 import { snippetKeys } from './extensions/snippets';
+import { textCheck } from './extensions/textCheck';
+import { textChecker } from '../lib/text/textCheck';
 import type { Snippet } from '../lib/text/snippets';
 import type { Language } from '../lib/text/language';
 import { typewriter } from './extensions/typewriter';
@@ -42,6 +44,10 @@ export interface EditorViewProps {
   snippets?: readonly Snippet[];
   smartQuotes: boolean;
   spell: boolean;
+  /** Grammar underlines too (macOS's checker, in the app). */
+  grammar?: boolean;
+  /** The Language setting is Auto: each paragraph is checked in its own language. */
+  languageAuto?: boolean;
   /** The document's language: Style Check lists, Show Syntax tagger, spellchecker. */
   language: Language;
   font: string;
@@ -70,12 +76,17 @@ interface CachedDoc {
 /** Marks transactions that mirror an external `value` so they are not echoed through `onChange`. */
 const externalSync = Annotation.define<boolean>();
 
+/**
+ * In the app macOS's checker underlines (textCheck.ts), so WebKit's own stays
+ * off: it marked nothing reliably and would mark twice. The browser keeps it.
+ */
 function spellAttributes(spell: boolean, language: Language): Extension {
+  const native = spell && textChecker() === null;
   return EditorView.contentAttributes.of({
     lang: language,
     'aria-label': t('Document text'),
-    spellcheck: spell ? 'true' : 'false',
-    autocorrect: spell ? 'on' : 'off',
+    spellcheck: native ? 'true' : 'false',
+    autocorrect: native ? 'on' : 'off',
     autocapitalize: 'off',
   });
 }
@@ -123,6 +134,7 @@ function buildExtensions(refs: Refs): Extension[] {
     // Before markdownSetup's keys: inside a table, Tab and Return edit the table.
     tableEditing(),
     sectionFolding(),
+    textCheck(() => ({ spelling: p().spell, grammar: p().grammar ?? false, language: p().language, auto: p().languageAuto ?? true })),
     snippetKeys(() => p().snippets ?? [], locale),
     markdownSetup({ smartQuotes: () => p().smartQuotes }),
     placeholder(EMPTY_DOC_PLACEHOLDER),
@@ -280,7 +292,7 @@ export function useEditorView(parent: RefObject<HTMLDivElement | null>, props: E
 
   useEffect(() => {
     if (viewRef.current) reconfigureSettings(viewRef.current, refs);
-  }, [props.font, props.fontSize, props.lineChars, props.spell, props.language, props.focus, props.syntax, props.style, props.hiddenAuthors,
+  }, [props.font, props.fontSize, props.lineChars, props.spell, props.grammar, props.languageAuto, props.language, props.focus, props.syntax, props.style, props.hiddenAuthors,
     props.typewriter, props.smartQuotes, props.files, refs]);
 
   return handle;

@@ -97,7 +97,7 @@ function smartItems(name: string): CtxEntry[] {
 }
 
 export function contextItems(ctx: CtxMenu): CtxEntry[] {
-  if (ctx.kind === 'editor') return editorItems();
+  if (ctx.kind === 'editor') return editorItems(ctx.check);
   if (ctx.kind === 'trash') return trashItems(ctx.id);
   if (ctx.kind === 'smart' && ctx.id !== null) return smartItems(ctx.id);
   const node = lib().nodes.find((n) => n.id === ctx.id);

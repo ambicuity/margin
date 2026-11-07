@@ -630,5 +630,9 @@
   "unlock Margin": "Margin entsperren",
   "Margin is locked.": "Margin ist gesperrt.",
   "Locking needs macOS.": "Sperren braucht macOS.",
-  "{file} not found in library": "{file} nicht in der Bibliothek gefunden"
+  "{file} not found in library": "{file} nicht in der Bibliothek gefunden",
+  "Check Grammar": "Grammatik prüfen",
+  "No Guesses Found": "Keine Vorschläge",
+  "Learn Spelling": "Schreibweise lernen",
+  "Ignore Spelling": "Schreibweise ignorieren"
 }

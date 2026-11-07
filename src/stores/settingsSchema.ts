@@ -46,6 +46,8 @@ export interface Settings {
   sort: SortKey;
   smartQuotes: boolean;
   spell: boolean;
+  /** Grammar underlines from macOS (with spelling, editor/extensions/textCheck.ts). */
+  grammar: boolean;
   /** Focus mode: dim everything but the current sentence or paragraph. */
   focusOn: boolean;
   focusUnit: FocusUnit;
@@ -90,7 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'auto',
   sort: 'modified',
   smartQuotes: true,
-  spell: false,
+  spell: true,
+  grammar: true,
   focusOn: false,
   focusUnit: 'sentence',
   typewriter: false,
@@ -136,6 +139,7 @@ const RULES: { [K in keyof Settings]: Rule } = {
   sort: ['modified', 'created', 'name'],
   smartQuotes: 'boolean',
   spell: 'boolean',
+  grammar: 'boolean',
   focusOn: 'boolean',
   focusUnit: ['sentence', 'paragraph'],
   typewriter: 'boolean',

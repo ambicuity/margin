@@ -1,5 +1,8 @@
 // The CodeMirror editor wired to the stores, plus the missing-file notice.
 
+import { issueAt } from '../../editor/extensions/textCheck';
+import { textChecker } from '../../lib/text/textCheck';
+import type { CheckAtPointer } from '../../stores/view';
 import { useCallback, useEffect, useMemo, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { useDocumentLanguage } from './useDocumentLanguage';
 import { MarginEditor, type MarginEditorHandle } from '../../editor';
@@ -39,9 +42,26 @@ function useEditorCallbacks(files: { id: string; name: string }[]) {
   const onPasteFiles = useCallback((list: FileList) => void importDroppedFiles(list), []);
   const onContextMenu = useCallback((e: MouseEvent) => {
     e.preventDefault();
-    useView.getState().openCtx({ kind: 'editor', id: null, x: e.clientX, y: e.clientY });
+    const { clientX: x, clientY: y } = e;
+    void checkAtPointer(x, y).then((check) => useView.getState().openCtx({ kind: 'editor', id: null, x, y, check }));
   }, []);
   return { onChange, onCaret, onOpenWikilink, onDropFiles, onPasteFiles, onContextMenu };
+}
+
+/** The misspelling or grammar issue under the pointer, with macOS's suggestions. */
+async function checkAtPointer(x: number, y: number): Promise<CheckAtPointer | undefined> {
+  const view = getEditorHandle()?.view;
+  const pos = view?.posAtCoords({ x, y });
+  const issue = view && pos != null ? issueAt(view, pos) : null;
+  if (!issue) return undefined;
+  const base = { kind: issue.kind, from: issue.from, to: issue.to, word: issue.word, language: issue.language };
+  if (issue.kind === 'grammar') return { ...base, suggestions: issue.corrections, message: issue.message };
+  try {
+    return { ...base, suggestions: (await textChecker()?.guesses(issue.word, issue.language)) ?? [] };
+  } catch (error) {
+    console.warn('Could not get spelling suggestions', error);
+    return { ...base, suggestions: [] };
+  }
 }
 
 /** A click in the blank space below the editor puts the caret at the end of the text. */
@@ -97,6 +117,8 @@ export function EditorPane() {
           snippets={settings.snippets}
           smartQuotes={settings.smartQuotes}
           spell={settings.spell}
+          grammar={settings.grammar}
+          languageAuto={settings.language === 'auto'}
           language={language}
           font={settings.editorFont}
           fontSize={settings.fontSize}

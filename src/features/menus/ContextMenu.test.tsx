@@ -156,3 +156,24 @@ describe('pointer and focus', () => {
   });
 });
 
+describe('spelling and grammar in the editor menu', () => {
+  afterEach(() => setEditorHandle(null));
+
+  const labels = (entries: ReturnType<typeof editorItems>) => entries.map((e) => ('sep' in e ? '—' : (e as CtxItem).label));
+
+  it('a misspelled word: macOS’s suggestions first, then Learn and Ignore', () => {
+    setEditorHandle({ view: null, focus: () => undefined, getSelection: () => '', placeCaret: () => undefined } as never);
+    const items = editorItems({ kind: 'spelling', from: 5, to: 13, word: 'sentance', language: 'en', suggestions: ['sentence', 'sentience'] });
+    expect(labels(items).slice(0, 6)).toEqual(['sentence', 'sentience', '—', 'Learn Spelling', 'Ignore Spelling', '—']);
+  });
+
+  it('no suggestions says so; a grammar issue shows what is wrong and its corrections', () => {
+    setEditorHandle({ view: null, focus: () => undefined, getSelection: () => '', placeCaret: () => undefined } as never);
+    const none = editorItems({ kind: 'spelling', from: 0, to: 4, word: 'qzxv', language: 'en', suggestions: [] });
+    expect((none[0] as CtxItem)).toMatchObject({ label: 'No Guesses Found', disabled: true });
+    const grammar = editorItems({ kind: 'grammar', from: 4, to: 8, word: 'have', language: 'en', suggestions: ['has'], message: 'The verb doesn’t agree with “She”.' });
+    expect(labels(grammar).slice(0, 3)).toEqual(['The verb doesn’t agree with “She”.', 'has', '—']);
+    expect((grammar[0] as CtxItem).disabled).toBe(true);
+  });
+});
+

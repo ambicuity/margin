@@ -113,6 +113,9 @@
   --syn-noun: oklch(0.75 0.13 250);
   --syn-adv: oklch(0.75 0.13 315);
   --syn-verb: oklch(0.75 0.13 155);
+  /* Spelling and grammar underlines (editor/extensions/textCheck.ts), the Mac's red and green. */
+  --spelling: oklch(0.68 0.19 25);
+  --grammar: oklch(0.72 0.15 150);
   --syn-conj: oklch(0.75 0.13 80);
   --author-ai: oklch(0.72 0.03 250);
   --author-ref: oklch(0.74 0.07 70);
@@ -175,6 +178,8 @@
   --syn-noun: oklch(0.56 0.13 250);
   --syn-adv: oklch(0.56 0.13 315);
   --syn-verb: oklch(0.56 0.13 155);
+  --spelling: oklch(0.58 0.21 27);
+  --grammar: oklch(0.58 0.15 150);
   --syn-conj: oklch(0.56 0.13 80);
   --author-ai: oklch(0.52 0.04 250);
   --author-ref: oklch(0.52 0.08 60);

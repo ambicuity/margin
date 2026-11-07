@@ -72,6 +72,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Spelling now works: WebKit's own checker marked nothing in the app (not even typed words). Margin now asks macOS's checker (as TextEdit does) about the paragraphs on screen and draws dotted red underlines, plus green ones for grammar (new: Edit ▸ Check Grammar). Each paragraph is checked in its own language with Auto; right-click shows the Mac's suggestions, Learn Spelling and Ignore Spelling. Code, links, URLs, tags and content blocks are never marked; headings and tables get no grammar marks. Spelling and grammar are on by default.
+
 - A content block whose file isn't in the library now says “/file not found in library” in the interface language, in the preview and in exports (it was English-only, and missing from exports).
 
 - A hidden sidebar or library list can be shown again from a button at the start of the document toolbar (as well as ⌘1 / ⌘2); before, nothing on screen brought it back.

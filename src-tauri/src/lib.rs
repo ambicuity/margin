@@ -3,6 +3,7 @@ mod commands;
 mod convert;
 mod i18n;
 mod lock;
+mod textcheck;
 mod display;
 mod menu;
 mod print;
@@ -37,6 +38,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            textcheck::check_texts,
+            textcheck::spelling_guesses,
+            textcheck::learn_word,
+            textcheck::ignore_word,
             lock::app_lock,
             lock::app_unlock,
             lock::app_lock_info,

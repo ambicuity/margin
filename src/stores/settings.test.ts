@@ -38,7 +38,9 @@ describe('useSettings', () => {
     expect(s.sort).toBe('modified');
     expect(s.typewriter).toBe(false);
     expect(s.smartQuotes).toBe(true);
-    expect(s.spell).toBe(false);
+    // Spelling and grammar are on from the start (macOS's checker, textCheck.ts), as in Mac writing apps.
+    expect(s.spell).toBe(true);
+    expect(s.grammar).toBe(true);
     expect(s.styleCheck).toBe(false);
     expect(s.syntaxOn).toBe(false);
     expect(s.focusOn).toBe(false);

@@ -200,6 +200,11 @@
       "label": "Check Spelling"
     },
     {
+      "id": "toggleGrammar",
+      "group": "edit",
+      "label": "Check Grammar"
+    },
+    {
       "id": "toggleSmartQuotes",
       "group": "edit",
       "label": "Smart Quotes"

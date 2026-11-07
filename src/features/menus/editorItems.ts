@@ -7,6 +7,9 @@ import { copyText } from '../palette/commandContext';
 import { setSearchIntent } from '../palette/intents';
 import { SEP, type CtxEntry } from './menuTypes';
 import { t } from '../../i18n';
+import type { CheckAtPointer } from '../../stores/view';
+import { textChecker } from '../../lib/text/textCheck';
+import { recheck } from '../../editor/extensions/textCheck';
 import { TONE_LABELS, TONES, type AssistantAction } from '../../lib/ai/prompts';
 import { openAssistantWith } from '../assistant/assistantIntent';
 
@@ -72,10 +75,43 @@ function aiMenu(sel: string): CtxEntry {
   };
 }
 
-export function editorItems(): CtxEntry[] {
+/** Puts `text` in place of the issue, if the text there is still what was checked. */
+function correct(check: CheckAtPointer, text: string): void {
+  const view = getEditorHandle()?.view;
+  if (!view || view.state.sliceDoc(check.from, check.to) !== check.word) return;
+  view.dispatch({ changes: { from: check.from, to: check.to, insert: text }, selection: { anchor: check.from + text.length }, userEvent: 'input.complete' });
+  view.focus();
+}
+
+/** Learn or Ignore, then check the text again so the mark goes. */
+const remember = (how: 'learn' | 'ignore', word: string) => async (): Promise<void> => {
+  const checker = textChecker();
+  const view = getEditorHandle()?.view;
+  if (!checker) return;
+  await (how === 'learn' ? checker.learn(word) : checker.ignore(word));
+  if (view) await recheck(view);
+};
+
+const MAX_SUGGESTIONS = 6;
+
+/** The top of the menu on a misspelling or grammar issue, as in any Mac app. */
+function checkItems(check: CheckAtPointer): CtxEntry[] {
+  const fixes: CtxEntry[] = check.suggestions.slice(0, MAX_SUGGESTIONS).map((s) => ({ label: s, run: () => correct(check, s) }));
+  if (check.kind === 'grammar') {
+    return [...(check.message ? [{ label: check.message, disabled: true }] : []), ...fixes, SEP];
+  }
+  return [
+    ...(fixes.length ? fixes : [{ label: t('No Guesses Found'), disabled: true }]), SEP,
+    { label: t('Learn Spelling'), run: remember('learn', check.word) },
+    { label: t('Ignore Spelling'), run: remember('ignore', check.word) }, SEP,
+  ];
+}
+
+export function editorItems(check?: CheckAtPointer): CtxEntry[] {
   const sel = getEditorHandle()?.getSelection() ?? '';
   const spell = useSettings.getState().spell;
   return [
+    ...(check ? checkItems(check) : []),
     { label: t('Cut'), kbd: '⌘X', disabled: !sel, run: cut },
     { label: t('Copy'), kbd: '⌘C', disabled: !sel, run: copy },
     { label: t('Paste'), kbd: '⌘V', run: paste }, SEP,

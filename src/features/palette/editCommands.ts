@@ -34,6 +34,7 @@ export const EDIT_COMMANDS: Behaviors = {
   writingTools: { run: () => openWritingTools(), disabled: () => activeId() === null },
   listen: { run: () => toggleListen(), disabled: () => activeId() === null },
   toggleSpelling: { run: () => prefs().set({ spell: !prefs().spell }), checked: () => prefs().spell },
+  toggleGrammar: { run: () => prefs().set({ grammar: !prefs().grammar }), checked: () => prefs().grammar },
   toggleSmartQuotes: {
     run: () => prefs().set({ smartQuotes: !prefs().smartQuotes }),
     checked: () => prefs().smartQuotes,
