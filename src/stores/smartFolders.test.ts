@@ -51,3 +51,14 @@ describe('smart folder view', () => {
     expect(filesIn(state, `${SMART_PREFIX}Gone`, 'modified', '', texts)).toEqual([]);
   });
 });
+
+describe('smart folder names at the length limit', () => {
+  it('a long name gets a distinct number that still fits', () => {
+    const long = 'x'.repeat(80);
+    const first = addSmartFolder([], long, 'a');
+    const second = addSmartFolder(first.list, long, 'b');
+    expect(second.name).not.toBe(first.name);
+    expect(second.name.length).toBeLessThanOrEqual(60);
+    expect(cleanSmartFolders(second.list)).toHaveLength(2);
+  });
+});

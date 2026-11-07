@@ -69,7 +69,9 @@ function readToken(q: string, start: number): { token: Token | null; next: numbe
   }
   if (q[i] === '"') {
     const close = q.indexOf('"', i + 1);
-    if (close > i + 1) return clause({ kind: 'text', value: squash(q.slice(i + 1, close)), field }, close + 1);
+    const phrase = close > i ? squash(q.slice(i + 1, close)) : '';
+    if (phrase) return clause({ kind: 'text', value: phrase, field }, close + 1);
+    if (close > i) return { token: null, next: close + 1 }; // "" or "  ": nothing to look for
     i += 1; // unclosed quote: ignore it
   }
   let end = i;
@@ -117,16 +119,35 @@ function group(tokens: Token[]): Clause[] {
   return clauses;
 }
 
-interface Prepared {
-  doc: SearchDoc;
+/** What every query needs from a document's text, worked out once per text. */
+interface Derived {
+  text: string;
+  docName: string;
   all: string;
   name: string;
   words?: string[];
 }
 
+interface Prepared {
+  doc: SearchDoc;
+  derived: Derived;
+}
+
+/** Typing in the palette re-runs the query over the whole library: keep each document's lowercased text. */
+const derivedOf = new WeakMap<SearchDoc, Derived>();
+
+function prepare(doc: SearchDoc): Prepared {
+  let derived = derivedOf.get(doc);
+  if (!derived || derived.text !== doc.text || derived.docName !== doc.name) {
+    derived = { text: doc.text, docName: doc.name, all: squash(`${doc.name} ${doc.text}`), name: squash(doc.name) };
+    derivedOf.set(doc, derived);
+  }
+  return { doc, derived };
+}
+
 function wordsOf(p: Prepared): string[] {
-  p.words ??= (p.doc.text.toLowerCase().match(WORD_RE) ?? []);
-  return p.words;
+  p.derived.words ??= (p.doc.text.toLowerCase().match(WORD_RE) ?? []);
+  return p.derived.words;
 }
 
 function isNear(p: Prepared, a: string, b: string, distance: number): boolean {
@@ -134,6 +155,13 @@ function isNear(p: Prepared, a: string, b: string, distance: number): boolean {
   let lastB = -Infinity;
   const words = wordsOf(p);
   for (let i = 0; i < words.length; i++) {
+    if (a === b) {
+      // NEAR(rome, rome): two occurrences within the distance.
+      if (words[i] !== a) continue;
+      if (i - lastA <= distance) return true;
+      lastA = i;
+      continue;
+    }
     if (words[i] === a) lastA = i;
     if (words[i] === b) lastB = i;
     if ((words[i] === a || words[i] === b) && Math.abs(lastA - lastB) <= distance) return true;
@@ -143,7 +171,7 @@ function isNear(p: Prepared, a: string, b: string, distance: number): boolean {
 
 function test(p: Prepared, term: Term): boolean {
   switch (term.kind) {
-    case 'text': return (term.field === 'name' ? p.name : p.all).includes(term.value);
+    case 'text': return (term.field === 'name' ? p.derived.name : p.derived.all).includes(term.value);
     case 'tag': return p.doc.tags.includes(term.value);
     case 'task': return (term.done ? DONE_TASK_RE : OPEN_TASK_RE).test(p.doc.text);
     case 'near': return isNear(p, term.a, term.b, term.distance);
@@ -157,8 +185,8 @@ export function compileQuery(query: string): CompiledQuery {
     isEmpty: clauses.length === 0,
     matches: (doc) => {
       if (clauses.length === 0) return true;
-      const prepared: Prepared = { doc, all: squash(`${doc.name} ${doc.text}`), name: squash(doc.name) };
-      return clauses.every((c) => test(prepared, c.term) !== c.negated);
+      const p = prepare(doc);
+      return clauses.every((c) => test(p, c.term) !== c.negated);
     },
   };
 }

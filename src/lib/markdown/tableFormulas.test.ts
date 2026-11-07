@@ -34,3 +34,10 @@ describe('table formulas', () => {
     expect(cells(renderMarkdown(md, opts))).toEqual(['A', '10', '20', '30', 'B', '5', '7', '12', 'Total', '15', '27', '42']);
   });
 });
+
+describe('formula signs', () => {
+  it('a sum that is zero but for float noise shows no minus', () => {
+    expect(evaluateFormula('=SUM(above)', ['-0.1', '-0.2', '0.3'])).toBe('0.0');
+    expect(evaluateFormula('=SUM(above)', ['-0.1', '-0.2'])).toBe('-0.3');
+  });
+});

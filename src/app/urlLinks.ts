@@ -37,7 +37,10 @@ export async function handleMarginLink(link: MarginLink): Promise<void> {
     if (!id || !link.open) return;
     await openDocument(id);
   } else if (link.action === 'open') {
-    const node = useLibrary.getState().nodes.find((n) => n.kind === 'file' && n.id.toLowerCase() === link.path.toLowerCase());
+    // Like margin://write, a path without an extension means the .md document.
+    const wanted = [link.path, `${link.path}.md`].map((p) => p.toLowerCase());
+    const files = useLibrary.getState().nodes.filter((n) => n.kind === 'file');
+    const node = wanted.map((w) => files.find((n) => n.id.toLowerCase() === w)).find(Boolean);
     if (!node) {
       flash(t('“{path}” isn’t in your library', { path: link.path }));
       return;
@@ -66,13 +69,28 @@ async function whenLibraryLoaded(): Promise<void> {
   });
 }
 
-export async function handleUrls(urls: readonly string[]): Promise<void> {
-  await whenLibraryLoaded();
-  for (const url of urls) {
-    const link = parseMarginUrl(url);
-    if (link) await handleMarginLink(link);
-    else flash(t('Margin can’t open that link'));
-  }
+/** Links run one after another, so two never pick the same new name or race on a document. */
+let queue: Promise<void> = Promise.resolve();
+
+export function handleUrls(urls: readonly string[]): Promise<void> {
+  const run = async (): Promise<void> => {
+    await whenLibraryLoaded();
+    for (const url of urls) {
+      const link = parseMarginUrl(url);
+      if (!link) {
+        flash(t('Margin can’t open that link'));
+        continue;
+      }
+      try {
+        await handleMarginLink(link);
+      } catch (error) {
+        console.error('Could not follow a margin:// link', error);
+        flash(t('Margin couldn’t follow that link'));
+      }
+    }
+  };
+  queue = queue.then(run);
+  return queue;
 }
 
 /** Handles margin:// links for as long as the app runs (call once, in App). */

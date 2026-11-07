@@ -30,9 +30,11 @@ function uniqueName(list: readonly SmartFolder[], wanted: string): string {
   const base = wanted.trim().slice(0, SMART_NAME_MAX) || 'Smart Folder';
   const taken = new Set(list.map((f) => f.name));
   if (!taken.has(base)) return base;
+  // The number must fit within the limit, or cleaning would cut it off again.
+  const numbered = (n: number): string => `${base.slice(0, SMART_NAME_MAX - ` ${n}`.length).trimEnd()} ${n}`;
   let n = 2;
-  while (taken.has(`${base} ${n}`)) n += 1;
-  return `${base} ${n}`;
+  while (taken.has(numbered(n))) n += 1;
+  return numbered(n);
 }
 
 export function addSmartFolder(list: readonly SmartFolder[], name: string, query: string): { list: SmartFolder[]; name: string } {

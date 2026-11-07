@@ -51,3 +51,22 @@ describe('custom patterns in Style Check', () => {
     expect(words('utilise `utilise`', ['/utilise/'])).toEqual(['utilise']);
   });
 });
+
+describe('pattern safety and syntax', () => {
+  it('rejects patterns that could take forever (nested repeats)', () => {
+    for (const p of ['/(a+)+$/', '/(x*)*/', '/(?:ab+){2,}/']) {
+      expect(compileCustom([p]).errors.map((e) => e.pattern)).toEqual([p]);
+    }
+    expect(compileCustom(['/(ab)+/', '/colou?r/']).errors).toEqual([]);
+  });
+
+  it('a regex left open ends at the line', () => {
+    expect(splitPatternList('/unclosed\nword')).toEqual(['/unclosed', 'word']);
+  });
+
+  it('^ and $ work per line, and /…/flags is a regex', () => {
+    expect(words('One.\nVery good.', ['/^very/'])).toEqual(['Very']);
+    expect(words('A Very big day', ['/very/i'])).toEqual(['Very']);
+    expect(compileCustom(['/x/q']).errors).toHaveLength(1);
+  });
+});

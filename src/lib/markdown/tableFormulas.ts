@@ -62,7 +62,9 @@ export function evaluateFormula(formula: string, range: readonly string[]): stri
   const same = (key: 'currency' | 'percent') => fn !== 'COUNT' && inputs.length > 0 && inputs.every((p) => p[key] === inputs[0]![key]);
   const currency = same('currency') ? inputs[0]!.currency : '';
   const percent = same('percent') && inputs[0]!.percent ? '%' : '';
-  return `${value < 0 ? '-' : ''}${currency}${number}${percent}`;
+  // Float noise (-0.1 - 0.2 + 0.3) rounds to zero: no minus on a shown zero.
+  const negative = value < 0 && /[1-9]/.test(number);
+  return `${negative ? '-' : ''}${currency}${number}${percent}`;
 }
 
 function evaluateTable(table: Table): void {

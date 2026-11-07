@@ -71,3 +71,21 @@ describe('search query language', () => {
     expect(compileQuery('').isEmpty).toBe(true);
   });
 });
+
+describe('search edge cases', () => {
+  it('NEAR(a, a) needs the word twice', () => {
+    expect(compileQuery('NEAR(rome, rome)').matches(doc('a.md', 'Rome only once'))).toBe(false);
+    expect(compileQuery('NEAR(rome, rome, 3)').matches(doc('a.md', 'Rome and Rome'))).toBe(true);
+  });
+
+  it('an empty phrase is ignored, not searched for as a quote', () => {
+    expect(compileQuery('""').isEmpty).toBe(true);
+    expect(names('"" pasta')).toEqual(['Trip to Rome.md', 'Groceries.md']);
+  });
+
+  it('the same document matched again gives the same answer (prepared once)', () => {
+    const q = compileQuery('pasta');
+    const d = DOCS[0]!;
+    expect([q.matches(d), q.matches(d), compileQuery('rome').matches(d)]).toEqual([true, true, true]);
+  });
+});

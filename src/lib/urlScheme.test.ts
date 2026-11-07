@@ -63,3 +63,8 @@ describe('parseMarginUrl', () => {
   });
 });
 
+describe('link details', () => {
+  it('the action is case-insensitive', () => {
+    expect(parseMarginUrl('margin://OPEN?path=Notes.md')).toEqual({ action: 'open', path: 'Notes.md' });
+  });
+});

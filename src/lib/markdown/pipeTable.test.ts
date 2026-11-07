@@ -43,3 +43,11 @@ describe('pipe tables', () => {
     expect(formatTable(['a | b', '--|--', '1 | 2'])).toEqual(['| a   | b   |', '| --- | --- |', '| 1   | 2   |']);
   });
 });
+
+describe('escaped pipes at the end of a row', () => {
+  it('a row ending in an escaped pipe keeps its last cell', () => {
+    const line = '| a | b \\|';
+    expect(cellRanges(line).map((r) => line.slice(r.from, r.to))).toEqual(['a', 'b \\|']);
+    expect(formatTable(['| A | B |', '|---|---|', line])[2]).toContain('b \\|');
+  });
+});

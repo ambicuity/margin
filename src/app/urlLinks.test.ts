@@ -4,7 +4,7 @@ import { useLibrary } from '../stores/library';
 import { useSettings } from '../stores/settings';
 import { useView } from '../stores/view';
 import { setupWelcomeLibrary } from '../features/document/testSetup';
-import { handleMarginLink } from './urlLinks';
+import { handleMarginLink, handleUrls } from './urlLinks';
 
 describe('handleMarginLink', () => {
   let backend: Awaited<ReturnType<typeof setupWelcomeLibrary>>;
@@ -94,3 +94,16 @@ describe('handleMarginLink', () => {
   });
 });
 
+describe('links one at a time', () => {
+  it('open finds a document without its .md', async () => {
+    await setupWelcomeLibrary();
+    await handleMarginLink({ action: 'open', path: 'Research/Earth' });
+    expect(useEditor.getState().activeId).toBe('Research/Earth.md');
+  });
+
+  it('links that arrive together never pick the same new name', async () => {
+    const backend = await setupWelcomeLibrary();
+    await Promise.all([handleUrls(['margin://new?title=Quick&text=a']), handleUrls(['margin://new?title=Quick&text=b'])]);
+    expect([backend.files.get('Quick.md'), backend.files.get('Quick 2.md')]).toEqual(['a', 'b']);
+  });
+});

@@ -5,13 +5,24 @@
 import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
 
-/** Word tables have no header row and wrap cell text in <p>; pipe tables need both fixed. */
+/** Stands in for a pipe inside a cell until the Markdown is written (then `\|`). */
+const CELL_PIPE = '\uE000';
+const BLOCKS = 'p, li, div, h1, h2, h3, h4, h5, h6, blockquote, pre';
+
+/** A cell's text as one line: its paragraphs, list items and other blocks joined with <br>. */
+function flattenCell(cell: Element): void {
+  const leaves = Array.from(cell.querySelectorAll(BLOCKS)).filter((b) => !b.querySelector(BLOCKS));
+  if (leaves.length) cell.innerHTML = leaves.map((b) => b.innerHTML.trim()).filter(Boolean).join('<br>');
+  const walker = cell.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    n.nodeValue = (n.nodeValue ?? '').replace(/\|/g, CELL_PIPE).replace(/\s*\n\s*/g, ' ');
+  }
+}
+
+/** Word tables have no header row and put blocks in cells; a pipe table needs one header and one line per row. */
 function prepareTables(doc: Document): void {
   for (const table of Array.from(doc.querySelectorAll('table'))) {
-    for (const cell of Array.from(table.querySelectorAll('td, th'))) {
-      const parts = Array.from(cell.querySelectorAll('p')).map((p) => p.innerHTML);
-      if (parts.length) cell.innerHTML = parts.join('<br>');
-    }
+    for (const cell of Array.from(table.querySelectorAll('td, th'))) flattenCell(cell);
     const first = table.querySelector('tr');
     for (const td of Array.from(first?.querySelectorAll('td') ?? [])) {
       const th = doc.createElement('th');
@@ -34,6 +45,10 @@ function service(): TurndownService {
       return `${marker}${body}${node.nextSibling ? '\n' : ''}`;
     },
   });
+  td.addRule('cellLineBreak', {
+    filter: (node) => node.nodeName === 'BR' && !!node.parentElement?.closest('td, th'),
+    replacement: () => '<br>',
+  });
   td.addRule('contentBlockImage', {
     filter: 'img',
     replacement: (_content, node) => {
@@ -48,5 +63,6 @@ function service(): TurndownService {
 export function htmlToMarkdown(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   prepareTables(doc);
-  return `${service().turndown(doc.body.innerHTML).replace(/\n{3,}/g, '\n\n').trim()}\n`;
+  const markdown = service().turndown(doc.body.innerHTML).replace(/\n{3,}/g, '\n\n').trim();
+  return `${markdown.replaceAll(CELL_PIPE, '\\|')}\n`;
 }

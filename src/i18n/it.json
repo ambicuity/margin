@@ -581,5 +581,8 @@
   "Check before replacing: this answer changes {items}": "Controlla prima di sostituire: questa risposta modifica {items}",
   "Margin isn’t ready yet.": "Margin non è ancora pronto.",
   "No document is open in Margin.": "Nessun documento è aperto in Margin.",
-  "Say which document or words, for example: open document \"Welcome.md\".": "Indica il documento o le parole, ad esempio: open document \"Welcome.md\"."
+  "Say which document or words, for example: open document \"Welcome.md\".": "Indica il documento o le parole, ad esempio: open document \"Welcome.md\".",
+  "A repeat inside a repeat can freeze Margin; simplify the pattern": "Una ripetizione dentro un’altra può bloccare Margin; semplifica lo schema",
+  "Margin couldn’t follow that link": "Margin non è riuscito a seguire quel link",
+  "The document took too long to convert": "La conversione del documento ha richiesto troppo tempo"
 }

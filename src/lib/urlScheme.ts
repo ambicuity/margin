@@ -65,7 +65,7 @@ export function parseMarginUrl(raw: string): MarginLink | null {
   }
   if (url.protocol !== 'margin:') return null;
   const q = url.searchParams;
-  switch (url.host) {
+  switch (url.host.toLowerCase()) {
     case 'new': {
       const text = q.get('text') ?? '';
       return text.length > MAX_URL_TEXT ? null : { action: 'new', text, title: fileTitle(q.get('title')) };

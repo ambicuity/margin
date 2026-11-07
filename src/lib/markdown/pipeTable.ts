@@ -33,7 +33,9 @@ export function findTable(lines: readonly string[], index: number): { from: numb
 export function cellRanges(line: string): { from: number; to: number }[] {
   const bars = pipes(line);
   const edges = [line.trimStart().startsWith('|') ? bars[0]! : -1, ...bars.filter((_, i) => i > 0 || !line.trimStart().startsWith('|'))];
-  if (!line.trimEnd().endsWith('|')) edges.push(line.length);
+  // Closed only by an unescaped pipe: `b \|` at the end is cell text.
+  const closed = bars.length > 0 && bars[bars.length - 1] === line.trimEnd().length - 1;
+  if (!closed) edges.push(line.length);
   const out: { from: number; to: number }[] = [];
   for (let i = 0; i + 1 < edges.length; i += 1) {
     const start = edges[i]! + 1;
