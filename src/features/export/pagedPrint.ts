@@ -5,6 +5,7 @@
 
 import type { PaperSize } from '../../lib/backend';
 import { computePageBreaks } from '../preview/usePagination';
+import { t } from '../../i18n';
 
 /** CSS pixels per point. */
 const PX_PER_PT = 96 / 72;
@@ -137,7 +138,7 @@ export async function layoutPages(root: HTMLElement, article: HTMLElement, decor
     planned.blocks.forEach((b) => body.appendChild(blocks[b]!));
     page.append(body);
     if (decor.header) page.prepend(margin('print-page__header', decor.title, box));
-    if (decor.pageNumbers) page.append(margin('print-page__footer', `${i + 1} of ${plan.length}`, box));
+    if (decor.pageNumbers) page.append(margin('print-page__footer', t('{page} of {total}', { page: i + 1, total: plan.length }), box));
     sheets.push(page);
   });
   // Each sheet is the whole paper, so the printed page has no margins of its own.

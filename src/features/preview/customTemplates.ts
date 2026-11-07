@@ -9,6 +9,7 @@ import { customName, scopeCss, templateValue } from '../../lib/export/customTemp
 import { useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
+import { t } from '../../i18n';
 
 /** Where custom CSS applies: the preview and print articles, never the app. */
 export const TEMPLATE_SCOPE = '.pv-article[data-custom-template]';
@@ -53,7 +54,7 @@ export const useCustomTemplates = create<CustomTemplatesState>((set, get) => ({
       const name = await getBackend().importTemplate(folder);
       await get().load();
       useSettings.getState().set({ template: templateValue(name) });
-      flash(`Added the template “${name}”`);
+      flash(t('Added the template “{name}”', { name }));
     } catch (error) {
       flash(error instanceof Error ? error.message : String(error));
     }

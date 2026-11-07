@@ -10,6 +10,7 @@ import { useView } from '../../stores/view';
 import { getEditorHandle } from '../document/editorRef';
 import { useTextIndex } from '../library/textIndex';
 import { buildRenderOptions } from '../preview/renderOptions';
+import { t } from '../../i18n';
 
 export type CopyKind = 'html' | 'rich';
 
@@ -45,6 +46,12 @@ function renderForClipboard(markdown: string): string {
   return replaceCheckboxes(renderMarkdown(markdown, options)).trim();
 }
 
+/** The toast after a copy, as whole sentences so each can be translated. */
+function copiedMessage(isSelection: boolean, isHtml: boolean): string {
+  if (isSelection) return isHtml ? t('Copied the selection as HTML') : t('Copied the selection as rich text');
+  return isHtml ? t('Copied the document as HTML') : t('Copied the document as rich text');
+}
+
 export async function copyDocument(
   kind: CopyKind,
   writer: ClipboardWriter = defaultWriter,
@@ -59,8 +66,8 @@ export async function copyDocument(
     else await writer.html(html, markdown);
   } catch (error) {
     console.error('Could not copy to the clipboard', error);
-    flash('Couldn’t copy to the clipboard');
+    flash(t('Couldn’t copy to the clipboard'));
     return;
   }
-  flash(`Copied the ${hasSelection ? 'selection' : 'document'} as ${kind === 'html' ? 'HTML' : 'rich text'}`);
+  flash(copiedMessage(hasSelection, kind === 'html'));
 }

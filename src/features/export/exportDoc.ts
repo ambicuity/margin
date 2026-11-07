@@ -18,6 +18,7 @@ import { buildRenderOptions } from '../preview/renderOptions';
 import { activeCustomTemplate, scopedTemplateCss } from '../preview/customTemplates';
 import { builtinFor } from '../../lib/export/customTemplate';
 import { preparePrintRoot, printRoot } from './printRoot';
+import { t } from '../../i18n';
 
 export type ExportKind = 'html' | 'md' | 'docx' | 'pdf';
 
@@ -95,7 +96,7 @@ async function printPdf(doc: Doc): Promise<void> {
     await getBackend().print(stripExt(doc.name));
   } catch (error) {
     console.error('Could not open the print panel', error);
-    flash('Couldn’t open the print panel');
+    flash(t('Couldn’t open the print panel'));
   }
 }
 
@@ -109,7 +110,7 @@ function activeDoc(): Doc | null {
 export async function exportDoc(kind: ExportKind): Promise<void> {
   const doc = activeDoc();
   if (!doc) {
-    flash('Open a document to export it');
+    flash(t('Open a document to export it'));
     return;
   }
   if (kind === 'pdf') return printPdf(doc);
@@ -118,5 +119,5 @@ export async function exportDoc(kind: ExportKind): Promise<void> {
   const path = await backend.pickSavePath(payload.fileName);
   if (!path) return;
   await backend.saveBytes(path, payload.bytes);
-  flash(`Exported ${basename(path)}`);
+  flash(t('Exported {name}', { name: basename(path) }));
 }

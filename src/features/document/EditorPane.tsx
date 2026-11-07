@@ -14,11 +14,12 @@ import { useFileRefs } from './useActiveDoc';
 import type { AuthorSpan } from '../../lib/authors/spans';
 import { useAuthors } from '../../stores/authors';
 import { activeModes } from '../modes/modes';
+import { t } from '../../i18n';
 
 function MissingNotice() {
   const missing = useEditor((s) => s.activeId !== null && s.missing.includes(s.activeId));
   if (!missing) return null;
-  return <div className="editor-pane__notice" role="status">This file was moved or deleted outside Margin. Your text is kept here; press ⌘S to save it again.</div>;
+  return <div className="editor-pane__notice" role="status">{t('This file was moved or deleted outside Margin. Your text is kept here; press ⌘S to save it again.')}</div>;
 }
 
 function useEditorCallbacks(files: { id: string; name: string }[]) {
@@ -32,7 +33,7 @@ function useEditorCallbacks(files: { id: string; name: string }[]) {
   const onOpenWikilink = useCallback((name: string) => {
     const id = resolveWikilink(name, filesRef.current);
     if (id) void useEditor.getState().open(id);
-    else useView.getState().flash(`No document named “${name}”`);
+    else useView.getState().flash(t('No document named “{name}”', { name }));
   }, []);
   const onDropFiles = useCallback((list: FileList, at?: number) => void importDroppedFiles(list, at), []);
   const onPasteFiles = useCallback((list: FileList) => void importDroppedFiles(list), []);
@@ -76,7 +77,7 @@ export function EditorPane() {
   }, [activeId === null]);
 
   if (activeId === null) {
-    return <div className="editor-pane editor-pane--empty">Create a document to start writing</div>;
+    return <div className="editor-pane editor-pane--empty">{t('Create a document to start writing')}</div>;
   }
   return (
     <div className="editor-pane">

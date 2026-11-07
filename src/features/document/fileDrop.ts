@@ -11,6 +11,7 @@ import { joinPath, parentOf } from '../../stores/paths';
 import { useView } from '../../stores/view';
 import { importOfficeDocument, OFFICE_RE } from '../palette/importDocument';
 import { getEditorHandle } from './editorRef';
+import { t } from '../../i18n';
 
 const IMAGE_RE = /\.(jpe?g|png|gif|webp)$/i;
 const TEXT_RE = /\.(md|txt|csv)$/i;
@@ -92,7 +93,7 @@ async function handleOne(file: File, parent: string, images: string[], opened: s
   if (IMAGE_RE.test(file.name)) images.push(await saveImage(file, parent));
   else if (TEXT_RE.test(file.name)) opened.push(await importText(file, parent));
   else if (OFFICE_RE.test(file.name)) opened.push(await importOfficeDocument(file.name, new Uint8Array(await file.arrayBuffer()), parent));
-  else useView.getState().flash(`Margin can’t open “${file.name}”`);
+  else useView.getState().flash(t('Margin can’t open “{name}”', { name: file.name }));
 }
 
 /** `at`: the document position the files were dropped on, if known. */
@@ -106,7 +107,7 @@ export async function importDroppedFiles(files: FileList, at?: number): Promise<
     for (const file of Array.from(files)) await handleOne(file, parent, images, opened);
   } catch (error) {
     console.error('Could not import dropped files', error);
-    useView.getState().flash('Couldn’t import the dropped file');
+    useView.getState().flash(t('Couldn’t import the dropped file'));
   }
   if (images.length || opened.length) await useLibrary.getState().refresh();
   if (images.length) insertEmbeds(id, images, at);

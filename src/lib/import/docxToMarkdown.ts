@@ -5,6 +5,7 @@
 // mammoth is loaded only when a Word file is imported.
 
 import { htmlToMarkdown } from './htmlToMarkdown';
+import { t } from '../../i18n';
 
 export interface SavedImage {
   bytes: Uint8Array;
@@ -32,7 +33,7 @@ export async function docxToMarkdown(buffer: ArrayBuffer, options: DocxImportOpt
     });
     html = result.value;
   } catch (error) {
-    throw new Error(`This file is not a Word document (.docx), or it is damaged: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(t('This file is not a Word document (.docx), or it is damaged: {reason}', { reason: error instanceof Error ? error.message : String(error) }));
   }
   return htmlToMarkdown(html);
 }

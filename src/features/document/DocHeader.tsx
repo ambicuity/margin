@@ -12,19 +12,22 @@ import { ChevronDown, ChevronLeft, ChevronRight, DocIcon, PlayIcon, SearchIcon }
 import { TitlePopover } from './TitlePopover';
 import { useActiveDoc } from './useActiveDoc';
 import { ViewMenu } from './ViewMenu';
+import { t } from '../../i18n';
 
 export const HEADER_HEIGHT = 56;
 
+const docName = (id: string): string => stripExt(nameOf(id));
 /** "Back to Welcome" when there is somewhere to go, plain "Back" otherwise. */
-const navLabel = (verb: string, id: string | undefined): string => (id ? `${verb} to ${stripExt(nameOf(id))}` : verb);
+const backLabelFor = (id: string | undefined): string => (id ? t('Back to {name}', { name: docName(id) }) : t('Back'));
+const forwardLabelFor = (id: string | undefined): string => (id ? t('Forward to {name}', { name: docName(id) }) : t('Forward'));
 
 function HistoryButtons() {
   const backTo = useEditor((s) => s.hist[s.hist.length - 1]);
   const forwardTo = useEditor((s) => s.fwd[0]);
   const back = useEditor((s) => s.back);
   const forward = useEditor((s) => s.forward);
-  const backLabel = navLabel('Back', backTo);
-  const forwardLabel = navLabel('Forward', forwardTo);
+  const backLabel = backLabelFor(backTo);
+  const forwardLabel = forwardLabelFor(forwardTo);
   return (
     <div className="doc-header__nav">
       <IconButton className="doc-btn" label={backLabel} title={`${backLabel}  ⌘[`} disabled={!backTo} onClick={() => void back()}>
@@ -58,7 +61,7 @@ function TitleButton() {
       >
         <DocIcon />
         <span className="title-btn__name">{title}</span>
-        {dirty && <span className="title-btn__dirty" title="Edited" aria-label="Edited" />}
+        {dirty && <span className="title-btn__dirty" title={t('Edited')} aria-label={t('Edited')} />}
         <ChevronDown />
       </button>
       <TitlePopover anchorRef={anchor} />
@@ -78,10 +81,10 @@ export function DocHeader() {
       <div className="doc-header__actions">
         <ViewMenu />
         <ExportMenu />
-        <IconButton className="doc-btn" label="Search" title="Search  ⌘F" onClick={() => openPop('search')}>
+        <IconButton className="doc-btn" label={t('Search')} title={`${t('Search')}  ⌘F`} onClick={() => openPop('search')}>
           <SearchIcon />
         </IconButton>
-        <IconButton className={preview ? 'doc-btn doc-btn--on' : 'doc-btn'} label="Preview" title="Preview  ⌘R" aria-pressed={preview} onClick={() => toggle('preview')}>
+        <IconButton className={preview ? 'doc-btn doc-btn--on' : 'doc-btn'} label={t('Preview')} title={`${t('Preview')}  ⌘R`} aria-pressed={preview} onClick={() => toggle('preview')}>
           <PlayIcon />
         </IconButton>
       </div>
