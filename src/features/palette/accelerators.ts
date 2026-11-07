@@ -5,16 +5,17 @@ export interface Chord {
   shift: boolean;
   alt: boolean;
   ctrl: boolean;
-  /** Lower-case key name: a letter, digit, punctuation or 'tab'. */
+  /** Lower-case key name: a letter, digit, punctuation, 'tab', or an arrow ('left'). */
   key: string;
 }
 
-const GLYPHS: Record<string, string> = { tab: '⇥', enter: '↩' };
+const GLYPHS: Record<string, string> = { tab: '⇥', enter: '↩', left: '←', right: '→', up: '↑', down: '↓' };
 
 /** `KeyboardEvent.code` for keys whose `key` changes under ⌥ or ⇧ on macOS. */
 const CODES: Record<string, string> = {
   '=': 'Equal', '-': 'Minus', '[': 'BracketLeft', ']': 'BracketRight', ',': 'Comma', '.': 'Period',
   '/': 'Slash', '\\': 'Backslash', ';': 'Semicolon', "'": 'Quote', '`': 'Backquote', tab: 'Tab', enter: 'Enter',
+  left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
 };
 
 export function parseAccelerator(accelerator: string): Chord {

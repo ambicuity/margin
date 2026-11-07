@@ -346,6 +346,30 @@
       "label": "Split Preview"
     },
     {
+      "id": "foldSection",
+      "group": "view",
+      "label": "Fold Section",
+      "accelerator": "CmdOrCtrl+Alt+Left"
+    },
+    {
+      "id": "unfoldSection",
+      "group": "view",
+      "label": "Unfold Section",
+      "accelerator": "CmdOrCtrl+Alt+Right"
+    },
+    {
+      "id": "foldAll",
+      "group": "view",
+      "label": "Fold All Sections",
+      "accelerator": "CmdOrCtrl+Alt+Shift+Left"
+    },
+    {
+      "id": "unfoldAll",
+      "group": "view",
+      "label": "Unfold All Sections",
+      "accelerator": "CmdOrCtrl+Alt+Shift+Right"
+    },
+    {
       "id": "toggleDistractionFree",
       "group": "view",
       "label": "Distraction Free",

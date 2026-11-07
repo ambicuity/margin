@@ -72,6 +72,7 @@ const SEPARATOR_AFTER: &[&str] = &[
     "quote",
     "toggleStatistics",
     "splitPreview",
+    "unfoldAll",
     "commandPalette",
     "toggleSmartQuotes",
     "toggleTypewriter",

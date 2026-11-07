@@ -6,6 +6,7 @@ import { toggleInline, type InlineKind } from '../../editor/inlineFormat';
 import { makeLink, toggleCodeBlock } from '../../editor/blockFormat';
 import type { Behaviors } from './commandTypes';
 import { formatTableAt } from '../../editor/extensions/tableEditing';
+import { foldAllSections, foldSection, unfoldAllSections, unfoldSection } from '../../editor/extensions/sectionFolding';
 import { copyDocument } from '../export/copyDoc';
 import { openWritingTools } from '../assistant/AssistantPanel';
 import { toggleListen } from '../assistant/onDevice';
@@ -18,7 +19,15 @@ const lines = (kind: ListKind) => ({ run: withEditor((v) => toggleLines(v, kind)
 const inline = (kind: InlineKind) => ({ run: withEditor((v) => v.dispatch(toggleInline(v.state, kind))) });
 const block = (str: string) => ({ run: withEditor((v) => insertBlock(v, str)) });
 
+/** Folding works on the text: not while the preview fills the window. */
+const textShown = (): boolean => activeId() !== null && !(useView.getState().preview && useView.getState().layout === 'full');
+const folding = (fn: Parameters<typeof withEditor>[0]) => ({ run: withEditor(fn), disabled: () => !textShown() });
+
 export const EDIT_COMMANDS: Behaviors = {
+  foldSection: folding((v) => void foldSection(v)),
+  unfoldSection: folding((v) => void unfoldSection(v)),
+  foldAll: folding((v) => void foldAllSections(v)),
+  unfoldAll: folding((v) => void unfoldAllSections(v)),
   copyAsHtml: { run: () => copyDocument('html'), disabled: () => activeId() === null },
   copyAsRichText: { run: () => copyDocument('rich'), disabled: () => activeId() === null },
   assistant: { run: () => useView.getState().openPop('assistant'), disabled: () => activeId() === null },

@@ -591,5 +591,12 @@
   "Improve Clarity": "Mejorar la claridad",
   "Make Concise": "Hacer conciso",
   "Make Formal": "Hacer formal",
-  "Paraphrase": "Parafrasear"
+  "Paraphrase": "Parafrasear",
+  "Fold Section": "Contraer sección",
+  "Unfold Section": "Expandir sección",
+  "Fold All Sections": "Contraer todas las secciones",
+  "Unfold All Sections": "Expandir todas las secciones",
+  "Fold section": "Contraer sección",
+  "Unfold section": "Expandir sección",
+  "{n} line|{n} lines": "{n} línea|{n} líneas"
 }

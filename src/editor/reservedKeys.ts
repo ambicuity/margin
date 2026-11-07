@@ -10,7 +10,8 @@ import registry from '../features/palette/commandIds.json';
 /** Canonical chord, e.g. "meta+shift+k", for both "Shift-Mod-k" and "CmdOrCtrl+Shift+K". */
 export function chordKey(spec: string, separator: '-' | '+'): string {
   const parts = spec.split(separator);
-  const key = (parts.pop() || separator).toLowerCase();
+  // CodeMirror writes "ArrowLeft", accelerators "Left".
+  const key = (parts.pop() || separator).toLowerCase().replace(/^arrow/, '');
   const mods = new Set(parts.map((p) => p.toLowerCase()).map((p) =>
     p === 'mod' || p === 'cmd' || p === 'cmdorctrl' || p === 'command' || p === 'meta' ? 'meta'
       : p === 'alt' || p === 'option' ? 'alt'

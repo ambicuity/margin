@@ -591,5 +591,12 @@
   "Improve Clarity": "Klarer formulieren",
   "Make Concise": "Straffen",
   "Make Formal": "Förmlicher",
-  "Paraphrase": "Paraphrasieren"
+  "Paraphrase": "Paraphrasieren",
+  "Fold Section": "Abschnitt einklappen",
+  "Unfold Section": "Abschnitt ausklappen",
+  "Fold All Sections": "Alle Abschnitte einklappen",
+  "Unfold All Sections": "Alle Abschnitte ausklappen",
+  "Fold section": "Abschnitt einklappen",
+  "Unfold section": "Abschnitt ausklappen",
+  "{n} line|{n} lines": "{n} Zeile|{n} Zeilen"
 }

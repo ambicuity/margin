@@ -24,3 +24,9 @@ describe('reserved keys', () => {
     expect(kept).toContain('Mod-a');
   });
 });
+
+describe('arrow keys in chords', () => {
+  it('"Left" in an accelerator and "ArrowLeft" in a CodeMirror binding are the same key', () => {
+    expect(chordKey('CmdOrCtrl+Alt+Left', '+')).toBe(chordKey('Mod-Alt-ArrowLeft', '-'));
+  });
+});

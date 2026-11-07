@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Section folding: fold a heading's section from the ⌄ beside it or View ▸ Fold Section (⌥⌘←), Unfold Section (⌥⌘→), Fold All / Unfold All Sections (⌥⇧⌘← / ⌥⇧⌘→). Arrow-key shortcuts now work and show as arrows in menus.
+
 - Right-click selected text ▸ **AI ›**: Rewrite, Improve Clarity, Make Concise, Make Formal, Paraphrase, Proofread, Simplify and the four tones, previewed in the assistant before anything changes. Context menus can now have submenus, and the row under the pointer is the one highlighted.
 
 - **AppleScript**: `new document`, `open document`, `search for`, `front document

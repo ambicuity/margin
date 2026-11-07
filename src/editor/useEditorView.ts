@@ -13,6 +13,7 @@ import type { AuthorSpan } from '../lib/authors/spans';
 import type { Author } from '../stores/settingsSchema';
 import { dropTarget } from './extensions/dropTarget';
 import { tableEditing } from './extensions/tableEditing';
+import { sectionFolding } from './extensions/sectionFolding';
 import type { Language } from '../lib/text/language';
 import { typewriter } from './extensions/typewriter';
 import { wikilinkClick } from './extensions/wikilinkClick';
@@ -117,6 +118,7 @@ function buildExtensions(refs: Refs): Extension[] {
     refs.spell.of(spellAttributes(p().spell, p().language)),
     // Before markdownSetup's keys: inside a table, Tab and Return edit the table.
     tableEditing(),
+    sectionFolding(),
     markdownSetup({ smartQuotes: () => p().smartQuotes }),
     placeholder(EMPTY_DOC_PLACEHOLDER),
     markdownHighlight(),

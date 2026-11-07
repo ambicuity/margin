@@ -591,5 +591,12 @@
   "Improve Clarity": "Clarifier",
   "Make Concise": "Rendre concis",
   "Make Formal": "Rendre formel",
-  "Paraphrase": "Paraphraser"
+  "Paraphrase": "Paraphraser",
+  "Fold Section": "Replier la section",
+  "Unfold Section": "Déplier la section",
+  "Fold All Sections": "Replier toutes les sections",
+  "Unfold All Sections": "Déplier toutes les sections",
+  "Fold section": "Replier la section",
+  "Unfold section": "Déplier la section",
+  "{n} line|{n} lines": "{n} ligne|{n} lignes"
 }
