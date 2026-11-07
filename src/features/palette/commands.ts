@@ -1,5 +1,5 @@
 /** The single command table behind the native menu, palette, context menus and shortcuts. */
-import { t } from '../../i18n';
+import { commandLabel, t } from '../../i18n';
 import registry from './commandIds.json';
 import { kbdGlyphs } from './accelerators';
 import type { Behaviors, Command } from './commandTypes';
@@ -21,14 +21,14 @@ interface RegistryEntry {
 const BEHAVIORS: Behaviors = { ...FILE_COMMANDS, ...EDIT_COMMANDS, ...VIEW_COMMANDS, ...MODE_COMMANDS };
 
 export const GROUP_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
-  registry.groups.map((g) => [g.id, g.label]),
+  registry.groups.map((g) => [g.id, commandLabel(g.label)]),
 );
 
 const missing = () => flash(t('That command isn’t available yet'));
 
 function toCommand(entry: RegistryEntry): Command {
   const behavior = BEHAVIORS[entry.id] ?? { run: missing };
-  return { id: entry.id, group: entry.group, label: entry.label, kbd: kbdGlyphs(entry.accelerator), ...behavior };
+  return { id: entry.id, group: entry.group, label: commandLabel(entry.label), kbd: kbdGlyphs(entry.accelerator), ...behavior };
 }
 
 let cache: Command[] | null = null;
@@ -51,6 +51,6 @@ export async function runCommand(id: string): Promise<void> {
     await cmd.run();
   } catch (error) {
     console.error(`Command ${id} failed`, error);
-    flash(t('Couldn’t {action}', { action: (cmd.dynamicLabel?.() ?? cmd.label).replace(/…$/, '').toLowerCase() }));
+    flash(t('Couldn’t run “{command}”', { command: (cmd.dynamicLabel?.() ?? cmd.label).replace(/…$/, '') }));
   }
 }

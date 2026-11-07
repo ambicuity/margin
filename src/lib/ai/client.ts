@@ -4,7 +4,6 @@
 
 import { t } from '../../i18n';
 import type { AiProvider } from '../../stores/settingsSchema';
-import { t } from '../../i18n';
 
 export interface AiConfig {
   provider: Exclude<AiProvider, 'none'>;

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t, tn } from '../../i18n';
 import { aiTransport } from '../../lib/ai/client';
 import { wordCount } from '../../lib/text/words';
-import { ACTIONS, TONES, TRANSLATE_TO, type AssistantAction, type Tone } from '../../lib/ai/prompts';
+import { ACTIONS, TONE_LABELS, TONES, TRANSLATE_TO, type AssistantAction, type Tone } from '../../lib/ai/prompts';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { getEditorHandle } from '../document/editorRef';
@@ -61,7 +61,7 @@ function Actions({ run, disabled }: { run(action: AssistantAction): void; disabl
       <select className="assistant__chip assistant__select" aria-label={t('Change Tone')} value="" disabled={disabled}
         onChange={(e) => run({ id: 'tone', tone: e.target.value as Tone })}>
         <option value="" disabled>{t('Change Tone…')}</option>
-        {TONES.map((tone) => <option key={tone} value={tone}>{tone[0]!.toUpperCase() + tone.slice(1)}</option>)}
+        {TONES.map((tone) => <option key={tone} value={tone}>{TONE_LABELS[tone]}</option>)}
       </select>
       <select className="assistant__chip assistant__select" aria-label={t('Translate')} value="" disabled={disabled}
         onChange={(e) => run({ id: 'translate', language: e.target.value })}>

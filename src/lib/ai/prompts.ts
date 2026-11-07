@@ -1,6 +1,9 @@
-// What the assistant asks the model for each action. The writer's text goes
+// What the assistant asks the model for each action. The labels are interface
+// text (translated); the instructions sent to the model stay in English. The writer's text goes
 // inside <text> tags so an instruction hidden in it reads as text, not as a
 // command; the shared system prompt asks for the result only.
+
+import { t } from '../../i18n';
 
 export type Tone = 'friendly' | 'professional' | 'confident' | 'casual';
 
@@ -18,17 +21,22 @@ export interface ActionInfo {
 }
 
 export const ACTIONS: readonly ActionInfo[] = [
-  { id: 'proofread', label: 'Proofread', result: 'replace' },
-  { id: 'shorten', label: 'Shorten', result: 'replace' },
-  { id: 'simplify', label: 'Simplify', result: 'replace' },
-  { id: 'tone', label: 'Change Tone', result: 'replace' },
-  { id: 'translate', label: 'Translate', result: 'replace' },
-  { id: 'continue', label: 'Continue Writing', result: 'insert' },
-  { id: 'summarize', label: 'Summarize', result: 'insert' },
-  { id: 'ask', label: 'Ask', result: 'replace' },
+  { id: 'proofread', label: t('Proofread'), result: 'replace' },
+  { id: 'shorten', label: t('Shorten'), result: 'replace' },
+  { id: 'simplify', label: t('Simplify'), result: 'replace' },
+  { id: 'tone', label: t('Change Tone'), result: 'replace' },
+  { id: 'translate', label: t('Translate'), result: 'replace' },
+  { id: 'continue', label: t('Continue Writing'), result: 'insert' },
+  { id: 'summarize', label: t('Summarize'), result: 'insert' },
+  { id: 'ask', label: t('Ask'), result: 'replace' },
 ];
 
 export const TONES: readonly Tone[] = ['friendly', 'professional', 'confident', 'casual'];
+/** How each tone is named in the menu (the instruction to the model stays English). */
+export const TONE_LABELS: Record<Tone, string> = {
+  friendly: t('Friendly'), professional: t('Professional'), confident: t('Confident'), casual: t('Casual'),
+};
+/** Each language named in itself, as macOS lists them. */
 export const TRANSLATE_TO = ['English', 'Deutsch', 'Français', 'Español', 'Italiano', 'Português', '日本語', '中文', '한국어'];
 
 /** Continue Writing sends the end of the text only. */
