@@ -578,5 +578,8 @@
   "There’s nothing here yet. Write something, or select some text, first.": "Qui non c’è ancora nulla. Scrivi qualcosa o seleziona del testo prima.",
   "The model didn’t write anything. Try again, or choose another thinking level in Settings ▸ AI.": "Il modello non ha scritto nulla. Riprova o scegli un altro livello di ragionamento in Impostazioni ▸ IA.",
   "Saved in your Keychain · {service} accepted it": "Salvata nel Portachiavi · {service} l’ha accettata",
-  "Check before replacing: this answer changes {items}": "Controlla prima di sostituire: questa risposta modifica {items}"
+  "Check before replacing: this answer changes {items}": "Controlla prima di sostituire: questa risposta modifica {items}",
+  "Margin isn’t ready yet.": "Margin non è ancora pronto.",
+  "No document is open in Margin.": "Nessun documento è aperto in Margin.",
+  "Say which document or words, for example: open document \"Welcome.md\".": "Indica il documento o le parole, ad esempio: open document \"Welcome.md\"."
 }

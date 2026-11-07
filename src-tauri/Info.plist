@@ -15,5 +15,10 @@
 		<string>es</string>
 		<string>it</string>
 	</array>
+	<!-- AppleScript (resources/Margin.sdef, src/scripting.rs). -->
+	<key>NSAppleScriptEnabled</key>
+	<true/>
+	<key>OSAScriptingDefinition</key>
+	<string>Margin.sdef</string>
 </dict>
 </plist>

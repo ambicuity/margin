@@ -92,7 +92,7 @@ fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_config_dir().map_err(|e| trf("Can’t find settings folder: {error}", &[("error", &e.to_string())]))
 }
 
-fn current_root(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn current_root(app: &AppHandle) -> Result<PathBuf, String> {
     root::load_root(&config_dir(app)?)
 }
 

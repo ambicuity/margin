@@ -16,6 +16,7 @@ import { alignmentHaptic } from './app/haptics';
 import { useDisplayOptions } from './app/useDisplayOptions';
 import { useLibraryWatch } from './app/useLibraryWatch';
 import { useUrlScheme } from './app/urlLinks';
+import { useScripting } from './app/scripting';
 import { useCustomTemplatesSync } from './features/preview/customTemplates';
 import { useTypingQuiet } from './app/useTypingQuiet';
 import { useLibraryRequests, useSettingsSync } from './features/settings/windowBridge';
@@ -36,6 +37,7 @@ export function App() {
   useLibraryWatch();
   useCustomTemplatesSync();
   useUrlScheme();
+  useScripting();
   useLibraryRequests();
   useQuitGuard();
   useWindowFileDrop();

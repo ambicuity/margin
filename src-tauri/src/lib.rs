@@ -5,6 +5,7 @@ mod i18n;
 mod display;
 mod menu;
 mod print;
+mod scripting;
 mod settings_window;
 mod watch;
 mod writing_tools;
@@ -24,6 +25,7 @@ pub fn run() {
         .manage(ai::AiState::default())
         .setup(|app| {
             menu::attach(app)?;
+            scripting::init(app.handle());
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -76,6 +78,7 @@ pub fn run() {
             ai::ai_cancel,
             writing_tools::show_writing_tools,
             i18n::open_language_settings,
+            scripting::set_front_document,
             display::reduce_transparency,
             display::haptic_align,
             display::system_accent,

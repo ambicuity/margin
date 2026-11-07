@@ -66,7 +66,7 @@ async function whenLibraryLoaded(): Promise<void> {
   });
 }
 
-async function handleUrls(urls: readonly string[]): Promise<void> {
+export async function handleUrls(urls: readonly string[]): Promise<void> {
   await whenLibraryLoaded();
   for (const url of urls) {
     const link = parseMarginUrl(url);

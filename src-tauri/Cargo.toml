@@ -39,12 +39,13 @@ reqwest = { version = "0.13", features = ["json", "stream"] }
 futures-util = "0.3"
 keyring = { version = "3", features = ["apple-native"] }
 tokio = { version = "1", features = ["sync", "time"] }
+url = "2"
 
 # Native printing with a job title (src/print.rs) and display settings
 # (src/display.rs). Versions match what wry uses.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSLocale", "NSArray"] }
+objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSLocale", "NSArray", "NSScriptCommand", "NSDictionary", "NSValue"] }
 objc2-app-kit = { version = "0.3", features = ["NSPrintOperation", "NSPrintInfo", "NSWindow", "NSView", "NSResponder", "NSWorkspace", "NSHapticFeedback", "NSApplication", "NSMenu", "NSMenuItem", "NSColor", "NSColorSpace"] }
 objc2-web-kit = { version = "0.3", features = ["WKWebView", "objc2-app-kit"] }
 

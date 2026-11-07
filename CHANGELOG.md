@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **AppleScript**: `new document`, `open document`, `search for`, `front document
+  path` and `front document text`, through the same checks as margin:// links.
 - **Ollama Cloud**, and automatic **models and thinking levels** for the assistant:
   models load on their own, newest first, and each model's thinking levels
   (with its default) come from the service (Anthropic, Ollama).

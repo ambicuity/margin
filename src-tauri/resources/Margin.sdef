@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<!-- Margin's AppleScript dictionary. The command classes are defined in
+     src-tauri/src/scripting.rs; new/open/search become margin:// links. -->
+<dictionary title="Margin Terminology" xmlns:xi="http://www.w3.org/2003/XInclude">
+  <xi:include href="file:///System/Library/ScriptingDefinitions/CocoaStandard.sdef" xpointer="xpointer(/dictionary/suite)"/>
+
+  <suite name="Margin Suite" code="Mrgn" description="Writing with Margin.">
+    <command name="new document" code="MrgnNewD" description="Creates a document at the top of your library and opens it.">
+      <cocoa class="MarginNewDocumentCommand"/>
+      <parameter name="with text" code="Text" type="text" optional="yes" description="What the document says.">
+        <cocoa key="text"/>
+      </parameter>
+      <parameter name="titled" code="Titl" type="text" optional="yes" description="Its name (an existing name gets a number).">
+        <cocoa key="title"/>
+      </parameter>
+    </command>
+
+    <command name="open document" code="MrgnOpnD" description="Opens a document from your library.">
+      <cocoa class="MarginOpenDocumentCommand"/>
+      <direct-parameter type="text" description="Its path in the library, for example “Research/Earth.md”."/>
+    </command>
+
+    <command name="search for" code="MrgnSrch" description="Searches your library in the command palette.">
+      <cocoa class="MarginSearchCommand"/>
+      <direct-parameter type="text" description="The words to find."/>
+    </command>
+
+    <command name="front document path" code="MrgnFPth" description="The library path of the document that is open.">
+      <cocoa class="MarginFrontPathCommand"/>
+      <result type="text" description="For example “Research/Earth.md”."/>
+    </command>
+
+    <command name="front document text" code="MrgnFTxt" description="The saved text of the document that is open.">
+      <cocoa class="MarginFrontTextCommand"/>
+      <result type="text"/>
+    </command>
+  </suite>
+</dictionary>
