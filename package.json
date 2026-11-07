@@ -37,7 +37,7 @@
     "es-compromise": "^0.3.2",
     "fr-compromise": "^0.3.2",
     "it-compromise": "^0.3.2",
-    "katex": "^0.16.47",
+    "katex": "^0.19.1",
     "mammoth": "^1.13.0",
     "mdast-util-to-string": "^4.0.0",
     "react": "^18.3.1",
@@ -78,5 +78,8 @@
   "allowScripts": {
     "esbuild@0.25.12": true,
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "katex": "$katex"
   }
 }
