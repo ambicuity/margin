@@ -9,6 +9,33 @@ import it_ from '../i18n/it.json';
 const { keys, problems } = collectKeys() as { keys: Map<string, string>; problems: string[] };
 const CATALOGUES: Record<string, Record<string, string>> = { de, fr, es, it: it_ };
 
+/** The longest catalogue key ending (or starting) at the ▸ next to it. */
+function labelAround(words: string[], catalogue: Record<string, string>, fromEnd: boolean): string | null {
+  for (let n = Math.min(words.length, 5); n >= 1; n--) {
+    const label = (fromEnd ? words.slice(-n) : words.slice(0, n)).join(' ').replace(/[.,:;)’]+$/, '');
+    if (label in catalogue) return label;
+  }
+  return null;
+}
+
+/** Every “A ▸ B” inside a key, checked against the translations of A and B. */
+function pathsIn(catalogue: Record<string, string>): { checked: number; wrong: string[] } {
+  let checked = 0;
+  const wrong: string[] = [];
+  for (const [key, value] of Object.entries(catalogue)) {
+    const pieces = key.split(' ▸ ');
+    for (let i = 0; i < pieces.length - 1; i++) {
+      const left = labelAround(pieces[i]!.split(' '), catalogue, true);
+      const right = labelAround(pieces[i + 1]!.split(' '), catalogue, false);
+      if (!left || !right) continue;
+      checked += 1;
+      const expected = `${catalogue[left]} ▸ ${catalogue[right]}`;
+      if (!value.includes(expected)) wrong.push(`${key} → ${value} (expected “${expected}”)`);
+    }
+  }
+  return { checked, wrong };
+}
+
 describe('interface translations', () => {
   it('t() and tn() are only called with string literals', () => {
     expect(problems).toEqual([]);
@@ -22,6 +49,13 @@ describe('interface translations', () => {
         .filter(([k, v]) => placeholders(k) !== placeholders(v) || (k.includes('|') !== v.includes('|')))
         .map(([k]) => k);
       expect(wrong).toEqual([]);
+    });
+
+    it(`${lang}: “Settings ▸ AI”-style paths name places exactly as the interface does`, () => {
+      // A path inside a message must use the same words as the menus and sections it points to.
+      const paths = pathsIn(catalogue);
+      expect(paths.checked).toBeGreaterThan(5);
+      expect(paths.wrong).toEqual([]);
     });
 
     it(`${lang}: no translations for text the app no longer uses`, () => {

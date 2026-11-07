@@ -7,6 +7,10 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Margin in German, French, Spanish and Italian**: menus, settings, messages and
+  dates follow the language chosen for Margin in macOS (System Settings ▸ Language
+  & Region, also per app). Translations have not yet been reviewed by native
+  speakers.
 - **Shortcuts gallery** (user guide): Diary, Quick Capture, Read Later, Meeting
   Note and Dictated Note recipes; **Copy Diary Link** in Settings ▸ Automation
   copies a ready write link with your token.

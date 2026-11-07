@@ -42,6 +42,8 @@ function initialLocale(): Locale {
 
 let current: Locale = initialLocale();
 let catalogue: Catalogue = current === 'en' ? {} : CATALOGUES[current];
+// VoiceOver and hyphenation follow the page's language.
+if (typeof document !== 'undefined') document.documentElement.lang = current;
 
 export const locale = (): Locale => current;
 
