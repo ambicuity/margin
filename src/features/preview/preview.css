@@ -250,7 +250,6 @@
   font-size: 0.85em;
 }
 
-.pv-article p.missing::after { content: ' not found in library'; }
 
 .pv-article math { font-size: 1.1em; }
 .pv-article math[display="block"] { display: block; margin: 1em 0; overflow-x: auto; }

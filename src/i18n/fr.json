@@ -629,5 +629,6 @@
   "Privacy": "Confidentialité",
   "unlock Margin": "déverrouiller Margin",
   "Margin is locked.": "Margin est verrouillé.",
-  "Locking needs macOS.": "Le verrouillage nécessite macOS."
+  "Locking needs macOS.": "Le verrouillage nécessite macOS.",
+  "{file} not found in library": "{file} introuvable dans la bibliothèque"
 }

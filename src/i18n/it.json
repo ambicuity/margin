@@ -629,5 +629,6 @@
   "Privacy": "Privacy",
   "unlock Margin": "sbloccare Margin",
   "Margin is locked.": "Margin è bloccato.",
-  "Locking needs macOS.": "Il blocco richiede macOS."
+  "Locking needs macOS.": "Il blocco richiede macOS.",
+  "{file} not found in library": "{file} non trovato nella libreria"
 }

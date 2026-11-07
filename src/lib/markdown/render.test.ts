@@ -1,3 +1,4 @@
+import { setLocaleForTests } from '../../i18n';
 import { describe, expect, test } from 'vitest';
 import { renderMarkdown } from './render';
 import type { RemarkMarginOptions } from './remarkMargin';
@@ -118,14 +119,14 @@ describe('renderMarkdown: content blocks', () => {
   });
 
   test('/Missing.md renders a missing paragraph', () => {
-    expect(render('/Missing.md')).toContain('<p class="missing">/Missing.md</p>');
+    expect(render('/Missing.md')).toContain('<p class="missing">/Missing.md not found in library</p>');
   });
 
   test('/Notes.md embeds the document body one level deep', () => {
     const html = render('/Notes.md');
     expect(html).toContain('<section class="embed" data-src="Notes.md">');
     expect(html).toContain('<h2>Inner</h2>');
-    expect(html).toContain('<p class="missing">/Elements.csv</p>');
+    expect(html).toContain('<p class="missing">/Elements.csv not found in library</p>');
     expect(html).toContain('<input type="checkbox" aria-label="inner task" disabled>');
     expect(html).not.toContain('data-pos');
   });
@@ -186,3 +187,13 @@ describe('renderMarkdown: source lines', () => {
     expect(render('# Title\n\nText')).not.toContain('data-line');
   });
 });
+
+describe('a missing content block in the interface language', () => {
+  afterEach(() => setLocaleForTests('en'));
+
+  it('says so in German when Margin speaks German, as text the export keeps', () => {
+    setLocaleForTests('de', { '{file} not found in library': '{file} nicht in der Bibliothek gefunden' });
+    expect(render('/Missing.md')).toContain('<p class="missing">/Missing.md nicht in der Bibliothek gefunden</p>');
+  });
+});
+

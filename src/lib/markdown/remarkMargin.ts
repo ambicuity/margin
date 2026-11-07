@@ -6,6 +6,7 @@ import { csvRows } from './blocks';
 import { normalizeText } from './outline';
 import { createBaseParser } from './parse';
 import { toString } from 'mdast-util-to-string';
+import { t } from '../../i18n';
 
 export type EmbedResult = { kind: 'csv'; text: string } | { kind: 'doc'; name: string; text: string } | null;
 
@@ -89,8 +90,9 @@ function embedTarget(node: Paragraph): string | null {
   return m ? (m[1] as string) : null;
 }
 
+/** A block whose file isn't in the library: says so, in words the preview and exports both keep. */
 function missingNode(file: string): Paragraph {
-  const node: Paragraph = { type: 'paragraph', children: [text(`/${file}`)] };
+  const node: Paragraph = { type: 'paragraph', children: [text(t('{file} not found in library', { file: `/${file}` }))] };
   node.data = { hProperties: { className: ['missing'] } } as Paragraph['data'];
   return node;
 }
