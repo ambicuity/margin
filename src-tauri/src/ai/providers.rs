@@ -137,11 +137,21 @@ pub fn request_body(protocol: Protocol, model: &str, system: &str, prompt: &str)
     }
 }
 
+/// Most models listed; services list a few hundred at most.
+const MAX_MODELS: usize = 1_000;
+
 /// Model ids from a `/models` listing (both protocols return `{ "data": [{ "id": … }] }`).
 pub fn model_ids(listing: &Value) -> Vec<String> {
     let mut ids: Vec<String> = listing["data"]
         .as_array()
-        .map(|items| items.iter().filter_map(|m| m["id"].as_str().map(str::to_string)).collect())
+        .map(|items| {
+            items.iter()
+                .filter_map(|m| m["id"].as_str())
+                .filter(|id| check_model(id).is_ok())
+                .take(MAX_MODELS)
+                .map(str::to_string)
+                .collect()
+        })
         .unwrap_or_default();
     ids.sort();
     ids.dedup();
@@ -215,5 +225,9 @@ mod tests {
         let listing = json!({ "data": [{ "id": "b" }, { "id": "a" }, { "id": "a" }, { "nope": 1 }] });
         assert_eq!(model_ids(&listing), vec!["a", "b"]);
         assert!(model_ids(&json!({})).is_empty());
+        let long = "m".repeat(500);
+        assert!(model_ids(&json!({ "data": [{ "id": long }, { "id": "bad id" }] })).is_empty());
+        let many: Vec<Value> = (0..5000).map(|i| json!({ "id": format!("m{i}") })).collect();
+        assert_eq!(model_ids(&json!({ "data": many })).len(), 1000);
     }
 }

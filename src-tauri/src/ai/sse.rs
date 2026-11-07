@@ -5,6 +5,9 @@ use serde_json::Value;
 
 use super::providers::Protocol;
 
+/// Longest single event accepted; a stream that never ends an event is hostile or broken.
+pub const MAX_EVENT_BYTES: usize = 1_000_000;
+
 /// Splits a byte stream into SSE `data:` payloads (one per event).
 #[derive(Default)]
 pub struct SseBuffer {
@@ -12,8 +15,9 @@ pub struct SseBuffer {
 }
 
 impl SseBuffer {
-    /// Adds a chunk; returns the data of every event it completed.
-    pub fn push(&mut self, chunk: &str) -> Vec<String> {
+    /// Adds a chunk; returns the data of every event it completed, or an error
+    /// when an event grows past `MAX_EVENT_BYTES`.
+    pub fn push(&mut self, chunk: &str) -> Result<Vec<String>, String> {
         self.pending.push_str(&chunk.replace("\r\n", "\n"));
         let mut events = Vec::new();
         while let Some(end) = self.pending.find("\n\n") {
@@ -27,8 +31,23 @@ impl SseBuffer {
                 events.push(data.join("\n"));
             }
         }
-        events
+        if self.pending.len() > MAX_EVENT_BYTES {
+            return Err("The AI service sent a response Margin can’t read.".into());
+        }
+        Ok(events)
     }
+}
+
+/// Message text from a service, kept short and with anything key-like removed.
+pub fn scrub(message: &str) -> String {
+    let words: Vec<String> = message
+        .split(' ')
+        .map(|w| {
+            let secretish = w.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').count() >= 24;
+            if secretish { "[hidden]".to_string() } else { w.to_string() }
+        })
+        .collect();
+    truncate(&words.join(" "), 300)
 }
 
 /// What one event means for the writer.
@@ -42,7 +61,7 @@ pub enum Delta {
 }
 
 fn error_message(v: &Value) -> String {
-    v["error"]["message"].as_str().or_else(|| v["message"].as_str()).unwrap_or("The AI service reported an error").to_string()
+    scrub(v["error"]["message"].as_str().or_else(|| v["message"].as_str()).unwrap_or("The AI service reported an error"))
 }
 
 fn anthropic(v: &Value) -> Delta {
@@ -99,7 +118,7 @@ pub fn http_error(status: u16, body: &str) -> String {
         _ => format!("The AI service returned an error ({status})."),
     };
     match detail {
-        Some(d) if !d.is_empty() && status != 401 && status != 403 => format!("{base} {}", truncate(&d, 300)),
+        Some(d) if !d.is_empty() && status != 401 && status != 403 => format!("{base} {d}"),
         _ => base,
     }
 }
@@ -115,9 +134,26 @@ mod tests {
     #[test]
     fn events_are_split_across_chunk_boundaries_and_crlf() {
         let mut buf = SseBuffer::default();
-        assert!(buf.push("event: content_block_delta\r\ndata: {\"a\"").is_empty());
-        assert_eq!(buf.push(":1}\r\n\r\nevent: ping\n\n"), vec!["{\"a\":1}"]);
-        assert_eq!(buf.push("data: x\ndata: y\n\n"), vec!["x\ny"]);
+        assert!(buf.push("event: content_block_delta\r\ndata: {\"a\"").unwrap().is_empty());
+        assert_eq!(buf.push(":1}\r\n\r\nevent: ping\n\n").unwrap(), vec!["{\"a\":1}"]);
+        assert_eq!(buf.push("data: x\ndata: y\n\n").unwrap(), vec!["x\ny"]);
+    }
+
+    #[test]
+    fn an_event_that_never_ends_is_refused() {
+        let mut buf = SseBuffer::default();
+        let chunk = "x".repeat(400_000);
+        assert!(buf.push(&chunk).is_ok());
+        assert!(buf.push(&chunk).is_ok());
+        assert!(buf.push(&chunk).is_err());
+    }
+
+    #[test]
+    fn service_messages_are_short_and_never_carry_key_like_text() {
+        assert_eq!(scrub("Invalid key sk-proj-AbCdEf0123456789XyZ0123 for org"), "Invalid key [hidden] for org");
+        assert!(scrub(&"word ".repeat(200)).chars().count() <= 301);
+        let err = r#"{"type":"error","error":{"message":"bad AIzaSyA1234567890abcdefghijklmn"}}"#;
+        assert_eq!(decode(Protocol::Anthropic, err), Delta::Error("bad [hidden]".into()));
     }
 
     #[test]

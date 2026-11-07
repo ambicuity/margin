@@ -25,6 +25,12 @@ const MAX_SYSTEM_CHARS: usize = 20_000;
 const IDLE: Duration = Duration::from_secs(120);
 const CONNECT: Duration = Duration::from_secs(15);
 const LIST_TIMEOUT: Duration = Duration::from_secs(20);
+/// The longest a whole answer may take.
+const DEADLINE: Duration = Duration::from_secs(600);
+/// Largest answer kept (about 1,000 pages); a longer one ends as cut short.
+const MAX_ANSWER_BYTES: usize = 4_000_000;
+/// Largest model list or error body read.
+const MAX_BODY_BYTES: usize = 1_000_000;
 
 #[derive(Default)]
 pub struct AiState {
@@ -44,6 +50,8 @@ fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .connect_timeout(CONNECT)
         .user_agent(concat!("Margin/", env!("CARGO_PKG_VERSION")))
+        // A redirect could re-send the writer's text (and a key) somewhere they didn't choose.
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())
 }
@@ -67,6 +75,21 @@ fn authorize(req: reqwest::RequestBuilder, endpoint: &Endpoint, key: Option<&str
             _ => req,
         },
     }
+}
+
+/// Reads at most `MAX_BODY_BYTES` of a response body.
+async fn read_capped(resp: reqwest::Response) -> Result<String, reqwest::Error> {
+    let mut body = Vec::new();
+    let mut chunks = resp.bytes_stream();
+    while let Some(chunk) = chunks.next().await {
+        let chunk = chunk?;
+        let room = MAX_BODY_BYTES.saturating_sub(body.len());
+        body.extend_from_slice(&chunk[..chunk.len().min(room)]);
+        if body.len() >= MAX_BODY_BYTES {
+            break;
+        }
+    }
+    Ok(String::from_utf8_lossy(&body).into_owned())
 }
 
 fn connection_error(e: &reqwest::Error, endpoint: &Endpoint) -> String {
@@ -96,7 +119,7 @@ pub async fn ai_models(config: ProviderConfig) -> Result<Vec<String>, String> {
     let req = client()?.get(format!("{}/models", endpoint.base)).timeout(LIST_TIMEOUT);
     let resp = authorize(req, &endpoint, key.as_deref(), None).send().await.map_err(|e| connection_error(&e, &endpoint))?;
     let status = resp.status().as_u16();
-    let body = resp.text().await.map_err(|e| connection_error(&e, &endpoint))?;
+    let body = read_capped(resp).await.map_err(|e| connection_error(&e, &endpoint))?;
     if !(200..300).contains(&status) {
         return Err(sse::http_error(status, &body));
     }
@@ -157,15 +180,19 @@ async fn stream(
     };
     let status = resp.status().as_u16();
     if !(200..300).contains(&status) {
-        let body = resp.text().await.unwrap_or_default();
+        let body = read_capped(resp).await.unwrap_or_default();
         return Err(sse::http_error(status, &body));
     }
     let mut bytes = resp.bytes_stream();
     let mut events = SseBuffer::default();
     let mut carry: Vec<u8> = Vec::new();
+    let mut answered = 0usize;
+    let deadline = tokio::time::sleep(DEADLINE);
+    tokio::pin!(deadline);
     loop {
         let next = tokio::select! {
             _ = cancel.notified() => return Ok(AiEvent::Cancelled),
+            _ = &mut deadline => return Ok(AiEvent::Done { refused: false, truncated: true }),
             next = tokio::time::timeout(IDLE, bytes.next()) => next,
         };
         let chunk = match next {
@@ -176,9 +203,15 @@ async fn stream(
         };
         carry.extend_from_slice(&chunk);
         let text = take_utf8(&mut carry);
-        for data in events.push(&text) {
+        for data in events.push(&text)? {
             match sse::decode(endpoint.protocol, &data) {
-                Delta::Text(t) => out(AiEvent::Text { text: t })?,
+                Delta::Text(t) => {
+                    answered += t.len();
+                    if answered > MAX_ANSWER_BYTES {
+                        return Ok(AiEvent::Done { refused: false, truncated: true });
+                    }
+                    out(AiEvent::Text { text: t })?;
+                }
                 Delta::Finished { refused, truncated } => return Ok(AiEvent::Done { refused, truncated }),
                 Delta::Error(message) => return Err(message),
                 Delta::Nothing => {}
@@ -271,6 +304,27 @@ mod tests {
         let (texts, result) = run(&local(base, Protocol::OpenAi), &cancel).await;
         assert_eq!(texts, vec!["one"]);
         assert!(matches!(result, Ok(AiEvent::Cancelled)));
+    }
+
+    #[tokio::test]
+    async fn redirects_are_not_followed() {
+        let base = serve("HTTP/1.1 307 Temporary Redirect\r\nlocation: http://127.0.0.1:9/elsewhere\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+            vec![], Duration::ZERO).await;
+        let (_, result) = run(&local(base, Protocol::OpenAi), &Notify::new()).await;
+        assert!(result.unwrap_err().contains("(307)"));
+    }
+
+    #[tokio::test]
+    async fn an_endless_answer_stops_at_the_cap() {
+        static CHUNK: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+        let chunk = CHUNK.get_or_init(|| {
+            let text = "x".repeat(500_000);
+            format!("data: {{\"choices\":[{{\"delta\":{{\"content\":\"{text}\"}}}}]}}\n\n").into_bytes()
+        });
+        let base = serve(SSE_HEAD, vec![chunk.as_slice(); 20], Duration::ZERO).await;
+        let (texts, result) = run(&local(base, Protocol::OpenAi), &Notify::new()).await;
+        assert!(matches!(result, Ok(AiEvent::Done { truncated: true, .. })));
+        assert!(texts.concat().len() <= MAX_ANSWER_BYTES);
     }
 
     #[tokio::test]

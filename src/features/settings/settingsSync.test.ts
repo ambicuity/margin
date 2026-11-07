@@ -55,4 +55,15 @@ describe('settings sync between windows', () => {
     useSettings.getState().set({ fontSize: 19 });
     expect(b.sent).toEqual([]);
   });
+
+  it('a token reset or turned off in the Settings window reaches the main window at once', () => {
+    const b = bus();
+    useSettings.setState({ automationToken: 'a'.repeat(32) });
+    stop = startSettingsSync('main', b.transport);
+    b.deliver({ from: 'settings', partial: { automationToken: 'b'.repeat(32) } });
+    expect(useSettings.getState().automationToken).toBe('b'.repeat(32));
+    b.deliver({ from: 'settings', partial: { automationToken: '' } });
+    expect(useSettings.getState().automationToken).toBe('');
+  });
 });
+

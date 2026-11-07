@@ -51,7 +51,8 @@ function parseWrite(q: URLSearchParams): MarginLink | null {
   const mode = (q.get('mode') ?? 'append') as WriteMode;
   const text = q.get('text') ?? '';
   if (!path || !WRITE_MODES.includes(mode) || text.length > MAX_URL_TEXT) return null;
-  if (!text && mode !== 'replace') return null;
+  // No mode writes empty text: a link never empties a document.
+  if (!text) return null;
   return { action: 'write', path, text, mode, token: q.get('token') ?? '', open: TRUE_RE.test(q.get('open') ?? '') };
 }
 

@@ -38,13 +38,14 @@ const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNA
 const message = (error: unknown): string => (typeof error === 'string' ? error : error instanceof Error ? error.message : 'The assistant failed');
 const toRust = (c: AiConfig) => ({ provider: c.provider, baseUrl: c.baseUrl || null, model: c.model });
 
-let nextRequest = 1;
+/** A random id per run, so cancels from two windows can never meet the wrong run. */
+const newRequestId = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
 function tauriTransport(): AiTransport {
   const core = () => import('@tauri-apps/api/core');
   return {
     run(config, system, prompt, onEvent) {
-      const request = nextRequest++;
+      const request = newRequestId();
       let finished = false;
       const deliver = (e: AiEvent): void => {
         if (finished) return;

@@ -40,7 +40,7 @@ describe('parseMarginUrl', () => {
       { action: 'write', path: 'Diary.md', text: 'Hello', mode: 'append', token: 'abc', open: false });
     expect(parseMarginUrl('margin://write?path=Notes/Log&text=x&mode=prepend&token=t&open=1')).toEqual(
       { action: 'write', path: 'Notes/Log.md', text: 'x', mode: 'prepend', token: 't', open: true });
-    expect(parseMarginUrl('margin://write?path=a.txt&text=&mode=replace&token=t')).toMatchObject({ path: 'a.txt', text: '', mode: 'replace' });
+    expect(parseMarginUrl('margin://write?path=a.txt&text=new&mode=replace&token=t')).toMatchObject({ path: 'a.txt', text: 'new', mode: 'replace' });
   });
 
   it('write: refuses unknown modes, non-text files, empty appends, paths that leave the library', () => {
@@ -48,6 +48,8 @@ describe('parseMarginUrl', () => {
       'margin://write?path=Diary.md&text=x&mode=delete&token=t',
       'margin://write?path=photo.png&text=x&token=t',
       'margin://write?path=Diary.md&text=&token=t',
+      // A link never empties a document.
+      'margin://write?path=a.txt&text=&mode=replace&token=t',
       'margin://write?path=../x.md&text=x&token=t',
       'margin://write?text=x&token=t',
     ]) expect(parseMarginUrl(bad), bad).toBeNull();
