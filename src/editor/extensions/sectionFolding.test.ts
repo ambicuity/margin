@@ -80,4 +80,11 @@ describe('section folding', () => {
     view.dispatch({ selection: { anchor: DOC.indexOf('More of one') } });
     expect(folds(view)).toEqual([]);
   });
+
+  test('the fold button adds nothing to the line’s text', () => {
+    const view = setup(0);
+    const heading = view.contentDOM.querySelector('.cm-line')!;
+    expect(heading.textContent).toBe('# Book');
+  });
 });
+

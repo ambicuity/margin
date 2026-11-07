@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import type { Settings } from '../../stores/settings';
 
 /** Settings sections, in the order the sheet shows them. */
-export type SettingsSection = 'appearance' | 'writing' | 'snippets' | 'pdf' | 'library' | 'ai' | 'automation';
+export type SettingsSection = 'appearance' | 'writing' | 'snippets' | 'pdf' | 'library' | 'ai' | 'privacy' | 'automation';
 
 export interface SegGroup {
   key: 'appearance' | 'editorFont' | 'lineChars' | 'template' | 'sort' | 'language';

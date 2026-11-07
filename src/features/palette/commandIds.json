@@ -46,6 +46,12 @@
       "accelerator": "CmdOrCtrl+,"
     },
     {
+      "id": "lockNow",
+      "group": "margin",
+      "label": "Lock Margin",
+      "accelerator": "CmdOrCtrl+Ctrl+L"
+    },
+    {
       "id": "restoreSamples",
       "group": "margin",
       "label": "Restore Sample Documents"

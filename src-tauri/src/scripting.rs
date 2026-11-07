@@ -54,6 +54,7 @@ fn send_link(url: String) {
 }
 
 fn front_text() -> Result<String, String> {
+    crate::lock::refuse_if_locked()?;
     let app = APP.get().ok_or_else(|| crate::i18n::tr("Margin isn’t ready yet."))?;
     let id = front_document().ok_or_else(|| crate::i18n::tr("No document is open in Margin."))?;
     let root = crate::commands::current_root(app)?;
@@ -148,10 +149,13 @@ mod cocoa {
         impl FrontPath {
             #[unsafe(method_id(performDefaultImplementation))]
             fn perform(&self) -> Option<Retained<AnyObject>> {
-                match front_document() {
-                    Some(id) => text(id),
-                    None => {
-                        fail(self, &crate::i18n::tr("No document is open in Margin."));
+                // Even the file name is private while Margin is locked.
+                let front = crate::lock::refuse_if_locked()
+                    .and_then(|()| front_document().ok_or_else(|| crate::i18n::tr("No document is open in Margin.")));
+                match front {
+                    Ok(id) => text(id),
+                    Err(message) => {
+                        fail(self, &message);
                         None
                     }
                 }

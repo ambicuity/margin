@@ -1,4 +1,5 @@
 /** The single command table behind the native menu, palette, context menus and shortcuts. */
+import { useLock } from '../../stores/lock';
 import { commandLabel, t } from '../../i18n';
 import registry from './commandIds.json';
 import { kbdGlyphs } from './accelerators';
@@ -46,7 +47,8 @@ export function findCommand(id: string): Command | undefined {
 /** Looks up and runs a command; disabled and unknown ids are ignored, failures flash. */
 export async function runCommand(id: string): Promise<void> {
   const cmd = findCommand(id);
-  if (!cmd || cmd.disabled?.()) return;
+  // Locked: menus and shortcuts do nothing until Margin is unlocked.
+  if (!cmd || cmd.disabled?.() || useLock.getState().locked) return;
   try {
     await cmd.run();
   } catch (error) {

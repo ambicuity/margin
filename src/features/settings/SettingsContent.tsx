@@ -11,6 +11,7 @@ import { InterfaceLanguageRow } from './InterfaceLanguageRow';
 import { AutomationRow } from './AutomationRow';
 import { StyleWordsRow } from './StyleWordsRow';
 import { SnippetsRows } from './SnippetsRows';
+import { LockRow } from './LockRow';
 import './settings.css';
 
 function Section({ id, title, children }: { id: SettingsSection; title: string; children: ReactNode }) {
@@ -129,6 +130,9 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
       </Section>
       <Section id="ai" title={t('AI')}>
         <AiSettingsRows />
+      </Section>
+      <Section id="privacy" title={t('Privacy')}>
+        <LockRow />
       </Section>
       <Section id="automation" title={t('Automation')}>
         <AutomationRow />

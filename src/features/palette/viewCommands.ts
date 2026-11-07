@@ -1,4 +1,5 @@
 /** View, Focus, Go and Help menu commands. */
+import { useLock } from '../../stores/lock';
 import { t } from '../../i18n';
 import { isDarkAppearance } from '../../stores/settings';
 import { isSmartCwd } from '../../stores/librarySelectors';
@@ -43,6 +44,7 @@ async function welcomeGuide(): Promise<void> {
 }
 
 export const VIEW_COMMANDS: Behaviors = {
+  lockNow: { run: () => useLock.getState().lockNow(), disabled: () => !useLock.getState().available },
   toggleSidebar: togglePanel('sidebar'),
   toggleLibrary: togglePanel('list'),
   toggleOutline: { run: () => view().toggleInspector('outline'), checked: () => view().inspector === 'outline', disabled: previewFills },

@@ -2,6 +2,7 @@ mod ai;
 mod commands;
 mod convert;
 mod i18n;
+mod lock;
 mod display;
 mod menu;
 mod print;
@@ -36,6 +37,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            lock::app_lock,
+            lock::app_unlock,
+            lock::app_lock_info,
             commands::get_root,
             commands::set_root,
             commands::list_tree,

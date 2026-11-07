@@ -13,6 +13,8 @@ const HEIGHT: f64 = 640.0;
 
 #[tauri::command]
 pub fn open_settings(app: AppHandle) -> Result<(), String> {
+    // Settings could turn the lock off: not while Margin is locked.
+    crate::lock::refuse_if_locked()?;
     if let Some(window) = app.get_webview_window(LABEL) {
         // Also the safety net if the page never showed itself (see below).
         window.show().ok();

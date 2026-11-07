@@ -9,6 +9,7 @@ import { parseMarginUrl, type MarginLink } from '../lib/urlScheme';
 import { uniqueName } from '../lib/text/names';
 import { useEditor } from '../stores/editor';
 import { useLibrary } from '../stores/library';
+import { whenUnlocked } from '../stores/lock';
 import { useView } from '../stores/view';
 import { goToWhenReady } from '../features/palette/goToWhenReady';
 import { writeLink } from './writeLink';
@@ -75,6 +76,8 @@ let queue: Promise<void> = Promise.resolve();
 export function handleUrls(urls: readonly string[]): Promise<void> {
   const run = async (): Promise<void> => {
     await whenLibraryLoaded();
+    // A link may open or write a document: not while Margin is locked.
+    await whenUnlocked();
     for (const url of urls) {
       const link = parseMarginUrl(url);
       if (!link) {

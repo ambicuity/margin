@@ -7,6 +7,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Lock Margin with Touch ID (or the Mac's password): Settings ▸ Privacy, at opening, on switching away or after minutes away, and Margin ▸ Lock Margin (⌃⌘L). While locked nothing is shown or reachable — commands, Settings, AppleScript text and links wait. The lock state lives in the app, not the page; it is a privacy screen, not encryption (FileVault protects files on disk).
+
 - Text snippets: abbreviations in Settings ▸ Snippets turn into their text with Tab (or from ⇧⌘P), with `{date}`, `{time}` and `{cursor}`.
 
 - Section folding: fold a heading's section from the ⌄ beside it or View ▸ Fold Section (⌥⌘←), Unfold Section (⌥⌘→), Fold All / Unfold All Sections (⌥⇧⌘← / ⌥⇧⌘→). Arrow-key shortcuts now work and show as arrows in menus.

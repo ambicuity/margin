@@ -10,3 +10,10 @@ describe('windowTitleFor', () => {
     expect(windowTitleFor(null)).toBe('Margin');
   });
 });
+
+describe('while locked', () => {
+  it('the window is just “Margin”: no document name in the Window menu or Mission Control', () => {
+    expect(windowTitleFor('Diary/Secret plans.md', true)).toBe('Margin');
+  });
+});
+

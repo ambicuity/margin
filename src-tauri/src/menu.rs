@@ -61,6 +61,7 @@ const CHECK_IDS: &[&str] = &[
 const SEPARATOR_AFTER: &[&str] = &[
     "about",
     "settings",
+    "lockNow",
     "restoreSamples",
     "openQuickly",
     "setWordGoal",

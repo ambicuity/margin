@@ -31,6 +31,10 @@ export const CUSTOM_WORDS_MAX = 200;
 /** Longest custom word, phrase or /pattern/ (patterns need more than a word). */
 export const CUSTOM_ENTRY_MAX = 200;
 
+/** Off; at opening; also on switching away; or after so many minutes away. */
+export const APP_LOCKS = ['off', 'launch', 'away', '5', '15', '60'] as const;
+export type AppLock = (typeof APP_LOCKS)[number];
+
 export interface Settings {
   appearance: Appearance;
   editorFont: EditorFont;
@@ -67,6 +71,8 @@ export interface Settings {
   aiThinking: AiThinking;
   /** Secret that margin://write links must carry (Settings ▸ Automation); '' until created. */
   automationToken: string;
+  /** Settings ▸ Privacy: when Margin locks itself (stores/lock.ts). */
+  appLock: AppLock;
   /** The writer's text snippets (lib/text/snippets.ts). */
   snippets: Snippet[];
 }
@@ -104,6 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiThinking: '',
   automationToken: '',
   snippets: [],
+  appLock: 'off',
 };
 
 type Rule = readonly unknown[] | 'number' | 'boolean' | { list: readonly unknown[] } | 'words' | 'template' | 'token' | 'url' | 'model' | 'snippets';
@@ -148,6 +155,7 @@ const RULES: { [K in keyof Settings]: Rule } = {
   aiThinking: AI_THINKING_LEVELS,
   automationToken: 'token',
   snippets: 'snippets',
+  appLock: APP_LOCKS,
 };
 
 export const clampFontSize = (size: number): number =>

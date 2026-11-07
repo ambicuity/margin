@@ -5,11 +5,14 @@ import { bindTextIndexToEditor, useTextIndex } from '../features/library/textInd
 import { focusEditorWhenReady } from '../features/palette/goToWhenReady';
 import { useLibrary } from '../stores/library';
 import { useSettings } from '../stores/settings';
+import { useLock } from '../stores/lock';
 
 export type BootState = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
 
 export async function boot(): Promise<void> {
   await useSettings.getState().hydrate();
+  // Before any document is read or shown.
+  await useLock.getState().start(useSettings.getState().appLock);
   await useLibrary.getState().load();
   await useTextIndex.getState().loadAll(useLibrary.getState().nodes);
 }

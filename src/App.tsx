@@ -1,4 +1,8 @@
 import { t } from './i18n';
+import { useEffect } from 'react';
+import { LockScreen } from './features/lock/LockScreen';
+import { useAutoLock } from './features/lock/useAutoLock';
+import { useLock } from './stores/lock';
 import { AppShell } from './features/shell/AppShell';
 import { Sidebar } from './features/sidebar/Sidebar';
 import { LibraryList } from './features/library/LibraryList';
@@ -63,9 +67,16 @@ function Workspace() {
   const listOpen = useView((s) => s.list);
   const zen = useView((s) => s.zen);
   const widths = usePanelWidths();
+  const locked = useLock((s) => s.locked);
+  useAutoLock();
+  useEffect(() => {
+    document.documentElement.classList.toggle('app-locked', locked);
+  }, [locked]);
 
   return (
     <>
+      {/* Locked: hidden (not drawn) and inert (no focus, no typing), under the lock screen. */}
+      <div className={locked ? 'workspace workspace--locked' : 'workspace'} {...(locked ? { inert: '', 'aria-hidden': true } : {})}>
       <AppShell
         sidebar={<Sidebar />}
         list={<LibraryList />}
@@ -82,6 +93,8 @@ function Workspace() {
       <HistoryPanel />
       <ContextMenu />
       <Toast />
+      </div>
+      <LockScreen />
     </>
   );
 }

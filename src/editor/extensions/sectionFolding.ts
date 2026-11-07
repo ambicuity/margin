@@ -128,7 +128,6 @@ class FoldToggle extends WidgetType {
     button.setAttribute('role', 'button');
     button.setAttribute('aria-label', this.folded ? t('Unfold section') : t('Fold section'));
     button.title = button.getAttribute('aria-label')!;
-    button.textContent = '›';
     button.addEventListener('mousedown', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -197,6 +196,8 @@ const theme = EditorView.baseTheme({
     transition: 'opacity 120ms, transform 120ms',
     userSelect: 'none',
   },
+  // Drawn, not written: the glyph must not become part of the line's text.
+  '.cm-fold-toggle::before': { content: '"›"' },
   '.cm-line:hover .cm-fold-toggle, .cm-fold-toggle--folded': { opacity: '1' },
   '.cm-fold-toggle--folded': { transform: 'none', color: 'var(--accent, #c60)' },
   // A class of our own on top of CodeMirror's outranks its light/dark marker style (a grey bordered box).
