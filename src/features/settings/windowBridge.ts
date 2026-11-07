@@ -21,12 +21,15 @@ export type LibraryAction = { action: 'restore-samples' } | { action: 'switch-ro
 
 export const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
+/** An absolute path: `/…` on macOS, `C:\…` or `\\server\…` elsewhere (the app checks it again). */
+const ABSOLUTE_PATH_RE = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/;
+
 /** Validates a library request from another window (it is external input). */
 export function parseLibraryAction(payload: unknown): LibraryAction | null {
   if (typeof payload !== 'object' || payload === null) return null;
   const { action, path } = payload as { action?: unknown; path?: unknown };
   if (action === 'restore-samples') return { action };
-  if (action === 'switch-root' && typeof path === 'string' && path.startsWith('/')) return { action, path };
+  if (action === 'switch-root' && typeof path === 'string' && ABSOLUTE_PATH_RE.test(path)) return { action, path };
   return null;
 }
 

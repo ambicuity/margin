@@ -7,7 +7,7 @@ import { useView } from '../../stores/view';
 import { getEditorHandle } from '../document/editorRef';
 import { isListening, listen, stopListening } from '../speech/listen';
 
-/** Listen: reads the selection, or the document from the caret on; again stops it. */
+/** Listen: reads the selection, or the document from the caret on (from the top when the caret is at the end, where nothing follows it); again stops it. */
 export function toggleListen(): void {
   if (isListening()) {
     stopListening();

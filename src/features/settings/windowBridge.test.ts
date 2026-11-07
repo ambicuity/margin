@@ -8,6 +8,13 @@ describe('parseLibraryAction', () => {
       .toEqual({ action: 'switch-root', path: '/Users/me/Notes' });
   });
 
+  it('accepts absolute paths on other systems too', () => {
+    expect(parseLibraryAction({ action: 'switch-root', path: 'C:\\Users\\me\\Notes' })).not.toBeNull();
+    expect(parseLibraryAction({ action: 'switch-root', path: 'D:/Notes' })).not.toBeNull();
+    expect(parseLibraryAction({ action: 'switch-root', path: '\\\\server\\share' })).not.toBeNull();
+    expect(parseLibraryAction({ action: 'switch-root', path: 'C:relative' })).toBeNull();
+  });
+
   it('rejects anything else', () => {
     expect(parseLibraryAction(null)).toBeNull();
     expect(parseLibraryAction({ action: 'delete-everything' })).toBeNull();

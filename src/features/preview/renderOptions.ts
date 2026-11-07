@@ -35,7 +35,13 @@ export function buildRenderOptions(nodes: Node[], texts: Record<string, string>,
 }
 
 const IMAGE_FILE_RE = /\.(jpe?g|png|gif|webp)$/i;
-const EMBED_LINE_RE = /^[ \t]*\/(\S+\.\w+)[ \t]*$/gm;
+/**
+ * Every `/name.ext` that could be a content block, wherever its paragraph sits
+ * (a quote, a list item): the engine decides which ones are. Looking up a few
+ * extra names costs nothing; missing one left the preview without the block
+ * that copy and export showed.
+ */
+const EMBED_CANDIDATE_RE = /(?:^|\s)\/(\S+\.\w+)(?=\s|$)/g;
 
 /** The serialisable form of buildRenderOptions for `text`, for the render worker. */
 export function buildRenderInput(text: string, nodes: Node[], texts: Record<string, string>): RenderInput {
@@ -49,7 +55,7 @@ export function buildRenderInput(text: string, nodes: Node[], texts: Record<stri
     images[file.id.toLowerCase()] = url;
   }
   const embeds: RenderInput['embeds'] = {};
-  for (const [, name = ''] of text.matchAll(EMBED_LINE_RE)) {
+  for (const [, name = ''] of text.matchAll(EMBED_CANDIDATE_RE)) {
     if (IMAGE_FILE_RE.test(name)) continue;
     const result = opts.embed(name);
     if (result) embeds[name.toLowerCase()] = result;

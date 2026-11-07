@@ -74,7 +74,7 @@ export function unfoldSection(view: EditorView): boolean {
 /** View ▸ Fold All Sections: every top-level section (sub-sections fold with their parent). */
 export function foldAllSections(view: EditorView): boolean {
   const { state } = view;
-  const effects: StateEffect<unknown>[] = [];
+  const ranges: { from: number; to: number }[] = [];
   let n = 1;
   while (n <= state.doc.lines) {
     const section = sectionOf(state, state.doc.line(n));
@@ -82,24 +82,18 @@ export function foldAllSections(view: EditorView): boolean {
       n++;
       continue;
     }
-    if (!foldedAt(state, section.from)) effects.push(foldEffect.of({ from: section.from, to: section.to }));
+    if (!foldedAt(state, section.from)) ranges.push({ from: section.from, to: section.to });
     n = state.doc.lineAt(section.to).number + 1;
   }
-  if (effects.length === 0) return false;
+  if (ranges.length === 0) return false;
+  // A caret inside a new fold (a sub-heading or text under a heading) would open it again: park it on that fold's heading.
   const head = state.selection.main.head;
-  const covering = sectionAt(state, head);
-  view.dispatch({ effects, ...(covering && head > covering.from ? { selection: { anchor: topHeadingEnd(state, head) } } : {}) });
+  const hiding = ranges.find((r) => head > r.from && head <= r.to);
+  view.dispatch({
+    effects: ranges.map((r) => foldEffect.of(r)),
+    ...(hiding ? { selection: { anchor: hiding.from } } : {}),
+  });
   return true;
-}
-
-/** The end of the top-level heading line above `pos`, where the caret can stay visible. */
-function topHeadingEnd(state: EditorState, pos: number): number {
-  let end = pos;
-  for (let n = state.doc.lineAt(pos).number; n >= 1; n--) {
-    const section = sectionOf(state, state.doc.line(n));
-    if (section && section.to >= pos) end = section.from;
-  }
-  return end;
 }
 
 /** View ▸ Unfold All Sections. */

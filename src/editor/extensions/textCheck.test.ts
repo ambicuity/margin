@@ -76,6 +76,17 @@ describe('spelling and grammar underlines', () => {
     expect(issueAt(view, view.state.doc.toString().indexOf('mispelled') + 2)?.kind).toBe('spelling');
   });
 
+  test('the word the caret is still typing is neither marked nor offered corrections on right-click', async () => {
+    const { view } = await setup('A sentance');
+    const end = view.state.doc.length;
+    view.dispatch({ selection: { anchor: end } });
+    expect(marked(view, 'cm-spelling')).toEqual([]);
+    expect(issueAt(view, end - 3)).toBeNull();
+    view.dispatch({ selection: { anchor: 0 } });
+    expect(marked(view, 'cm-spelling')).toEqual(['sentance']);
+    expect(issueAt(view, end - 3)?.word).toBe('sentance');
+  });
+
   test('headings and table rows are fragments: no grammar marks there, spelling still', async () => {
     const { view } = await setup('# She have a sentance\n\n| She have | x |\n|---|---|\n\nShe have cats.');
     expect(marked(view, 'cm-grammar')).toEqual(['have']);

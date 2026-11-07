@@ -92,5 +92,17 @@ describe('section folding', () => {
     foldAllSections(view);
     expect(view.state.selection.main.head).toBe(DOC.indexOf('# Appendix') + '# Appendix'.length);
   });
+
+  test('Fold All with the caret on a sub-heading moves it to the top heading (it would be hidden in the fold)', () => {
+    const view = setup(DOC.indexOf('## Two') + 3);
+    foldAllSections(view);
+    expect(view.state.selection.main.head).toBe('# Book'.length);
+  });
+
+  test('Fold All leaves the caret where it is on a top-level heading', () => {
+    const view = setup(DOC.indexOf('# Appendix') + 2);
+    foldAllSections(view);
+    expect(view.state.selection.main.head).toBe(DOC.indexOf('# Appendix') + 2);
+  });
 });
 

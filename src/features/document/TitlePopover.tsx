@@ -50,7 +50,7 @@ function commitFields(id: string, fields: Fields): void {
   if (tags.join() !== (lib.tagsMeta[id] ?? []).join()) lib.setTags(id, tags);
   const goal = parseGoal(fields.goal);
   if (goal !== (lib.goals[id] ?? 0)) lib.setGoal(id, goal);
-  const name = normalizeTitle(fields.name);
+  const name = normalizeTitle(fields.name, node.name);
   if (name && name.toLowerCase() !== node.name.toLowerCase()) void lib.rename(id, name);
 }
 

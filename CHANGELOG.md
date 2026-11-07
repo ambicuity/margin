@@ -82,6 +82,10 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Lock**: while Margin is locked the app itself refuses every file, search, export, print, AI and spelling request, not just the window. Pending edits are saved before locking and written after unlocking; outside changes made while locked are picked up on unlocking; locking at opening shows the lock screen before the library loads.
 - **Library safety**: Trash entries and restored items can't point outside the library; writes never follow a symlink that leads outside it, even one swapped in during a save; a save is refused if another app changed the file within the same millisecond; moving a folder into itself is refused whatever the letter case; moving a document onto one with history merges both histories (newest 40 kept); damaged index and metadata files are set aside under names that never overwrite an earlier copy; a file-watcher error triggers a full refresh.
 - **Limits**: exports over 200 MB, image imports over 50 MB or of other kinds, and more than 50 template stylesheets (2 MB) are refused with a message.
+- **Preview** shows a content block (`/Notes.md`) inside a quote or list item, as copy and export already did.
+- **Fold All Sections** with the caret on a sub-heading keeps the fold closed and puts the caret on the top heading.
+- **Spelling**: right-clicking the word you're still typing (not yet underlined) no longer offers corrections for it.
+- **Renaming**: a title with a dot in it (“Chapter 1.2”) stays a Markdown document instead of losing its `.md`; a leading dot no longer makes the file hidden.
 
 - Wide tables no longer stick out past the text, or get cut off in the PDF view and printed PDFs (the last columns used to be missing): on screen they scroll sideways inside the text column, with a fading edge while columns are hidden; on paper they are scaled down to fit the page (not below 60%). Exported HTML scrolls them too.
 

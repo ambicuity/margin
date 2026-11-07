@@ -86,8 +86,14 @@ class TextCheckPlugin {
     if (this.timer) clearTimeout(this.timer);
   }
 
+  /** Only what is marked: the word still being typed has no mark, so no corrections either. */
   issueAt(pos: number): FoundIssue | null {
-    return this.issues.find((i) => i.from <= pos && pos <= i.to) ?? null;
+    const head = this.view.state.selection.main.head;
+    return this.issues.find((i) => i.from <= pos && pos <= i.to && this.isMarked(i, head)) ?? null;
+  }
+
+  private isMarked(issue: FoundIssue, head: number): boolean {
+    return !(issue.kind === 'spelling' && issue.to === head);
   }
 
   /** Checks now (tests, and the scheduled run). */
@@ -109,7 +115,7 @@ class TextCheckPlugin {
     const ranges: Range<Decoration>[] = [];
     for (const issue of this.issues) {
       // The word the caret is still typing isn't marked yet.
-      if (issue.kind === 'spelling' && issue.to === head) continue;
+      if (!this.isMarked(issue, head)) continue;
       const mark = issue.kind === 'grammar' && issue.message
         ? Decoration.mark({ class: 'cm-grammar', attributes: { title: issue.message } })
         : MARKS[issue.kind];
