@@ -87,6 +87,7 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Spelling**: right-clicking the word you're still typing (not yet underlined) no longer offers corrections for it.
 - **Renaming**: a title with a dot in it (“Chapter 1.2”) stays a Markdown document instead of losing its `.md`; a leading dot no longer makes the file hidden.
 - **AI thinking level**: the level you choose in Settings ▸ AI ▸ Thinking now stays your choice. Switching to a model that doesn't offer it uses the nearest level it does offer (Medium becomes Low, not the model's default of High or Max), and coming back restores your level. A model without levels no longer erases it.
+- **Preview bar** (Web/PDF, template, Split/Full): one clean capsule instead of boxes inside a pill; the text fades out above it instead of running underneath; in Split it compacts to fit the pane (Full used to be cut off).
 
 - Wide tables no longer stick out past the text, or get cut off in the PDF view and printed PDFs (the last columns used to be missing): on screen they scroll sideways inside the text column, with a fading edge while columns are hidden; on paper they are scaled down to fit the page (not below 60%). Exported HTML scrolls them too.
 
