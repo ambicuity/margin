@@ -100,8 +100,9 @@ export function AssistantPanel() {
     closePop();
     getEditorHandle()?.focus();
   };
+  const empty = !target?.text.trim();
   const run = (action: AssistantAction): void => {
-    if (!config || !target) return;
+    if (!config || !target || empty) return;
     setLastAction(action);
     start(config, action, target.text);
   };
@@ -141,7 +142,8 @@ export function AssistantPanel() {
           <>
             <input ref={askRef} className="assistant__ask" aria-label={t('Ask about this text')} value={question} spellCheck={false}
               placeholder={t('Ask for anything: “make it rhyme”, “add a title”…')} onChange={(e) => setQuestion(e.target.value)} onKeyDown={onAskKey} />
-            <Actions run={run} disabled={running} />
+            <Actions run={run} disabled={running || empty} />
+            {empty && <p className="assistant__hint">{t('There’s nothing here yet. Write something, or select some text, first.')}</p>}
             {state.status !== 'idle' && (
               <section className="assistant__answer" aria-label={t('Answer')}>
                 <div className="assistant__text" aria-live="polite" aria-busy={running}>{state.answer || (running ? (state.thinking ? t('Thinking…') : t('Writing…')) : '')}</div>

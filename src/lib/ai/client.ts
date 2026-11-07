@@ -37,6 +37,8 @@ export interface AiTransport {
   models(config: AiConfig): Promise<string[]>;
   setKey(config: AiConfig, key: string): Promise<void>;
   hasKey(config: AiConfig): Promise<boolean>;
+  /** Asks the service whether it accepts the saved key; true when it did, false when no check applies. */
+  checkKey(config: AiConfig): Promise<boolean>;
   /** The model's thinking levels where its service reports them; null otherwise. */
   thinking(config: AiConfig): Promise<ThinkingLevels | null>;
   /** Apple's Writing Tools for the selection; false where unavailable. */
@@ -78,6 +80,7 @@ function tauriTransport(): AiTransport {
     setKey: async (config, key) => (await core()).invoke<void>('ai_set_key', { config: toRust(config), key }),
     hasKey: async (config) => (await core()).invoke<boolean>('ai_has_key', { config: toRust(config) }),
     thinking: async (config) => (await core()).invoke<ThinkingLevels | null>('ai_thinking', { config: toRust(config) }),
+    checkKey: async (config) => (await core()).invoke<boolean>('ai_check_key', { config: toRust(config) }),
     writingTools: async () => (await core()).invoke<boolean>('show_writing_tools'),
   };
 }
@@ -94,6 +97,7 @@ function browserTransport(): AiTransport {
     setKey: () => Promise.reject(new Error(DESKTOP_ONLY)),
     hasKey: () => Promise.resolve(false),
     thinking: () => Promise.resolve(null),
+    checkKey: () => Promise.resolve(false),
     writingTools: () => Promise.resolve(false),
   };
 }

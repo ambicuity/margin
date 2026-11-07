@@ -55,7 +55,9 @@ export function useAssistantRun() {
           thinking: false,
           status: s.answer || !event.refused ? 'done' : 'error',
           answer: s.answer,
-          note: event.refused ? t('The model declined this request.') : event.truncated ? t('The answer was cut short.') : '',
+          note: event.refused ? t('The model declined this request.')
+            : event.truncated ? t('The answer was cut short.')
+            : s.answer ? '' : t('The model didn’t write anything. Try again, or choose another thinking level in Settings ▸ AI.'),
         }));
       } else if (event.kind === 'cancelled') {
         current.current = null;

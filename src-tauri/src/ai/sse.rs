@@ -81,7 +81,12 @@ pub enum Delta {
 }
 
 fn error_message(v: &Value) -> String {
-    v["error"]["message"].as_str().or_else(|| v["message"].as_str()).map(scrub).unwrap_or_else(|| tr("The AI service reported an error"))
+    // `{"error": {"message": …}}` (Anthropic, OpenAI) or `{"error": "…"}` (Ollama).
+    v["error"]["message"].as_str()
+        .or_else(|| v["error"].as_str())
+        .or_else(|| v["message"].as_str())
+        .map(scrub)
+        .unwrap_or_else(|| tr("The AI service reported an error"))
 }
 
 fn anthropic(v: &Value) -> Delta {
@@ -237,5 +242,7 @@ mod tests {
         assert!(!http_error(401, r#"{"error":{"message":"invalid x-api-key sk-123"}}"#).contains("sk-123"));
         assert!(http_error(529, "").contains("busy"));
         assert!(http_error(400, r#"{"error":{"message":"prompt is too long"}}"#).contains("prompt is too long"));
+        assert!(http_error(404, r#"{"error":"model 'x' not found"}"#).ends_with("model 'x' not found"));
+        assert!(http_error(429, r#"{"error":"you have reached your weekly usage limit"}"#).contains("weekly usage limit"));
     }
 }

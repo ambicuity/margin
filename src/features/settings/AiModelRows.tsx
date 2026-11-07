@@ -138,7 +138,7 @@ export function AiModelRows({ keyVersion }: { keyVersion: number }) {
         </div>
         {catalog.state === 'error' && <p role="alert" className="prefs__sub prefs__warning">{catalog.message}</p>}
       </div>
-      {levels && <ThinkingRow levels={levels} />}
+      {levels && levels.values.length > 1 && <ThinkingRow levels={levels} />}
     </>
   );
 }

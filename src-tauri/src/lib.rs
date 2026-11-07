@@ -69,6 +69,7 @@ pub fn run() {
             print::print_paper,
             ai::ai_set_key,
             ai::ai_has_key,
+            ai::ai_check_key,
             ai::ai_models,
             ai::ai_thinking,
             ai::ai_run,

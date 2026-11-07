@@ -31,17 +31,27 @@ function KeyRow({ onSaved }: { onSaved(): void }) {
   const { hasKey, refresh } = useKeyStatus(s.aiProvider, s.aiBaseUrl);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const [accepted, setAccepted] = useState(false);
   if (!config) return null;
   if (LOCAL_PROVIDERS.includes(config.provider)) {
     return <p className="prefs__sub prefs__row">{t('No key needed: the model runs on this Mac.')}</p>;
   }
   const save = async (key: string): Promise<void> => {
     setError('');
+    setAccepted(false);
     try {
       await aiTransport().setKey(config, key);
       setDraft('');
       refresh();
       onSaved();
+    } catch (e) {
+      setError(errorText(e));
+      return;
+    }
+    if (!key) return;
+    // Saved either way (it may be offline now); say whether the service took it.
+    try {
+      setAccepted(await aiTransport().checkKey(config));
     } catch (e) {
       setError(errorText(e));
     }
@@ -50,7 +60,9 @@ function KeyRow({ onSaved }: { onSaved(): void }) {
     <div className="prefs__row prefs__row--stack">
       <label className="prefs__text" htmlFor="prefs-ai-key">
         <span>{t('API key')}</span>
-        <span id="prefs-ai-key-sub" className="prefs__sub">{hasKey ? t('Saved in your Keychain') : t('Paste the key from your account with the service')}</span>
+        <span id="prefs-ai-key-sub" className="prefs__sub">{accepted
+          ? t('Saved in your Keychain · {service} accepted it', { service: PROVIDER_NAMES[config.provider] })
+          : hasKey ? t('Saved in your Keychain') : t('Paste the key from your account with the service')}</span>
       </label>
       <input id="prefs-ai-key" aria-label={t('API key')} aria-describedby="prefs-ai-key-sub" type="password" className="title-pop__field" value={draft} autoComplete="off" spellCheck={false}
         placeholder={hasKey ? '••••••••' : 'sk-…'} onChange={(e) => setDraft(e.target.value)} />

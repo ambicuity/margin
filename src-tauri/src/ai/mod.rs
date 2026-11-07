@@ -2,6 +2,8 @@
 //! text; this side adds the key from the Keychain, calls the service, and
 //! streams the answer back over a channel. The page never sees a key.
 
+#[cfg(test)]
+mod live_tests;
 mod keys;
 mod models;
 mod providers;
@@ -111,6 +113,30 @@ pub fn ai_set_key(config: ProviderConfig, key: String) -> Result<(), String> {
     keys::store(&providers::resolve(&config)?.key_account, &key)
 }
 
+/// Whether the service accepts the saved key: Ok(true), Ok(false) when no
+/// check is needed (a service on this Mac), Err with the service's answer.
+#[tauri::command]
+pub async fn ai_check_key(config: ProviderConfig) -> Result<bool, String> {
+    let endpoint = providers::resolve(&config)?;
+    let key = key_for(&endpoint)?;
+    check_key(&endpoint, key.as_deref()).await
+}
+
+async fn check_key(endpoint: &Endpoint, key: Option<&str>) -> Result<bool, String> {
+    let Some((method, url)) = providers::key_check(endpoint) else { return Ok(false) };
+    let http = client()?;
+    let req = if method == "POST" { http.post(url) } else { http.get(url) };
+    let resp = authorize(req.timeout(LIST_TIMEOUT), endpoint, key, None)
+        .send().await.map_err(|e| connection_error(&e, endpoint))?;
+    let status = resp.status().as_u16();
+    if (200..300).contains(&status) {
+        return Ok(true);
+    }
+    // Only the status and error text are read: an account answer is never kept.
+    let body = read_capped(resp).await.unwrap_or_default();
+    Err(sse::http_error(status, &body))
+}
+
 #[tauri::command]
 pub fn ai_has_key(config: ProviderConfig) -> Result<bool, String> {
     Ok(keys::load(&providers::resolve(&config)?.key_account)?.is_some())
@@ -119,13 +145,17 @@ pub fn ai_has_key(config: ProviderConfig) -> Result<bool, String> {
 #[tauri::command]
 pub async fn ai_models(config: ProviderConfig) -> Result<Vec<String>, String> {
     let endpoint = providers::resolve(&config)?;
+    let key = key_for(&endpoint)?;
+    list_models(&endpoint, key.as_deref()).await
+}
+
+async fn list_models(endpoint: &Endpoint, key: Option<&str>) -> Result<Vec<String>, String> {
     let path = match endpoint.protocol {
         Protocol::Anthropic => "models?limit=1000",
         Protocol::OpenAi => "models",
         Protocol::Ollama => "api/tags",
     };
-    let req = client()?.get(format!("{}/{path}", endpoint.base));
-    let listing = fetch_json(req, &endpoint).await?;
+    let listing = fetch_json(client()?.get(format!("{}/{path}", endpoint.base)), endpoint, key).await?;
     Ok(models::model_list(endpoint.protocol, &listing))
 }
 
@@ -135,24 +165,28 @@ pub async fn ai_models(config: ProviderConfig) -> Result<Vec<String>, String> {
 pub async fn ai_thinking(config: ProviderConfig) -> Result<Option<models::ThinkingLevels>, String> {
     let endpoint = providers::resolve(&config)?;
     let model = providers::check_model(&config.model)?.to_string();
+    let key = key_for(&endpoint)?;
+    thinking_levels(&endpoint, key.as_deref(), &model).await
+}
+
+async fn thinking_levels(endpoint: &Endpoint, key: Option<&str>, model: &str) -> Result<Option<models::ThinkingLevels>, String> {
     let http = client()?;
     match endpoint.protocol {
         Protocol::OpenAi => Ok(None),
         Protocol::Anthropic => {
-            let info = fetch_json(http.get(format!("{}/models/{model}", endpoint.base)), &endpoint).await?;
+            let info = fetch_json(http.get(format!("{}/models/{model}", endpoint.base)), endpoint, key).await?;
             Ok(models::anthropic_levels(&info))
         }
         Protocol::Ollama => {
             let req = http.post(format!("{}/api/show", endpoint.base)).json(&serde_json::json!({ "model": model }));
-            Ok(models::ollama_levels(&fetch_json(req, &endpoint).await?))
+            Ok(models::ollama_levels(&fetch_json(req, endpoint, key).await?))
         }
     }
 }
 
 /// Sends a small request with the key and reads its JSON answer (capped).
-async fn fetch_json(req: reqwest::RequestBuilder, endpoint: &Endpoint) -> Result<serde_json::Value, String> {
-    let key = key_for(endpoint)?;
-    let resp = authorize(req.timeout(LIST_TIMEOUT), endpoint, key.as_deref(), None)
+async fn fetch_json(req: reqwest::RequestBuilder, endpoint: &Endpoint, key: Option<&str>) -> Result<serde_json::Value, String> {
+    let resp = authorize(req.timeout(LIST_TIMEOUT), endpoint, key, None)
         .send().await.map_err(|e| connection_error(&e, endpoint))?;
     let status = resp.status().as_u16();
     let body = read_capped(resp).await.map_err(|e| connection_error(&e, endpoint))?;

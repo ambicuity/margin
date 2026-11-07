@@ -62,6 +62,10 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- AI: a saved key is checked with the service (Ollama Cloud lists models without
+  one, so a wrong key looked fine); Ollama's error reasons are shown; a model
+  with a single thinking level shows no choice; an empty document or an empty
+  answer is explained instead of silently doing nothing.
 - PDF with a header or page numbers printed a blank page after every page on
   printers with a margin (found on device).
 - Undoing a paste over selected text left a Reference mark on the restored

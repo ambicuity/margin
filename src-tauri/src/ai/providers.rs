@@ -87,6 +87,20 @@ pub fn resolve(config: &ProviderConfig) -> Result<Endpoint, String> {
     })
 }
 
+/// A cheap request that only succeeds with a valid key (none for services on this Mac).
+pub fn key_check(endpoint: &Endpoint) -> Option<(&'static str, String)> {
+    if !endpoint.key_required {
+        return None;
+    }
+    Some(match endpoint.protocol {
+        Protocol::Ollama => ("POST", format!("{}/api/me", endpoint.base)),
+        Protocol::Anthropic => ("GET", format!("{}/models?limit=1", endpoint.base)),
+        // OpenRouter lists models without a key; its key endpoint needs one.
+        Protocol::OpenAi if endpoint.key_account == "openrouter" => ("GET", format!("{}/key", endpoint.base)),
+        Protocol::OpenAi => ("GET", format!("{}/models", endpoint.base)),
+    })
+}
+
 pub fn check_model(model: &str) -> Result<&str, String> {
     let model = model.trim();
     if model.is_empty() {
@@ -228,6 +242,16 @@ mod tests {
         assert!(request_body(Protocol::Ollama, "m", "s", "p", None).get("think").is_none());
         let cloud = resolve(&config("ollamacloud", None)).unwrap();
         assert_eq!((cloud.protocol, cloud.base.as_str(), cloud.key_required), (Protocol::Ollama, "https://ollama.com", true));
+    }
+
+    #[test]
+    fn keys_are_checked_where_the_service_requires_them() {
+        let check = |p: &str| key_check(&resolve(&config(p, None)).unwrap());
+        assert_eq!(check("ollamacloud"), Some(("POST", "https://ollama.com/api/me".into())));
+        assert_eq!(check("anthropic"), Some(("GET", "https://api.anthropic.com/v1/models?limit=1".into())));
+        assert_eq!(check("openrouter"), Some(("GET", "https://openrouter.ai/api/v1/key".into())));
+        assert_eq!(check("openai"), Some(("GET", "https://api.openai.com/v1/models".into())));
+        assert_eq!(check("ollama"), None);
     }
 
     #[test]

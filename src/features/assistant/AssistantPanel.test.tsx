@@ -27,6 +27,7 @@ function fakeTransport(script: AiEvent[]) {
     hasKey: async () => true,
     writingTools: async () => true,
     thinking: async () => null,
+    checkKey: async () => true,
   };
   return { transport, sent, cancel, emit: (e: AiEvent) => emit(e) };
 }
@@ -76,6 +77,22 @@ describe('AssistantPanel', () => {
     expect(screen.getByLabelText('Answer')).toHaveTextContent('Thinking…');
     act(() => fake.emit({ kind: 'text', text: 'Done.' }));
     expect(screen.getByLabelText('Answer')).toHaveTextContent('Done.');
+  });
+
+  test('an empty document: nothing to work on, so the actions are off', () => {
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '  \n' }, selection: { anchor: 0 } });
+    render(<AssistantPanel />);
+    expect(screen.getByRole('button', { name: 'Proofread' })).toBeDisabled();
+    expect(screen.getByText('There’s nothing here yet. Write something, or select some text, first.')).toBeInTheDocument();
+  });
+
+  test('a model that answers with nothing (only thinking) says so', async () => {
+    const fake = fakeTransport([{ kind: 'thinking' }, { kind: 'done', refused: false, truncated: false }]);
+    setAiTransportForTests(fake.transport);
+    render(<AssistantPanel />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Shorten' })); });
+    expect(screen.getByRole('status')).toHaveTextContent('The model didn’t write anything.');
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
   });
 
   test('Ask sends the writer’s own instruction', async () => {

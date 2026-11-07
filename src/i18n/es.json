@@ -574,5 +574,8 @@
   "Thinking": "Razonamiento",
   "How long the model thinks before it writes. This model’s default: {level}.": "Cuánto piensa el modelo antes de escribir. Valor por omisión de este modelo: {level}.",
   "The newest model is chosen for you; pick another any time.": "Se elige el modelo más reciente; puedes elegir otro cuando quieras.",
-  "Refresh": "Actualizar"
+  "Refresh": "Actualizar",
+  "There’s nothing here yet. Write something, or select some text, first.": "Aún no hay nada aquí. Escribe algo o selecciona texto primero.",
+  "The model didn’t write anything. Try again, or choose another thinking level in Settings ▸ AI.": "El modelo no ha escrito nada. Inténtalo de nuevo o elige otro nivel de razonamiento en Ajustes ▸ IA.",
+  "Saved in your Keychain · {service} accepted it": "Guardada en tu llavero · {service} la ha aceptado"
 }

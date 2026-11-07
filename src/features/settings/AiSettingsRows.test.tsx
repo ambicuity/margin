@@ -3,7 +3,7 @@ import { setAiTransportForTests, type AiConfig, type AiTransport } from '../../l
 import { DEFAULT_SETTINGS, useSettings } from '../../stores/settings';
 import { AiSettingsRows } from './AiSettingsRows';
 
-function fake(opts: { hasKey?: boolean; models?: string[]; fail?: string; levels?: Record<string, { values: string[]; default: string } | null> } = {}) {
+function fake(opts: { hasKey?: boolean; models?: string[]; fail?: string; levels?: Record<string, { values: string[]; default: string } | null>; keyCheck?: string } = {}) {
   const keys: { config: AiConfig; key: string }[] = [];
   let stored = opts.hasKey ?? false;
   const transport: AiTransport = {
@@ -13,6 +13,7 @@ function fake(opts: { hasKey?: boolean; models?: string[]; fail?: string; levels
     hasKey: async () => stored,
     writingTools: async () => false,
     thinking: async (config) => opts.levels?.[config.model] ?? null,
+    checkKey: async () => { if (opts.keyCheck) throw opts.keyCheck; return true; },
   };
   setAiTransportForTests(transport);
   return keys;
@@ -39,7 +40,7 @@ describe('Settings ▸ AI', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Key' })); });
     expect(keys).toEqual([{ config: { provider: 'anthropic', baseUrl: '', model: 'claude-opus-5-5', thinking: '' }, key: 'sk-ant-secret' }]);
     expect(screen.getByLabelText('API key')).toHaveValue('');
-    expect(screen.getByText('Saved in your Keychain')).toBeInTheDocument();
+    expect(await screen.findByText('Saved in your Keychain · Anthropic (Claude) accepted it')).toBeInTheDocument();
     expect(JSON.stringify(useSettings.getState())).not.toContain('sk-ant-secret');
   });
 
@@ -68,6 +69,32 @@ describe('Settings ▸ AI', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'clef:27b' } });
     await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Thinking' })).toBeNull());
     expect(useSettings.getState().aiThinking).toBe('');
+  });
+
+  test('a saved key is checked with the service and the answer shown', async () => {
+    fake({ hasKey: false, models: ['m1'], keyCheck: 'The API key wasn’t accepted. Check it in Settings ▸ AI.' });
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '' });
+    render(<AiSettingsRows />);
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'wrong.key' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Key' })); });
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The API key wasn’t accepted'));
+  });
+
+  test('a good key is confirmed', async () => {
+    fake({ hasKey: false, models: ['m1'] });
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '' });
+    render(<AiSettingsRows />);
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'good.key' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Key' })); });
+    expect(await screen.findByText('Saved in your Keychain · Ollama Cloud accepted it')).toBeInTheDocument();
+  });
+
+  test('a model with a single thinking level has nothing to choose: no row', async () => {
+    fake({ hasKey: true, models: ['minimax-m2.7'], levels: { 'minimax-m2.7': { values: ['on'], default: 'on' } } });
+    useSettings.setState({ aiProvider: 'ollamacloud', aiModel: '', aiThinking: '' });
+    render(<AiSettingsRows />);
+    await waitFor(() => expect(useSettings.getState().aiThinking).toBe('on'));
+    expect(screen.queryByRole('radiogroup', { name: 'Thinking' })).toBeNull();
   });
 
   test('no key yet: nothing is fetched until one is saved', async () => {

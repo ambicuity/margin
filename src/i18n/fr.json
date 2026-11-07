@@ -574,5 +574,8 @@
   "Thinking": "Réflexion",
   "How long the model thinks before it writes. This model’s default: {level}.": "Durée de réflexion du modèle avant d’écrire. Par défaut pour ce modèle : {level}.",
   "The newest model is chosen for you; pick another any time.": "Le modèle le plus récent est choisi pour vous ; vous pouvez en choisir un autre à tout moment.",
-  "Refresh": "Actualiser"
+  "Refresh": "Actualiser",
+  "There’s nothing here yet. Write something, or select some text, first.": "Il n’y a encore rien ici. Écrivez quelque chose ou sélectionnez du texte d’abord.",
+  "The model didn’t write anything. Try again, or choose another thinking level in Settings ▸ AI.": "Le modèle n’a rien écrit. Réessayez ou choisissez un autre niveau de réflexion dans Réglages ▸ IA.",
+  "Saved in your Keychain · {service} accepted it": "Enregistrée dans votre trousseau · {service} l’a acceptée"
 }
