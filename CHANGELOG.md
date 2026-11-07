@@ -64,6 +64,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A hidden sidebar or library list can be shown again from a button at the start of the document toolbar (as well as ⌘1 / ⌘2); before, nothing on screen brought it back.
+
 - Focus: a paragraph with line breaks is lit as a whole, a sentence that runs over a line break stays lit on both lines, and a selection keeps every sentence it touches lit. Typewriter mode no longer scrolls the text when you click.
 - Show Syntax no longer colours heading signs, list and quote markers or #tags.
 

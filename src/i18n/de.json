@@ -584,5 +584,7 @@
   "Say which document or words, for example: open document \"Welcome.md\".": "Gib das Dokument oder die Wörter an, zum Beispiel: open document \"Welcome.md\".",
   "A repeat inside a repeat can freeze Margin; simplify the pattern": "Eine Wiederholung in einer Wiederholung kann Margin einfrieren; vereinfache das Muster",
   "Margin couldn’t follow that link": "Margin konnte diesem Link nicht folgen",
-  "The document took too long to convert": "Die Umwandlung des Dokuments hat zu lange gedauert"
+  "The document took too long to convert": "Die Umwandlung des Dokuments hat zu lange gedauert",
+  "Show sidebar": "Seitenleiste einblenden",
+  "Show library": "Bibliothek einblenden"
 }

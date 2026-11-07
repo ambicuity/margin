@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useEditor } from '../../stores/editor';
 import { useView } from '../../stores/view';
@@ -69,4 +69,34 @@ describe('DocHeader', () => {
     render(<DocHeader />);
     expect(screen.getByTestId('doc-header')).toHaveAttribute('data-tauri-drag-region');
   });
+
+  it('with the sidebar hidden, it offers it back', () => {
+    act(() => useView.getState().set({ sidebar: false, list: true, zen: false }));
+    render(<DocHeader />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }));
+    expect(useView.getState()).toMatchObject({ list: true, sidebar: true });
+    expect(screen.queryByRole('button', { name: 'Show sidebar' })).toBeNull();
+  });
+
+  it('with the library list hidden, it offers it back; with the sidebar too, both come back', () => {
+    act(() => useView.getState().set({ sidebar: true, list: true, zen: false }));
+    render(<DocHeader />);
+    expect(screen.queryByRole('button', { name: /^Show (library|sidebar)$/ })).toBeNull();
+
+    act(() => useView.getState().set({ list: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show library' }));
+    expect(useView.getState()).toMatchObject({ list: true, sidebar: true });
+
+    act(() => useView.getState().set({ sidebar: false, list: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }));
+    expect(useView.getState()).toMatchObject({ list: true, sidebar: true });
+  });
+
+  it('in Zen nothing but the text: no panel buttons', () => {
+    act(() => useView.getState().set({ sidebar: false, list: false, zen: true }));
+    render(<DocHeader />);
+    expect(screen.queryByRole('button', { name: /^Show (library|sidebar)$/ })).toBeNull();
+    act(() => useView.getState().set({ zen: false, sidebar: true, list: true }));
+  });
 });
+

@@ -7,6 +7,7 @@ import { nameOf } from '../../stores/paths';
 import { useEditor } from '../../stores/editor';
 import { useView } from '../../stores/view';
 import { IconButton } from '../shared/IconButton';
+import { ShowPanelsButton } from '../shared/ShowPanelsButton';
 import { ExportMenu } from './ExportMenu';
 import { ChevronDown, ChevronLeft, ChevronRight, DocIcon, PlayIcon, SearchIcon } from './icons';
 import { TitlePopover } from './TitlePopover';
@@ -30,6 +31,7 @@ function HistoryButtons() {
   const forwardLabel = forwardLabelFor(forwardTo);
   return (
     <div className="doc-header__nav">
+      <ShowPanelsButton className="doc-btn" />
       <IconButton className="doc-btn" label={backLabel} title={`${backLabel}  ⌘[`} disabled={!backTo} onClick={() => void back()}>
         <ChevronLeft />
       </IconButton>
