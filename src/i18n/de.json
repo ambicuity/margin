@@ -635,5 +635,6 @@
   "No Guesses Found": "Keine Vorschläge",
   "Learn Spelling": "Schreibweise lernen",
   "Ignore Spelling": "Schreibweise ignorieren",
-  "Move “{name}” to Trash": "„{name}“ in den Papierkorb legen"
+  "Move “{name}” to Trash": "„{name}“ in den Papierkorb legen",
+  "Release to Trash": "Loslassen für Papierkorb"
 }

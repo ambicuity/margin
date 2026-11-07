@@ -160,3 +160,8 @@
     transition: none;
   }
 }
+
+/* Far enough that letting go moves the file to the Trash: say so before it happens. */
+.lib-swipe__trash--armed {
+  background: color-mix(in oklch, var(--danger) 82%, black);
+}

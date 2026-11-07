@@ -42,10 +42,10 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
     // VoiceOver users have the same action in the row's menu and with ⌘⌫.
     <div className="lib-swipe" onWheel={swipe.onWheel}>
       {swipe.offset < 0 && (
-        <button type="button" className="lib-swipe__trash" style={{ width: -swipe.offset }} tabIndex={-1} aria-label={label} title={label}
+        <button type="button" className={swipe.armed ? 'lib-swipe__trash lib-swipe__trash--armed' : 'lib-swipe__trash'} style={{ width: -swipe.offset }} tabIndex={-1} aria-label={label} title={label}
           onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); trash(); }}>
           <TrashIcon />
-          <span className="lib-swipe__label">{t('Trash')}</span>
+          <span className="lib-swipe__label">{swipe.armed ? t('Release to Trash') : t('Trash')}</span>
         </button>
       )}
     <div

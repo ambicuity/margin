@@ -38,6 +38,14 @@ describe('swipe left on a file', () => {
     expect(trash).toHaveBeenCalledWith('Notes.md');
   });
 
+  test('far enough to trash, the button says so before the fingers let go', () => {
+    const { row } = renderRow();
+    for (let i = 0; i < 26; i++) fireEvent.wheel(row.parentElement!, { deltaX: 10, deltaY: 0 });
+    expect(screen.getByRole('button', { name: /to Trash/ })).toHaveClass('lib-swipe__trash--armed');
+    expect(screen.getByText('Release to Trash')).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(SETTLE_MS + 10); });
+  });
+
   test('a full swipe trashes it at once', () => {
     const { row, trash } = renderRow();
     swipe(row, 220);

@@ -635,5 +635,6 @@
   "No Guesses Found": "Aucune suggestion",
   "Learn Spelling": "Mémoriser l’orthographe",
   "Ignore Spelling": "Ignorer l’orthographe",
-  "Move “{name}” to Trash": "Placer « {name} » dans la corbeille"
+  "Move “{name}” to Trash": "Placer « {name} » dans la corbeille",
+  "Release to Trash": "Relâcher pour la corbeille"
 }

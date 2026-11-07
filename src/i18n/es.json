@@ -635,5 +635,6 @@
   "No Guesses Found": "No hay sugerencias",
   "Learn Spelling": "Aprender ortografía",
   "Ignore Spelling": "Ignorar ortografía",
-  "Move “{name}” to Trash": "Mover «{name}» a la papelera"
+  "Move “{name}” to Trash": "Mover «{name}» a la papelera",
+  "Release to Trash": "Suelta para la papelera"
 }
