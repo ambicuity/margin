@@ -104,7 +104,8 @@ export interface SwipeRow {
   closeIfOpen(): boolean;
 }
 
-export function useSwipeRow(id: string, rowRef: RefObject<HTMLElement>, onTrash: () => void): SwipeRow {
+/** `onTrash` resolves false when the writer cancelled: the row slides back closed. */
+export function useSwipeRow(id: string, rowRef: RefObject<HTMLElement>, onTrash: () => Promise<boolean>): SwipeRow {
   const [swipe, setSwipe] = useState<Swipe>(START);
   const [moving, setMoving] = useState(false);
   const live = useRef(swipe);
@@ -146,7 +147,14 @@ export function useSwipeRow(id: string, rowRef: RefObject<HTMLElement>, onTrash:
       const rest = settle(live.current, width);
       setSwipe(rest.trash ? { ...START, offset: rest.offset } : resting(rest.offset !== 0));
       if (rest.offset === 0 && useOpenRow.getState().id === id) closeSwipedRow();
-      if (rest.trash) onTrash();
+      if (rest.trash) {
+        void onTrash().then((done) => {
+          if (!done) {
+            setSwipe(START);
+            closeSwipedRow();
+          }
+        });
+      }
     }, SETTLE_MS);
   }, [id, onTrash, rowRef]);
 

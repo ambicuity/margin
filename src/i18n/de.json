@@ -636,5 +636,11 @@
   "Learn Spelling": "Schreibweise lernen",
   "Ignore Spelling": "Schreibweise ignorieren",
   "Move “{name}” to Trash": "„{name}“ in den Papierkorb legen",
-  "Release to Trash": "Loslassen für Papierkorb"
+  "Release to Trash": "Loslassen für Papierkorb",
+  "Move “{name}” to the Trash?": "„{name}“ in den Papierkorb legen?",
+  "You can put it back from the Trash in the sidebar.": "Du kannst es aus dem Papierkorb in der Seitenleiste zurücklegen.",
+  "Permanently delete {n} item in the Trash?|Permanently delete {n} items in the Trash?": "{n} Objekt im Papierkorb endgültig löschen?|{n} Objekte im Papierkorb endgültig löschen?",
+  "You can’t undo this.": "Das lässt sich nicht widerrufen.",
+  "Delete “{name}” immediately?": "„{name}“ sofort löschen?",
+  "Delete": "Löschen"
 }

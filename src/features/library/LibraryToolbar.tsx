@@ -12,7 +12,8 @@ import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, PlusIcon } fro
 import './library.css';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { anchorOf } from '../document/anchor';
-import { t } from '../../i18n';
+import { t, tn } from '../../i18n';
+import { confirmAction } from '../../lib/confirm';
 
 export const SORT_LABELS: Record<SortKey, string> = {
   modified: t('Date Modified'),
@@ -33,6 +34,17 @@ export function listTitle(root: string, cwd: string): string {
 
 /** Parent of a real folder cwd, or null at the root and in smart folders. */
 export const parentCwd = (cwd: string): string | null => (cwd === '' || isSmartCwd(cwd) ? null : parentOf(cwd));
+
+/** Empty Trash deletes for good: ask first, as the Finder does. */
+async function emptyTrashAfterAsking(): Promise<void> {
+  const count = useLibrary.getState().trash.length;
+  const ok = await confirmAction({
+    message: tn('Permanently delete {n} item in the Trash?', 'Permanently delete {n} items in the Trash?', count),
+    detail: t('You can’t undo this.'),
+    okLabel: t('Empty Trash'),
+  });
+  if (ok) await useLibrary.getState().emptyTrash();
+}
 
 function useTogglePop(name: string) {
   const pop = useView((s) => s.pop);
@@ -91,7 +103,7 @@ function SortRow() {
         </button>
       )}
       {cwd === 'trash' && trashCount > 0 && (
-        <button type="button" className="pill pill--danger lib-sortbar__empty" onClick={() => void useLibrary.getState().emptyTrash()}>
+        <button type="button" className="pill pill--danger lib-sortbar__empty" onClick={() => void emptyTrashAfterAsking()}>
           {t('Empty Trash')}
         </button>
       )}

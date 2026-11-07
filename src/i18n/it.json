@@ -636,5 +636,11 @@
   "Learn Spelling": "Impara ortografia",
   "Ignore Spelling": "Ignora ortografia",
   "Move “{name}” to Trash": "Sposta “{name}” nel cestino",
-  "Release to Trash": "Rilascia per il cestino"
+  "Release to Trash": "Rilascia per il cestino",
+  "Move “{name}” to the Trash?": "Spostare “{name}” nel cestino?",
+  "You can put it back from the Trash in the sidebar.": "Puoi ripristinarlo dal cestino nella barra laterale.",
+  "Permanently delete {n} item in the Trash?|Permanently delete {n} items in the Trash?": "Eliminare definitivamente {n} elemento nel cestino?|Eliminare definitivamente {n} elementi nel cestino?",
+  "You can’t undo this.": "Non si può annullare.",
+  "Delete “{name}” immediately?": "Eliminare subito “{name}”?",
+  "Delete": "Elimina"
 }

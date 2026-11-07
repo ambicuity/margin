@@ -636,5 +636,11 @@
   "Learn Spelling": "Mémoriser l’orthographe",
   "Ignore Spelling": "Ignorer l’orthographe",
   "Move “{name}” to Trash": "Placer « {name} » dans la corbeille",
-  "Release to Trash": "Relâcher pour la corbeille"
+  "Release to Trash": "Relâcher pour la corbeille",
+  "Move “{name}” to the Trash?": "Placer « {name} » dans la corbeille ?",
+  "You can put it back from the Trash in the sidebar.": "Vous pourrez le remettre en place depuis la corbeille, dans la barre latérale.",
+  "Permanently delete {n} item in the Trash?|Permanently delete {n} items in the Trash?": "Supprimer définitivement {n} élément de la corbeille ?|Supprimer définitivement {n} éléments de la corbeille ?",
+  "You can’t undo this.": "Cette action est irréversible.",
+  "Delete “{name}” immediately?": "Supprimer « {name} » immédiatement ?",
+  "Delete": "Supprimer"
 }

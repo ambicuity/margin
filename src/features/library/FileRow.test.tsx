@@ -3,6 +3,7 @@ import type { Node } from '../../lib/backend/types';
 import { useLibrary } from '../../stores/library';
 import { FileRow } from './FileRow';
 import { ACTION_WIDTH, SETTLE_MS } from './swipe';
+import { setConfirmForTests } from '../../lib/confirm';
 
 const node: Node = { id: 'Notes.md', kind: 'file', name: 'Notes.md', parent: '', modifiedMs: 0, createdMs: 0, size: 0 };
 
@@ -25,17 +26,38 @@ function swipe(row: HTMLElement, dx: number, dy = 0) {
   act(() => { vi.advanceTimersByTime(SETTLE_MS + 10); });
 }
 
-describe('swipe left on a file', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+let answer = true;
+const asked: string[] = [];
 
-  test('a swipe opens the red Trash button; clicking it trashes the file', () => {
+describe('swipe left on a file', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    answer = true;
+    asked.length = 0;
+    setConfirmForTests(async (q) => { asked.push(q.message); return answer; });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    setConfirmForTests(null);
+  });
+
+  test('a swipe opens the red Trash button; clicking it asks, then trashes the file', async () => {
     const { row, trash } = renderRow();
     expect(screen.queryByRole('button', { name: /Move “Notes.md” to Trash/ })).toBeNull();
     swipe(row, 60);
     expect(row.style.transform).toBe(`translateX(-${ACTION_WIDTH}px)`);
-    fireEvent.click(screen.getByRole('button', { name: 'Move “Notes.md” to Trash' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Move “Notes.md” to Trash' })); });
+    expect(asked).toEqual(['Move “Notes.md” to the Trash?']);
     expect(trash).toHaveBeenCalledWith('Notes.md');
+  });
+
+  test('answering Cancel keeps the file and closes the row', async () => {
+    answer = false;
+    const { row, trash } = renderRow();
+    swipe(row, 60);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Move “Notes.md” to Trash' })); });
+    expect(trash).not.toHaveBeenCalled();
+    expect(row.style.transform).toBe('');
   });
 
   test('far enough to trash, the button says so before the fingers let go', () => {
@@ -46,10 +68,18 @@ describe('swipe left on a file', () => {
     act(() => { vi.advanceTimersByTime(SETTLE_MS + 10); });
   });
 
-  test('a full swipe trashes it at once', () => {
+  test('a full swipe asks too; Cancel puts the row back', async () => {
     const { row, trash } = renderRow();
     swipe(row, 220);
+    await act(async () => { await Promise.resolve(); });
+    expect(asked).toEqual(['Move “Notes.md” to the Trash?']);
     expect(trash).toHaveBeenCalledWith('Notes.md');
+    answer = false;
+    trash.mockClear();
+    swipe(row, 220);
+    await act(async () => { await Promise.resolve(); });
+    expect(trash).not.toHaveBeenCalled();
+    expect(row.style.transform).toBe('');
   });
 
   test('scrolling the list up and down never moves the row', () => {

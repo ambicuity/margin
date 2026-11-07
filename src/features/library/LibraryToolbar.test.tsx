@@ -4,6 +4,7 @@ import { useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { LibraryToolbar } from './LibraryToolbar';
+import { setConfirmForTests } from '../../lib/confirm';
 
 describe('LibraryToolbar', () => {
   beforeEach(async () => {
@@ -62,7 +63,9 @@ describe('LibraryToolbar', () => {
     expect(useView.getState().pop).toBeNull();
   });
 
-  test('Empty Trash appears only in a non-empty trash view', async () => {
+  test('Empty Trash appears only in a non-empty trash view, and asks first', async () => {
+    const asked: string[] = [];
+    setConfirmForTests(async (q) => { asked.push(q.message); return true; });
     render(<LibraryToolbar />);
     expect(screen.queryByRole('button', { name: 'Empty Trash' })).not.toBeInTheDocument();
     await act(async () => {
@@ -74,7 +77,21 @@ describe('LibraryToolbar', () => {
       fireEvent.click(empty);
     });
     await vi.waitFor(() => expect(useLibrary.getState().trash).toHaveLength(0));
+    expect(asked).toEqual(['Permanently delete 1 item in the Trash?']);
     expect(screen.queryByRole('button', { name: 'Empty Trash' })).not.toBeInTheDocument();
+    setConfirmForTests(null);
+  });
+
+  test('Empty Trash answered Cancel deletes nothing', async () => {
+    setConfirmForTests(async () => false);
+    render(<LibraryToolbar />);
+    await act(async () => {
+      await useLibrary.getState().trashNode('Desktop/Ideas.txt');
+      useLibrary.getState().setCwd('trash');
+    });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Empty Trash' })); });
+    expect(useLibrary.getState().trash).toHaveLength(1);
+    setConfirmForTests(null);
   });
 
   test('hides the sort pill in Trash and Recents, whose order is fixed', () => {

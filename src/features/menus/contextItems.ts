@@ -16,10 +16,21 @@ import { editorItems } from './editorItems';
 import { SEP, type CtxEntry, type CtxItem } from './menuTypes';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { t } from '../../i18n';
+import { confirmAction } from '../../lib/confirm';
 
 export type { CtxEntry, CtxItem } from './menuTypes';
 
 const lib = () => useLibrary.getState();
+
+/** Deleting from the Trash is for good: ask first. */
+async function purgeAfterAsking(tid: string, name: string): Promise<void> {
+  const ok = await confirmAction({
+    message: t('Delete “{name}” immediately?', { name }),
+    detail: t('You can’t undo this.'),
+    okLabel: t('Delete'),
+  });
+  if (ok) await lib().purge(tid);
+}
 const ed = () => useEditor.getState();
 
 /** Opens `id` first when it is not the active document, then runs `fn`. */
@@ -53,7 +64,7 @@ function trashItems(tid: string | null): CtxEntry[] {
   if (!entry) return [];
   return [
     { label: t('Put Back'), run: () => lib().restore(entry.tid) }, SEP,
-    { label: t('Delete Immediately'), danger: true, run: () => lib().purge(entry.tid) },
+    { label: t('Delete Immediately'), danger: true, run: () => purgeAfterAsking(entry.tid, entry.name) },
   ];
 }
 

@@ -636,5 +636,11 @@
   "Learn Spelling": "Aprender ortografía",
   "Ignore Spelling": "Ignorar ortografía",
   "Move “{name}” to Trash": "Mover «{name}» a la papelera",
-  "Release to Trash": "Suelta para la papelera"
+  "Release to Trash": "Suelta para la papelera",
+  "Move “{name}” to the Trash?": "¿Mover «{name}» a la papelera?",
+  "You can put it back from the Trash in the sidebar.": "Puedes recuperarlo desde la papelera de la barra lateral.",
+  "Permanently delete {n} item in the Trash?|Permanently delete {n} items in the Trash?": "¿Eliminar definitivamente {n} elemento de la papelera?|¿Eliminar definitivamente {n} elementos de la papelera?",
+  "You can’t undo this.": "No se puede deshacer.",
+  "Delete “{name}” immediately?": "¿Eliminar «{name}» de inmediato?",
+  "Delete": "Eliminar"
 }

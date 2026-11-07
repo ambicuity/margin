@@ -6,6 +6,7 @@ import { FileIcon, TrashIcon } from '../shared/icons';
 import { useLibrary } from '../../stores/library';
 import { t } from '../../i18n';
 import { useSwipeRow } from './swipe';
+import { confirmAction } from '../../lib/confirm';
 import './rows.css';
 
 export interface FileRowProps {
@@ -23,7 +24,16 @@ export interface FileRowProps {
 export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, dragIds, onClick }: FileRowProps) {
   const drag = useDragSource(dragIds);
   const rowRef = useRef<HTMLDivElement>(null);
-  const trash = useCallback(() => void useLibrary.getState().trashNode(node.id), [node.id]);
+  // A swipe can go further than meant: ask first (the menu's Move to Trash doesn't).
+  const trash = useCallback(async (): Promise<boolean> => {
+    const ok = await confirmAction({
+      message: t('Move “{name}” to the Trash?', { name: node.name }),
+      detail: t('You can put it back from the Trash in the sidebar.'),
+      okLabel: t('Move to Trash'),
+    });
+    if (ok) await useLibrary.getState().trashNode(node.id);
+    return ok;
+  }, [node.id, node.name]);
   const swipe = useSwipeRow(node.id, rowRef, trash);
   const classes = ['lib-row', 'lib-row--file', active ? 'lib-row--active' : '', selected ? 'lib-row--selected' : '',
     cursor ? 'lib-row--cursor' : '', swipe.moving ? '' : 'lib-row--settling'].filter(Boolean).join(' ');
@@ -43,7 +53,10 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
     <div className="lib-swipe" onWheel={swipe.onWheel}>
       {swipe.offset < 0 && (
         <button type="button" className={swipe.armed ? 'lib-swipe__trash lib-swipe__trash--armed' : 'lib-swipe__trash'} style={{ width: -swipe.offset }} tabIndex={-1} aria-label={label} title={label}
-          onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); trash(); }}>
+          onMouseDown={(e) => e.stopPropagation()} onClick={(e) => {
+            e.stopPropagation();
+            void trash().then((done) => { if (!done) swipe.closeIfOpen(); });
+          }}>
           <TrashIcon />
           <span className="lib-swipe__label">{swipe.armed ? t('Release to Trash') : t('Trash')}</span>
         </button>

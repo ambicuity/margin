@@ -7,6 +7,7 @@ import { useView } from '../../stores/view';
 import { loadLibrary, resetStores } from '../../test/stores';
 import { setBackendForTests } from '../../lib/backend';
 import { setEditorHandle } from '../document/editorRef';
+import { setConfirmForTests } from '../../lib/confirm';
 import { editorItems } from './editorItems';
 import type { CtxItem } from './menuTypes';
 
@@ -174,6 +175,28 @@ describe('spelling and grammar in the editor menu', () => {
     const grammar = editorItems({ kind: 'grammar', from: 4, to: 8, word: 'have', language: 'en', suggestions: ['has'], message: 'The verb doesn’t agree with “She”.' });
     expect(labels(grammar).slice(0, 3)).toEqual(['The verb doesn’t agree with “She”.', 'has', '—']);
     expect((grammar[0] as CtxItem).disabled).toBe(true);
+  });
+});
+
+describe('Delete Immediately asks first', () => {
+  beforeEach(async () => {
+    resetStores();
+    await loadLibrary();
+  });
+  afterEach(() => setConfirmForTests(null));
+
+  it('Cancel keeps the item in the Trash; OK deletes it for good', async () => {
+    await act(async () => { await useLibrary.getState().trashNode('Research/Earth.md'); });
+    const tid = useLibrary.getState().trash[0]!.tid;
+    const asked: string[] = [];
+    setConfirmForTests(async (q) => { asked.push(q.message); return false; });
+    const del = () => (contextItems({ kind: 'trash', id: tid, x: 0, y: 0 }).find((e) => !('sep' in e) && e.label === 'Delete Immediately') as CtxItem).run!();
+    await act(async () => { await del(); });
+    expect(useLibrary.getState().trash).toHaveLength(1);
+    expect(asked).toEqual(['Delete “Earth.md” immediately?']);
+    setConfirmForTests(async () => true);
+    await act(async () => { await del(); });
+    expect(useLibrary.getState().trash).toHaveLength(0);
   });
 });
 
