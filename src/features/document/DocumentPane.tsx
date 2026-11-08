@@ -11,6 +11,7 @@ import { KeyboardBar } from './KeyboardBar';
 import { useKeyboard } from '../shell/keyboard';
 import { StatusBar } from './StatusBar';
 import { useLayoutMode } from '../shell/stack';
+import { useScrolledWithin } from '../shell/useScrolled';
 import { Tabs } from './Tabs';
 import './document.css';
 
@@ -23,8 +24,11 @@ export function DocumentPane() {
   const zen = useView((s) => s.zen);
   const inspector = useView((s) => s.inspector);
   const showEditor = !preview || split;
+  // The scroll edge effect under the floating bar appears once text has gone beneath it (iOS).
+  const edge = useScrolledWithin();
   return (
-    <div className={zen ? 'doc-pane doc-pane--zen' : 'doc-pane'} data-testid="document-pane">
+    <div className={zen ? 'doc-pane doc-pane--zen' : 'doc-pane'} data-testid="document-pane"
+      data-scrolled={edge.scrolled || undefined} onScrollCapture={edge.onScrollCapture}>
       {!zen && <DocHeader />}
       {!zen && !isStack && <Tabs />}
       <div className={preview && split ? 'doc-pane__body doc-pane__body--split' : 'doc-pane__body'}>

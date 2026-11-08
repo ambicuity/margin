@@ -689,5 +689,7 @@
   "Settings are saved on this device.": "Le impostazioni sono salvate su questo dispositivo.",
   "Type an abbreviation and press Tab to put its text in, or find it in Commands. In the text, {date} and {time} are filled in and {cursor} is where the caret goes.": "Digita un’abbreviazione e premi Tab per inserirne il testo, oppure trovala nei Comandi. Nel testo {date} e {time} vengono compilati e {cursor} indica dove va il cursore.",
   "“{name}” was moved or deleted outside Margin. Your text is kept; choose Save in Commands to save it again.": "«{name}» è stato spostato o eliminato fuori da Margin. Il testo resta; scegli Salva nei Comandi per salvarlo di nuovo.",
-  "More": "Altro"
+  "More": "Altro",
+  "Scan Text": "Scansiona testo",
+  "Scan Text isn’t available here.": "Scansiona testo non è disponibile qui."
 }

@@ -7,6 +7,7 @@ mod textcheck;
 mod display;
 mod form_accessory;
 mod haptics;
+mod scan_text;
 mod share;
 #[cfg(target_os = "ios")]
 mod presenter;
@@ -112,6 +113,7 @@ pub fn run() {
             scripting::set_front_document,
             display::reduce_transparency,
             haptics::haptic,
+            scan_text::scan_text,
             share::share_file,
             library_folder::pick_folder,
             launch_links::take_launch_links,

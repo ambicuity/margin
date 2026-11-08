@@ -689,5 +689,7 @@
   "Can’t open Settings: {error}": "Não é possível abrir os Ajustes: {error}",
   "Can’t share {name}: {error}": "Não é possível compartilhar {name}: {error}",
   "Sharing isn’t available on this device.": "O compartilhamento não está disponível neste dispositivo.",
-  "More": "Mais"
+  "More": "Mais",
+  "Scan Text": "Escanear Texto",
+  "Scan Text isn’t available here.": "Escanear Texto não está disponível aqui."
 }

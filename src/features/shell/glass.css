@@ -1,0 +1,30 @@
+/* Liquid Glass on iOS's floating surfaces, iPhone and iPad (Apple HIG ▸
+ * Materials, iOS 26): menus and popovers, search, the command palette,
+ * version history, the assistant and toasts float over the app as glass,
+ * like the bars and buttons (phone.css). Panels that hold text use the
+ * denser panel glass, so their text stays legible over anything. Sheets
+ * (Settings) stay opaque: a sheet is content, not a control layer. The Mac
+ * keeps its own materials. Reduce Transparency makes all of it solid
+ * (tokens.css). */
+
+:is(.platform-ios, [data-layout="stack"]) :is(.popover, .search-pop, .palette, .history, .assistant, .toast) {
+  background: linear-gradient(170deg, var(--lg-sheen), transparent 35%), var(--lg-panel-fill);
+  backdrop-filter: var(--lg-panel-material);
+  -webkit-backdrop-filter: var(--lg-panel-material);
+  box-shadow: inset 0 0 0 0.5px var(--lg-rim), inset 0 1px 0 var(--lg-highlight), var(--elev-3);
+}
+
+/* iOS 26 corners: generous, and concentric with what is inside. */
+:is(.platform-ios, [data-layout="stack"]) :is(.popover, .search-pop, .palette, .history, .assistant) {
+  border-radius: var(--r-group);
+}
+
+/* Menu rows sit inside the rounder panel. */
+:is(.platform-ios, [data-layout="stack"]) .popover .menu-item {
+  border-radius: var(--r-lg);
+}
+
+/* The lock screen's one action is a tinted glass capsule. */
+:is(.platform-ios, [data-layout="stack"]) .lock-screen__button {
+  box-shadow: inset 0 0 0 0.5px var(--lg-rim), inset 0 1px 0 var(--lg-highlight), var(--lg-shadow);
+}

@@ -689,5 +689,7 @@
   "Can’t open Settings: {error}": "設定を開けません：{error}",
   "Can’t share {name}: {error}": "{name} を共有できません：{error}",
   "Sharing isn’t available on this device.": "このデバイスでは共有を使用できません。",
-  "More": "その他"
+  "More": "その他",
+  "Scan Text": "テキストをスキャン",
+  "Scan Text isn’t available here.": "ここでは「テキストをスキャン」を使用できません。"
 }

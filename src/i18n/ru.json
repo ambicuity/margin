@@ -689,5 +689,7 @@
   "Can’t open Settings: {error}": "Не удаётся открыть настройки: {error}",
   "Can’t share {name}: {error}": "Не удаётся поделиться {name}: {error}",
   "Sharing isn’t available on this device.": "Функция «Поделиться» недоступна на этом устройстве.",
-  "More": "Ещё"
+  "More": "Ещё",
+  "Scan Text": "Сканировать текст",
+  "Scan Text isn’t available here.": "Сканирование текста здесь недоступно."
 }

@@ -12,16 +12,17 @@
  */
 
 /* ── The glass recipe: fill, blur, a bright rim, a top highlight, a soft shadow ── */
-.shell--stack .stack-back,
-.shell--stack .doc-header .doc-btn.icon-btn,
-.shell--stack .phone-toolbar__group,
-.shell--stack .phone-toolbar__more.icon-btn,
-.shell--stack .lib-more.icon-btn,
-.shell--stack .lib-compose.icon-btn,
-.shell--stack .lib-filter__field,
-.shell--stack .side__settings.icon-btn,
-.shell--stack .keyboard-bar__keys,
-.shell--stack .keyboard-bar__done {
+:is(.platform-ios, [data-layout="stack"]) .stack-back,
+:is(.platform-ios, [data-layout="stack"]) .doc-header .doc-btn.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__group,
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__more.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .lib-more.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .lib-compose.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .lib-filter__field,
+:is(.platform-ios, [data-layout="stack"]) .side__settings.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__keys,
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__done,
+:is(.platform-ios, [data-layout="stack"]) .shell:not(.shell--stack) :is(.lib-glass-btn, .lib-new, .side__top .icon-btn) {
   /* The fill, with a soft specular sheen across the top, as light catches a droplet. */
   background: linear-gradient(170deg, var(--lg-sheen), transparent 55%), var(--lg-fill);
   backdrop-filter: var(--lg-material);
@@ -153,6 +154,9 @@
 }
 
 .shell--stack .doc-pane::before {
+  /* Only once text has scrolled under the bar (DocumentPane: data-scrolled). */
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
   top: 0;
   height: 72px;
   background: linear-gradient(to bottom, var(--bg) 20%, transparent);
@@ -166,6 +170,10 @@
   background: linear-gradient(to top, var(--bg) 15%, transparent);
   -webkit-mask-image: linear-gradient(to top, var(--bg) 50%, transparent);
   mask-image: linear-gradient(to top, var(--bg) 50%, transparent);
+}
+
+.shell--stack .doc-pane[data-scrolled]::before {
+  opacity: 1;
 }
 
 /* With the keyboard up the markup bar takes the toolbar's place. */
@@ -550,17 +558,17 @@
  * where the finger is; letting go, it settles back with a small overshoot.
  * Items inside a glass section get a glass bubble of their own, and the
  * section swells a little with them. */
-.shell--stack .stack-back,
-.shell--stack .doc-header .doc-btn.icon-btn,
-.shell--stack .phone-toolbar__more.icon-btn,
-.shell--stack .lib-more.icon-btn,
-.shell--stack .lib-compose.icon-btn,
-.shell--stack .side__settings.icon-btn,
-.shell--stack .keyboard-bar__done,
-.shell--stack .phone-toolbar__group,
-.shell--stack .keyboard-bar__keys,
-.shell--stack .phone-toolbar__group .icon-btn,
-.shell--stack .keyboard-bar__key {
+:is(.platform-ios, [data-layout="stack"]) .stack-back,
+:is(.platform-ios, [data-layout="stack"]) .doc-header .doc-btn.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__more.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .lib-more.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .lib-compose.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .side__settings.icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__done,
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__group,
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__keys,
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__group .icon-btn,
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__key {
   position: relative;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -569,13 +577,14 @@
     background-color var(--dur-base) var(--ease-out);
 }
 
-.shell--stack .stack-back[data-pressed],
-.shell--stack .doc-header .doc-btn.icon-btn[data-pressed],
-.shell--stack .phone-toolbar__more.icon-btn[data-pressed],
-.shell--stack .lib-more.icon-btn[data-pressed],
-.shell--stack .lib-compose.icon-btn[data-pressed],
-.shell--stack .side__settings.icon-btn[data-pressed],
-.shell--stack .keyboard-bar__done[data-pressed] {
+:is(.platform-ios, [data-layout="stack"]) .stack-back[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .doc-header .doc-btn.icon-btn[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__more.icon-btn[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .lib-more.icon-btn[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .lib-compose.icon-btn[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .side__settings.icon-btn[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__done[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .shell:not(.shell--stack) :is(.lib-glass-btn, .lib-new__main, .lib-new__more, .side__top .icon-btn)[data-pressed] {
   transform: scale(1.16);
   background-color: var(--lg-fill-pressed);
   box-shadow: inset 0 0 0 0.5px var(--lg-rim), inset 0 1px 0 var(--lg-highlight), var(--lg-shadow-pressed);
@@ -585,29 +594,29 @@
     background-color var(--dur-fast) var(--ease-out);
 }
 
-.shell--stack .phone-toolbar__group .icon-btn[data-pressed],
-.shell--stack .keyboard-bar__key[data-pressed] {
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__group .icon-btn[data-pressed],
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__key[data-pressed] {
   transform: scale(1.12);
   background: var(--lg-fill-pressed);
   box-shadow: inset 0 0 0 0.5px var(--lg-rim), var(--lg-shadow);
   transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
-.shell--stack .phone-toolbar__group:has([data-pressed]),
-.shell--stack .keyboard-bar__keys:has([data-pressed]) {
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__group:has([data-pressed]),
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__keys:has([data-pressed]) {
   transform: scale(1.03);
 }
 
 /* The light under the finger. */
-.shell--stack .stack-back::after,
-.shell--stack .doc-header .doc-btn.icon-btn::after,
-.shell--stack .phone-toolbar__more.icon-btn::after,
-.shell--stack .lib-more.icon-btn::after,
-.shell--stack .lib-compose.icon-btn::after,
-.shell--stack .side__settings.icon-btn::after,
-.shell--stack .keyboard-bar__done::after,
-.shell--stack .phone-toolbar__group .icon-btn::after,
-.shell--stack .keyboard-bar__key::after {
+:is(.platform-ios, [data-layout="stack"]) .stack-back::after,
+:is(.platform-ios, [data-layout="stack"]) .doc-header .doc-btn.icon-btn::after,
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__more.icon-btn::after,
+:is(.platform-ios, [data-layout="stack"]) .lib-more.icon-btn::after,
+:is(.platform-ios, [data-layout="stack"]) .lib-compose.icon-btn::after,
+:is(.platform-ios, [data-layout="stack"]) .side__settings.icon-btn::after,
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__done::after,
+:is(.platform-ios, [data-layout="stack"]) .phone-toolbar__group .icon-btn::after,
+:is(.platform-ios, [data-layout="stack"]) .keyboard-bar__key::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -618,25 +627,25 @@
   transition: opacity var(--dur-slow) var(--ease-out);
 }
 
-.shell--stack [data-pressed]::after {
+:is(.platform-ios, [data-layout="stack"]) [data-pressed]::after {
   opacity: 1;
   transition-duration: var(--dur-fast);
 }
 
 /* The search field answers the finger too, without growing. */
-.shell--stack .lib-filter__field[data-pressed] {
+:is(.platform-ios, [data-layout="stack"]) .lib-filter__field[data-pressed] {
   background-color: var(--lg-fill-pressed);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell--stack [data-pressed],
-  .shell--stack .phone-toolbar__group:has([data-pressed]),
-  .shell--stack .keyboard-bar__keys:has([data-pressed]) {
+  :is(.platform-ios, [data-layout="stack"]) [data-pressed],
+  :is(.platform-ios, [data-layout="stack"]) .phone-toolbar__group:has([data-pressed]),
+  :is(.platform-ios, [data-layout="stack"]) .keyboard-bar__keys:has([data-pressed]) {
     transform: none;
   }
 }
 
 /* The tinted action stays tinted while pressed. */
-.shell--stack .doc-header .doc-btn--on.icon-btn[data-pressed] {
+:is(.platform-ios, [data-layout="stack"]) .doc-header .doc-btn--on.icon-btn[data-pressed] {
   background-color: var(--accent);
 }

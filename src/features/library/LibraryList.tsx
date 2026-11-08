@@ -12,15 +12,14 @@ import { filesIn, foldersIn, pathOf, useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { EmptyState } from '../shared/EmptyState';
-import { ComposeIcon, FilterIcon, FolderIcon, TrashIcon } from '../shared/icons';
+import { FilterIcon, FolderIcon, TrashIcon } from '../shared/icons';
 import { BulkBar } from './BulkBar';
 import { FileRow } from './FileRow';
 import { FolderRow } from './FolderRow';
 import { fmtTime } from './fmtTime';
-import { LibraryToolbar, listTitle } from './LibraryToolbar';
+import { ComposeButton, LibraryToolbar, listTitle } from './LibraryToolbar';
 import { useLayoutMode } from '../shell/stack';
 import { useScrolled } from '../shell/useScrolled';
-import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { TrashRow } from './TrashRow';
 import { useTextIndex } from './textIndex';
 import { useListKeys, type ListItem } from './useListKeys';
@@ -111,12 +110,7 @@ function FilterField() {
         <SaveSearchButton />
       </label>
       {/* The phone layout: New Document is the compose button beside the search field, as in Notes. */}
-      {isStack && (
-        <button type="button" className="icon-btn lib-compose" aria-label={t('New Document')} title={t('New Document')}
-          onClick={() => void newDocumentAndFocus()}>
-          <ComposeIcon />
-        </button>
-      )}
+      {isStack && <ComposeButton />}
     </div>
   );
 }

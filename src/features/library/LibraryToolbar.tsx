@@ -8,7 +8,8 @@ import { useSettings, type SortKey } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
-import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, MoreIcon, PlusIcon } from '../shared/icons';
+import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, ComposeIcon, FolderIcon, MoreIcon, PlusIcon } from '../shared/icons';
+import { can } from '../../platform';
 import './library.css';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { anchorOf } from '../document/anchor';
@@ -121,11 +122,11 @@ function SortRow() {
 }
 
 /**
- * The phone layout's one menu for the list (iOS: a "…" button in the navigation bar):
+ * The touch screen's one menu for the list (iOS: a "…" button in the navigation bar):
  * New Folder, the sort order and, in the Trash, Empty Trash. New Document is the
  * compose button at the bottom, as in Notes.
  */
-function PhoneMoreMenu() {
+function MoreMenu() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pop = useTogglePop('libMore');
   const sort = useSettings((s) => s.sort);
@@ -171,8 +172,18 @@ function PhoneNavBar({ root, title }: { root: string; title: string }) {
         <BackButton to={listTitle(root, parent)} onPress={() => useLibrary.getState().setCwd(parent)} />
       )}
       <span className="nav-inline-title" aria-hidden="true">{title}</span>
-      <PhoneMoreMenu />
+      <MoreMenu />
     </div>
+  );
+}
+
+/** New Document on a touch screen: iOS's compose button (Notes). */
+export function ComposeButton({ className = 'lib-compose' }: { className?: string }) {
+  return (
+    <button type="button" className={`icon-btn ${className}`} aria-label={t('New Document')} title={t('New Document')}
+      onClick={() => void newDocumentAndFocus()}>
+      <ComposeIcon />
+    </button>
   );
 }
 
@@ -182,6 +193,7 @@ export function LibraryToolbar() {
   const parent = parentCwd(cwd);
   const isFolder = !isSmartCwd(cwd);
   const isStack = useLayoutMode() === 'stack';
+  const isTouch = !can('hover');
   // The phone layout has its own bar; the large title is in the list (LibraryList).
   if (isStack) return <PhoneNavBar root={root} title={listTitle(root, cwd)} />;
   return (
@@ -202,9 +214,15 @@ export function LibraryToolbar() {
           {cwd === 'recents' && <ClockIcon className="lib-toolbar__recents" />}
           <span className="lib-toolbar__name">{listTitle(root, cwd)}</span>
         </h2>
-        <NewButton />
+        {/* iPad: iOS's More menu and compose button; the Mac: + with a menu, and the sort pill below. */}
+        {isTouch ? (
+          <>
+            <MoreMenu />
+            <ComposeButton className="lib-glass-btn lib-compose--bar" />
+          </>
+        ) : <NewButton />}
       </div>
-      <SortRow />
+      {!isTouch && <SortRow />}
     </>
   );
 }

@@ -21,6 +21,7 @@ import { TagRow } from './TagRow';
 import './sidebar.css';
 import { t } from '../../i18n';
 import { useScrolled } from '../shell/useScrolled';
+import { can } from '../../platform';
 
 const CONVENTIONAL: Record<string, LocationKind> = { Documents: 'documents', Desktop: 'desktop' };
 
@@ -146,8 +147,12 @@ export function Sidebar() {
               <GearIcon />
             </IconButton>
           </>
-        ) : (
+        ) : can('windowChrome') ? (
+          // The Mac: room for the window's traffic lights.
           <span className="side__lights" aria-hidden="true" />
+        ) : (
+          // iPad: no window buttons there; the sidebar's title, as in Notes and Files.
+          <h1 className="side__title-bar">Margin</h1>
         )}
         {/* The phone layout has no sidebar to hide: it is a screen of its own. */}
         {!isStack && (

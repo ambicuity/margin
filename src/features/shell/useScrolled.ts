@@ -19,3 +19,15 @@ export function useScrolled(threshold = LARGE_TITLE_SCROLL_PX): Scrolled {
   }, [threshold]);
   return { scrolled, onScroll };
 }
+
+/** Like `useScrolled`, for a pane whose scrolling happens in a child (the editor or the preview):
+ *  scrolled as soon as any content has gone under the bar. */
+export function useScrolledWithin(threshold = 2): { scrolled: boolean; onScrollCapture(e: UIEvent<HTMLElement>): void } {
+  const [scrolled, setScrolled] = useState(false);
+  const onScrollCapture = useCallback((e: UIEvent<HTMLElement>): void => {
+    const target = e.target as HTMLElement;
+    const past = target.scrollTop > threshold;
+    setScrolled((was) => (was === past ? was : past));
+  }, [threshold]);
+  return { scrolled, onScrollCapture };
+}

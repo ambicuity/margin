@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPlatformClass, can, capabilitiesOf, platform, platformFromEnv, setPlatformForTests } from './index';
+import { applyPlatformClass, can, capabilitiesOf, platform, platformFromEnv, setPlatformForTests, platformFromQuery } from './index';
 
 describe('platform', () => {
   afterEach(() => setPlatformForTests(null));
@@ -28,9 +28,9 @@ describe('platform', () => {
     expect(can('folderBookmarks')).toBe(true);
   });
 
-  it('the Mac can do everything but the share sheet and bookmarked folders (it isn’t sandboxed); the browser build like the Mac but without native windows and menus', () => {
+  it('the Mac can do everything but the share sheet, bookmarked folders (it isn’t sandboxed) and camera text input (iOS’s); the browser build like the Mac but without native windows and menus', () => {
     const mac = capabilitiesOf('macos');
-    expect(Object.entries(mac).filter(([, on]) => !on).map(([k]) => k)).toEqual(['shareSheet', 'folderBookmarks']);
+    expect(Object.entries(mac).filter(([, on]) => !on).map(([k]) => k)).toEqual(['shareSheet', 'folderBookmarks', 'scanText']);
     const web = capabilitiesOf('web');
     expect(web.nativeMenu).toBe(false);
     expect(web.settingsWindow).toBe(false);
@@ -45,5 +45,13 @@ describe('platform', () => {
     setPlatformForTests('macos');
     applyPlatformClass(root);
     expect([...root.classList]).toEqual(['platform-macos']);
+  });
+
+  it('a development build can be asked to behave as iOS (?platform=ios); a release build cannot', () => {
+    expect(platformFromQuery('?platform=ios', true)).toBe('ios');
+    expect(platformFromQuery('?platform=macos', true)).toBe('macos');
+    expect(platformFromQuery('?platform=ios', false)).toBeNull();
+    expect(platformFromQuery('?platform=android', true)).toBeNull();
+    expect(platformFromQuery('', true)).toBeNull();
   });
 });

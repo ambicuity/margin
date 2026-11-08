@@ -3,6 +3,8 @@ import { t } from '../../i18n';
 import type { StackScreen } from './stack';
 import './AppShell.css';
 import './phone.css';
+import './glass.css';
+import './ipad.css';
 
 export interface AppShellProps {
   sidebar: ReactNode;

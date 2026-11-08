@@ -10,71 +10,8 @@ import AppIntents
 import Foundation
 import UIKit
 
-// MARK: - The library on disk
-
-/// Where Margin's library is, as the Rust side keeps it (src-tauri/src/commands/root.rs,
-/// src-tauri/src/library_folder.rs): a bookmarked folder anywhere in Files, else the
-/// folder in root.txt, else Documents/Margin.
-enum MarginLibrary {
-    static let identifier = "engineer.riteshrana.margin"
-    static let textExtensions: Set<String> = ["md", "markdown", "txt"]
-    /// About 2,000 pages, the same cap margin:// links have (src/lib/urlScheme.ts).
-    static let maxAddedText = 4_000_000
-
-    private static var configDir: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(identifier, isDirectory: true)
-    }
-
-    static func root() throws -> URL {
-        let bookmarkFile = configDir.appendingPathComponent("library-bookmark.bin")
-        if let data = try? Data(contentsOf: bookmarkFile) {
-            var stale = false
-            if let url = try? URL(resolvingBookmarkData: data, bookmarkDataIsStale: &stale),
-               url.startAccessingSecurityScopedResource() {
-                return url
-            }
-        }
-        let rootFile = configDir.appendingPathComponent("root.txt")
-        if let stored = try? String(contentsOf: rootFile, encoding: .utf8) {
-            let path = stored.trimmingCharacters(in: .whitespacesAndNewlines)
-            var isDir: ObjCBool = false
-            if !path.isEmpty, FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue {
-                return URL(fileURLWithPath: path, isDirectory: true)
-            }
-        }
-        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Margin", isDirectory: true)
-    }
-
-    /// A text document in the library, from a library-relative path ("Research/Earth" or
-    /// "Research/Earth.md"). Same rules as margin:// links: no climbing out, no hidden parts.
-    static func document(_ raw: String) throws -> URL {
-        let parts = raw.split(separator: "/").map(String.init).filter { !$0.isEmpty }
-        guard !parts.isEmpty, !parts.contains(where: { $0 == ".." || $0 == "." || $0.hasPrefix(".") }) else {
-            throw MarginIntentError.badPath(raw)
-        }
-        var url = try root()
-        for part in parts { url.appendPathComponent(part) }
-        if url.pathExtension.isEmpty { url.appendPathExtension("md") }
-        guard textExtensions.contains(url.pathExtension.lowercased()) else { throw MarginIntentError.badPath(raw) }
-        return url
-    }
-}
-
-enum MarginIntentError: Error, CustomLocalizedStringResourceConvertible {
-    case badPath(String)
-    case missing(String)
-    case tooLong
-
-    var localizedStringResource: LocalizedStringResource {
-        switch self {
-        case .badPath(let path): return "“\(path)” isn’t a document in your Margin library."
-        case .missing(let path): return "There is no document “\(path)” in your Margin library."
-        case .tooLong: return "That text is too long to add to a document."
-        }
-    }
-}
+// The library on disk and its errors: MarginLibrary.swift (Foundation only, checked by
+// scripts/check-intents.sh).
 
 /// Opens Margin on a margin:// link (the page checks and carries it out).
 @MainActor
@@ -204,6 +141,100 @@ struct AddTextToMarginDocument: AppIntent {
         // Margin sees the change like any outside edit (its file watcher and save checks).
         try Data(joined.utf8).write(to: url, options: .atomic)
         return .result()
+    }
+}
+
+struct SaveTextToMarginDocument: AppIntent {
+    static var title: LocalizedStringResource = "Save Text as Document"
+    static var description = IntentDescription("Saves text as a document in your Margin library, replacing what it said, or creating it. Margin keeps the earlier text in the document’s Version History when it is open.")
+
+    @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true))
+    var text: String
+
+    @Parameter(title: "Path")
+    var path: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Save \(\.$text) as \(\.$path)") }
+
+    func perform() async throws -> some IntentResult {
+        try MarginLibrary.save(text, as: path)
+        return .result()
+    }
+}
+
+struct RenameMarginDocument: AppIntent {
+    static var title: LocalizedStringResource = "Rename Document"
+    static var description = IntentDescription("Gives a document in your Margin library a new name, in the same folder. It never replaces another document.")
+
+    @Parameter(title: "Path")
+    var path: String
+
+    @Parameter(title: "New Name")
+    var newName: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Rename \(\.$path) to \(\.$newName)") }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        return .result(value: try MarginLibrary.rename(path, to: newName))
+    }
+}
+
+struct MoveMarginDocument: AppIntent {
+    static var title: LocalizedStringResource = "Move Document"
+    static var description = IntentDescription("Moves a document to another folder of your Margin library (leave the folder empty for the library itself). It never replaces another document.")
+
+    @Parameter(title: "Path")
+    var path: String
+
+    @Parameter(title: "Folder", default: "")
+    var folder: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Move \(\.$path) to \(\.$folder)") }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        return .result(value: try MarginLibrary.move(path, to: folder))
+    }
+}
+
+struct DuplicateMarginDocument: AppIntent {
+    static var title: LocalizedStringResource = "Duplicate Document"
+    static var description = IntentDescription("Makes a copy of a document beside it (“Notes copy”, “Notes copy 2”…).")
+
+    @Parameter(title: "Path")
+    var path: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Duplicate \(\.$path)") }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        return .result(value: try MarginLibrary.duplicate(path))
+    }
+}
+
+struct GetMarginDocumentLink: AppIntent {
+    static var title: LocalizedStringResource = "Get Link to Document"
+    static var description = IntentDescription("Gives a margin:// link that opens the document in Margin, for notes, reminders or other apps.")
+
+    @Parameter(title: "Path")
+    var path: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Get a link to \(\.$path)") }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<URL> {
+        return .result(value: try MarginLibrary.linkTo(path))
+    }
+}
+
+struct ListMarginDocuments: AppIntent {
+    static var title: LocalizedStringResource = "Find Documents"
+    static var description = IntentDescription("Lists the documents in your Margin library (paths, newest first), optionally only those whose name contains some words.")
+
+    @Parameter(title: "Name Contains")
+    var nameContains: String?
+
+    static var parameterSummary: some ParameterSummary { Summary("Find documents named \(\.$nameContains)") }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<[String]> {
+        return .result(value: try MarginLibrary.documents(named: nameContains ?? ""))
     }
 }
 

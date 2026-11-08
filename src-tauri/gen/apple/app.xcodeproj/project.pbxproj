@@ -13,12 +13,14 @@
 		31585529C029A01BE249A285 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E81BD6B453D87B7F7B1597B /* CoreGraphics.framework */; };
 		324A1E9A4258E7911D4DAC39 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9FACFFCB6E3743955F72464C /* Security.framework */; };
 		34EA1234C55D96B91CC971CC /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = E2BEFB2D9BF19DEF221022B2 /* InfoPlist.strings */; };
+		42D63773C79CF30FAE8F4752 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = B1B7F7A9FF46EFB381BAAA1C /* AppIcon.icon */; };
 		53CDD0ACFBE8BDF1550B2E53 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 682535EEFE1DA20BE07B123C /* main.mm */; };
 		5C516481BCA83A182C2BCC94 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 3842AE2A64FB9933D0400EA4 /* assets */; };
 		618672DC8A5E0605441C9935 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E2B15F176E4B041AE33EEEA /* UIKit.framework */; };
 		761F8862A78C0FA030897047 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 75901D8EA6C90414EA7DA553 /* InfoPlist.strings */; };
 		7D87F6EC40C50AD84C7CBA19 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7C6F483578C526896D3BE02D /* InfoPlist.strings */; };
 		836D84C5F07860664DAF79C8 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D8F57162F5CC7AEDD55F173D /* WebKit.framework */; };
+		84EC23A6E58E685A7C270E22 /* MarginLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6465D081837D06B56F95FB7 /* MarginLibrary.swift */; };
 		8C2AF33A35DE55A250014720 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 204EF298E6815B8D5884C47E /* InfoPlist.strings */; };
 		9D59FB167BB4E699DA17D1E9 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04B56F58E2E44DDE1D67E7B7 /* MetalKit.framework */; };
 		A1A50915EE9C7972BB2F6F1F /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7B7747B357C8A4750327D394 /* InfoPlist.strings */; };
@@ -68,6 +70,7 @@
 		4C3C31D128094B03CE59CB67 /* library_folder.rs */ = {isa = PBXFileReference; path = library_folder.rs; sourceTree = "<group>"; };
 		4F02010118949394A0A92826 /* form_accessory.rs */ = {isa = PBXFileReference; path = form_accessory.rs; sourceTree = "<group>"; };
 		5CBB4A1ADBD7A0CD3A377294 /* textcheck.rs */ = {isa = PBXFileReference; path = textcheck.rs; sourceTree = "<group>"; };
+		627E629C58AFD0DBBC687CCC /* scan_text.rs */ = {isa = PBXFileReference; path = scan_text.rs; sourceTree = "<group>"; };
 		637E68C84DCDB27D043B925A /* models.rs */ = {isa = PBXFileReference; path = models.rs; sourceTree = "<group>"; };
 		682535EEFE1DA20BE07B123C /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
 		757F6760ADB052FE93A25249 /* haptics.rs */ = {isa = PBXFileReference; path = haptics.rs; sourceTree = "<group>"; };
@@ -89,8 +92,10 @@
 		A301FE25045035A2BBEEE6A9 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		AE0FEEABFFDC301C72084795 /* convert.rs */ = {isa = PBXFileReference; path = convert.rs; sourceTree = "<group>"; };
 		AF1DE57E7D9CF13BB2E0E038 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B1B7F7A9FF46EFB381BAAA1C /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		BFD549E7D3B29BAABE7F1929 /* MarginQuickActions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MarginQuickActions.m; sourceTree = "<group>"; };
 		C3805C1AD0575F882A9BDC1D /* share.rs */ = {isa = PBXFileReference; path = share.rs; sourceTree = "<group>"; };
+		C6465D081837D06B56F95FB7 /* MarginLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginLibrary.swift; sourceTree = "<group>"; };
 		CB6FC0422523FC425685A7C1 /* watch.rs */ = {isa = PBXFileReference; path = watch.rs; sourceTree = "<group>"; };
 		CE1209BFDECB28E00189B168 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		D8F57162F5CC7AEDD55F173D /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
@@ -212,6 +217,7 @@
 				382910B1631877FDFB7BDDD6 /* menu.rs */,
 				93314B4FC236FEBE26A75901 /* presenter.rs */,
 				7B50D2A39F779A7B4D6CF7C0 /* print.rs */,
+				627E629C58AFD0DBBC687CCC /* scan_text.rs */,
 				2024346319647AA1FCA3468D /* scripting.rs */,
 				3C62989F1C60D200A0B632E5 /* settings_window.rs */,
 				C3805C1AD0575F882A9BDC1D /* share.rs */,
@@ -229,6 +235,7 @@
 		87648061424F20D5D4871E9E = {
 			isa = PBXGroup;
 			children = (
+				B1B7F7A9FF46EFB381BAAA1C /* AppIcon.icon */,
 				3842AE2A64FB9933D0400EA4 /* assets */,
 				AF1DE57E7D9CF13BB2E0E038 /* Assets.xcassets */,
 				02B7F8347F94B067E6B27396 /* LaunchScreen.storyboard */,
@@ -283,20 +290,21 @@
 			children = (
 				682535EEFE1DA20BE07B123C /* main.mm */,
 				35257E624A9A088183D24C27 /* MarginIntents.swift */,
+				C6465D081837D06B56F95FB7 /* MarginLibrary.swift */,
 				BFD549E7D3B29BAABE7F1929 /* MarginQuickActions.m */,
 				329C38BE5E8B40354375D0D0 /* bindings */,
 			);
 			path = app;
 			sourceTree = "<group>";
 		};
-		"TEMP_91473C3C-FA94-48DE-8DF5-A8E4128C26D0" /* x86_64 */ = {
+		"TEMP_0DC37CDE-885A-4DDB-AF66-8ABF24FD5D4F" /* x86_64 */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			path = x86_64;
 			sourceTree = "<group>";
 		};
-		"TEMP_A1C79818-265D-4F78-9382-4FCE64AB9533" /* arm64 */ = {
+		"TEMP_E729BAC0-4792-406B-995A-5C4BD284131B" /* arm64 */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -372,6 +380,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				42D63773C79CF30FAE8F4752 /* AppIcon.icon in Resources */,
 				C6BD59C055C986EA4A77FDA2 /* Assets.xcassets in Resources */,
 				01362D93A3467931ED139AAB /* InfoPlist.strings in Resources */,
 				A3707E85665EC7266819931B /* InfoPlist.strings in Resources */,
@@ -421,6 +430,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C1389F87F1C72BC046B7A8F9 /* MarginIntents.swift in Sources */,
+				84EC23A6E58E685A7C270E22 /* MarginLibrary.swift in Sources */,
 				EB6C21AE4DA2FBA96F53D5D8 /* MarginQuickActions.m in Sources */,
 				53CDD0ACFBE8BDF1550B2E53 /* main.mm in Sources */,
 			);

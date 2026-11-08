@@ -9,6 +9,8 @@ import type { PointerEvent, ReactNode } from 'react';
 import { t } from '../../i18n';
 import { findCommand, runCommand } from '../palette/commands';
 import { getEditorHandle } from './editorRef';
+import { can } from '../../platform';
+import { useView } from '../../stores/view';
 
 interface Key {
   id: string;
@@ -17,6 +19,8 @@ interface Key {
   /** For the keys that aren't registry commands. */
   label?(): string;
   run?(): void;
+  /** Shown only where the device can do it. */
+  only?: 'scanText';
 }
 
 const editorView = () => getEditorHandle()?.view ?? null;
@@ -37,7 +41,23 @@ const KEYS: readonly Key[] = [
   { id: 'codeBlock', glyph: '{ }' },
   { id: 'undo', glyph: '↶', label: () => t('Undo'), run: () => { const v = editorView(); if (v) undo(v); } },
   { id: 'redo', glyph: '↷', label: () => t('Redo'), run: () => { const v = editorView(); if (v) redo(v); } },
+  { id: 'scanText', glyph: (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16" />
+      <path d="M7.5 9h9M7.5 12h9M7.5 15h5" />
+    </svg>
+  ), label: () => t('Scan Text'), run: () => void scanText(), only: 'scanText' },
 ];
+
+/** iOS's camera text input at the caret (src-tauri/src/scan_text.rs); says so when there is no camera to use. */
+async function scanText(): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  const handled = await invoke<boolean>('scan_text').catch((e: unknown) => {
+    console.warn('Scan Text failed', e);
+    return false;
+  });
+  if (!handled) useView.getState().flash(t('Scan Text isn’t available here.'));
+}
 
 const labelOf = (key: Key): string => key.label?.() ?? findCommand(key.id)?.label ?? key.id;
 
@@ -48,7 +68,7 @@ export function KeyboardBar() {
   return (
     <div className="keyboard-bar" role="toolbar" aria-label={t('Format')}>
       <div className="keyboard-bar__keys">
-        {KEYS.map((key) => (
+        {KEYS.filter((key) => !key.only || can(key.only)).map((key) => (
           <button key={key.id} type="button" className={`keyboard-bar__key keyboard-bar__key--${key.id}`} aria-label={labelOf(key)}
             onPointerDown={keepFocus} onMouseDown={(e) => e.preventDefault()}
             onClick={() => (key.run ? key.run() : void runCommand(key.id))}>

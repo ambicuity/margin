@@ -40,6 +40,8 @@ export interface Capabilities {
   revealFile: boolean;
   /** Keyboard shortcuts shown in hints (⇧⌘P Commands); a phone has no keyboard to press them on. */
   shortcutHints: boolean;
+  /** Text from the camera typed at the caret (iOS's Live Text camera input). */
+  scanText: boolean;
 }
 
 const MAC: Capabilities = {
@@ -57,6 +59,7 @@ const MAC: Capabilities = {
   localModels: true,
   revealFile: true,
   shortcutHints: true,
+  scanText: false,
 };
 
 const CAPABILITIES: Record<Platform, Capabilities> = {
@@ -77,6 +80,7 @@ const CAPABILITIES: Record<Platform, Capabilities> = {
     localModels: false,
     revealFile: false,
     shortcutHints: false,
+    scanText: true,
   },
   // The browser build stands in for the Mac (tests, development); native-only
   // calls are already skipped there by the mock backend.
@@ -91,7 +95,17 @@ export function platformFromEnv(env: string | undefined): Platform {
 }
 
 const BUILT_FOR = platformFromEnv(import.meta.env.TAURI_ENV_PLATFORM);
-let override: Platform | null = null;
+
+/** Development only: `?platform=ios` (or `macos`) makes the browser build behave as that
+ *  platform, so browser tests can check the iPhone and iPad paths. Release builds ignore it. */
+export function platformFromQuery(search: string, isDev: boolean): Platform | null {
+  if (!isDev) return null;
+  const asked = new URLSearchParams(search).get('platform');
+  return asked === 'ios' || asked === 'macos' ? asked : null;
+}
+
+let override: Platform | null =
+  typeof location === 'undefined' ? null : platformFromQuery(location.search, import.meta.env.DEV);
 
 export const platform = (): Platform => override ?? BUILT_FOR;
 

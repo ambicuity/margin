@@ -1,0 +1,53 @@
+/* iPad (iOS's columns layout; the phone's stack is in phone.css): the Mac's
+ * three columns, dressed for iOS 26 and a finger — a sidebar titled like Notes
+ * and Files, 44 pt touch targets, iOS type sizes (tokens.css), glass controls
+ * (phone.css, glass.css). The Mac keeps its own look. */
+
+.platform-ios .shell:not(.shell--stack) .side__top {
+  height: 60px;
+  padding: 0 10px 0 20px;
+}
+
+.side__title-bar {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-large-title);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.platform-ios .shell:not(.shell--stack) .side-row {
+  height: var(--touch-min);
+  gap: 12px;
+  font-size: var(--fs-title2);
+}
+
+.platform-ios .shell:not(.shell--stack) .side__title {
+  padding: 16px 8px 6px;
+  font-size: var(--fs-footnote);
+}
+
+.platform-ios .shell:not(.shell--stack) .icon-btn,
+.platform-ios .shell:not(.shell--stack) .lib-glass-btn {
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+}
+
+.platform-ios .shell:not(.shell--stack) :is(.lib-more, .lib-compose--bar, .lib-glass-btn) {
+  width: var(--touch-min);
+  border-radius: var(--r-pill);
+}
+
+.platform-ios .shell:not(.shell--stack) .lib-compose--bar {
+  color: var(--accent);
+}
+
+.platform-ios .shell:not(.shell--stack) .lib-toolbar {
+  height: 60px;
+}
+
+.platform-ios .shell:not(.shell--stack) .lib-filter__field {
+  height: var(--touch-min);
+  border-radius: var(--r-pill);
+}
