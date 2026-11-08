@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { t } from '../../i18n';
 import { platform } from '../../platform';
 import { useSettings } from '../../stores/settings';
-import { Segmented } from '../shared/Segmented';
+import { ChoiceRow } from './ChoiceRow';
 import { Toggle } from '../shared/Toggle';
 import { SEG_GROUPS, segPatch, segValue, TOGGLES, type SegGroup, type SettingsSection } from './settingsOptions';
 import { customName } from '../../lib/export/customTemplate';
@@ -36,11 +36,8 @@ function SegmentRows({ section }: { section: SettingsSection }) {
   return (
     <>
       {SEG_GROUPS.filter((g) => g.section === section).map((g) => (
-        <div key={g.key} className="prefs__row">
-          <span className="prefs__label">{g.label}</span>
-          <Segmented label={g.label} value={segValue(settings, g.key)} options={withCustomTemplate(g, settings.template)}
-            onChange={(v) => settings.set(segPatch(g.key, v))} />
-        </div>
+        <ChoiceRow key={g.key} id={g.key} label={g.label} value={segValue(settings, g.key)}
+          options={withCustomTemplate(g, settings.template)} onChange={(v) => settings.set(segPatch(g.key, v))} />
       ))}
     </>
   );

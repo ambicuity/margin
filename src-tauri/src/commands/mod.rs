@@ -134,7 +134,9 @@ pub fn get_root(app: AppHandle) -> Result<String, String> {
     let root = current_root(&app)?;
     allow_images(&app, &root);
     crate::watch::watch(&app, &root);
-    if let Err(err) = seed::refresh_unedited_samples(&root) {
+    // On a phone, its own library (not a folder picked in Files, which a Mac may share) gets the phone's Welcome.
+    let swap_for_phone = cfg!(mobile) && root == root::default_root();
+    if let Err(err) = seed::refresh_unedited_samples(&root, swap_for_phone) {
         log::warn!("{err}");
     }
     Ok(to_string(root))

@@ -89,3 +89,57 @@ describe('SettingsPanel', () => {
     expect(useSettings.getState().styleCustom).toEqual(['synergy', 'deep dive']);
   });
 });
+
+describe('SettingsPanel on a phone (iOS Settings pages)', () => {
+  beforeEach(async () => {
+    resetStores();
+    await loadLibrary();
+    // The phone layout: the window is narrower than the stack breakpoint.
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: true, media, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setBackendForTests(null);
+  });
+
+  it('a choice is a row with its current value; it opens a page of choices', () => {
+    render(<SettingsPanel />);
+    act(() => useView.getState().openPop('prefs'));
+    // No segmented control on the main page: a row naming the current choice.
+    expect(screen.queryByRole('radio', { name: 'Light' })).toBeNull();
+    const row = screen.getByRole('button', { name: /^Line width\s*Medium/ });
+    fireEvent.click(row);
+    expect(screen.getByRole('heading', { name: 'Line width' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Medium' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Wide' }));
+    expect(useSettings.getState().lineChars).toBe(80);
+    expect(screen.getByRole('radio', { name: 'Wide' })).toHaveAttribute('aria-checked', 'true');
+    // Back returns to the main page, where the row shows the new choice and has focus again.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    const updated = screen.getByRole('button', { name: /^Line width\s*Wide/ });
+    expect(updated).toHaveFocus();
+  });
+
+  it('Esc on a page goes back to the main page before closing the sheet', () => {
+    render(<SettingsPanel />);
+    act(() => useView.getState().openPop('prefs'));
+    fireEvent.click(screen.getByRole('button', { name: /^Appearance\s*System/ }));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(useView.getState().pop).toBe('prefs');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(useView.getState().pop).toBeNull();
+  });
+
+  it('opens on the main page again after closing on a page', () => {
+    render(<SettingsPanel />);
+    act(() => useView.getState().openPop('prefs'));
+    fireEvent.click(screen.getByRole('button', { name: /^Editor font/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    act(() => useView.getState().openPop('prefs'));
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+  });
+});

@@ -334,3 +334,162 @@ html[data-layout="stack"] .prefs__row > .segmented .segmented__seg {
   border-radius: var(--r-pill);
   font-size: var(--fs-footnote);
 }
+
+/* ── iOS Settings: choice rows open a page of options ── */
+.prefs__choice,
+.prefs__option {
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+  font-size: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-layout="stack"] .prefs__choice {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+html[data-layout="stack"] .prefs__choice > .prefs__label,
+html[data-layout="stack"] .prefs__choice > .prefs__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.prefs__choice-value {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.prefs__chevron {
+  flex: none;
+  color: var(--faint);
+}
+
+.prefs__check {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent);
+}
+
+/* Rows answer the finger, as iOS list rows do. */
+html[data-layout="stack"] .prefs__choice[data-pressed],
+html[data-layout="stack"] .prefs__option[data-pressed] {
+  background: var(--sel);
+}
+
+html[data-layout="stack"] .prefs__choice,
+html[data-layout="stack"] .prefs__option {
+  margin: 0 calc(-1 * var(--sp-4));
+  padding-left: var(--sp-4);
+  padding-right: var(--sp-4);
+  width: calc(100% + 2 * var(--sp-4));
+}
+
+html[data-layout="stack"] .prefs__group > :first-child {
+  border-top-left-radius: var(--r-group);
+  border-top-right-radius: var(--r-group);
+}
+
+html[data-layout="stack"] .prefs__group > :last-child {
+  border-bottom-left-radius: var(--r-group);
+  border-bottom-right-radius: var(--r-group);
+}
+
+/* Back to the main page: a chevron and "Settings", at the leading edge. */
+.prefs__back {
+  position: absolute;
+  left: var(--sp-2);
+  height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--sp-2) 0 2px;
+  color: var(--accent);
+  font-size: var(--fs-title2);
+}
+
+.prefs__back svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* A page slides in from the trailing edge, as a pushed screen does. */
+.prefs__page:not([hidden]) {
+  animation: prefs-push var(--dur-slow) var(--ease-standard);
+}
+
+@keyframes prefs-push {
+  from {
+    transform: translateX(24%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prefs__page:not([hidden]) {
+    animation: none;
+  }
+}
+
+/* ── Text size: iOS's stepper (− | +), the value beside it ── */
+html[data-layout="stack"] .prefs__size {
+  gap: 0;
+}
+
+html[data-layout="stack"] .prefs__size-value {
+  order: -1;
+  min-width: 0;
+  white-space: nowrap;
+  margin-right: var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-title2);
+}
+
+html[data-layout="stack"] .prefs__size .prefs__pill--square {
+  width: 47px;
+  height: 32px;
+  border-radius: 0;
+  background: var(--sel-pill);
+  box-shadow: none;
+  font-size: var(--fs-title1);
+  font-weight: 400;
+}
+
+html[data-layout="stack"] .prefs__size .prefs__pill--square:first-of-type {
+  border-top-left-radius: var(--r-md);
+  border-bottom-left-radius: var(--r-md);
+}
+
+html[data-layout="stack"] .prefs__size .prefs__pill--square:last-of-type {
+  border-top-right-radius: var(--r-md);
+  border-bottom-right-radius: var(--r-md);
+  border-left: 0.5px solid var(--grouped-sep);
+}
+
+html[data-layout="stack"] .prefs__size .prefs__pill--square[data-pressed] {
+  background: var(--sel);
+}
+
+/* The main page and an open page take turns (`display: flex` would override `hidden`). */
+.prefs__body[hidden] {
+  display: none;
+}
+
+/* The stepper fits beside its label, as in iOS. */
+html[data-layout="stack"] .prefs__row:has(> .prefs__size) {
+  flex-wrap: nowrap;
+}
+
+html[data-layout="stack"] .prefs__size {
+  margin-left: auto;
+}
+
+html[data-layout="stack"] .prefs__row:has(> .prefs__size) > .prefs__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}

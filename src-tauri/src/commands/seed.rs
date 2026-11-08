@@ -45,6 +45,54 @@ Put a file name on its own line to embed it: an image, a table, another document
 
 #guide"####;
 
+/// The Welcome document on iPhone and iPad: what to tap, not which keys to press.
+const WELCOME_IOS: &str = r####"# Welcome to Margin
+
+Margin is a quiet place to write. Plain text in, beautiful pages out. Everything lives on this iPhone, as ordinary files you can also open in the Files app. To share one library with your Mac, choose a folder on iCloud Drive in Settings ▸ Library.
+
+## Focus
+Tap the View button at the bottom to dim everything but the sentence or paragraph you are writing, or to keep the line you are writing in the middle of the screen.
+
+## Start
+Don’t worry about format. Write plain text first, then tap ▶ at the top to see it typeset. Tap it again to go back to your text.
+
+## Organize
+Places, Recents and hashtags are on the first screen; write a tag like #draft anywhere in a file. Touch and hold a document for its menu, or swipe it left to move it to the Trash. Tap the title above to rename, tag or move this file.
+
+## Write
+The bar above the keyboard has headings, bold, italic, lists, tasks, links, quotes and code: tap again to remove. Lists keep going when you press return; press return on an empty item to end the list.
+
+- [x] Try a task list
+- [ ] Tap a box in preview to tick it
+
+1. Numbered lists count for you
+2. Brackets and quotes close themselves
+
+> Select a word and type * to make it italic.
+
+## Search
+Tap the magnifying glass to search every document, or to find and replace in this one. The ••• button has every other command.
+
+## Clean
+The View menu also checks your style (fillers, clichés, redundancies, your own words) and colors parts of speech.
+
+## Shape
+Pick a template in the preview, then tap Share to export HTML, Markdown, Word or PDF: save it to Files, send it with AirDrop, or print it.
+
+## Embed
+Put a file name on its own line to embed it: an image, a table, another document. See [[Content blocks]].
+
+#guide"####;
+
+/// The Welcome for the device Margin runs on.
+const fn welcome(mobile: bool) -> &'static str {
+    if mobile {
+        WELCOME_IOS
+    } else {
+        WELCOME
+    }
+}
+
 const BLOCKS: &str = r####"# Content blocks
 
 Write a file name on its own line, starting with a slash, and the preview pulls it in.
@@ -186,17 +234,38 @@ fn fingerprint(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
 }
 
+/// The current text of a sample, for this device.
+fn sample_text(rel: &str, mobile: bool) -> Option<&'static str> {
+    if rel == "Welcome.md" {
+        return Some(welcome(mobile));
+    }
+    FILES.iter().find(|(r, _)| *r == rel).map(|(_, text)| *text)
+}
+
+/// A sample the user never edited: identical to an earlier version — or, in the phone's own
+/// library, to the Mac's Welcome (shortcuts and "this Mac"), which the phone has its own of.
+fn is_unedited_old(rel: &str, bytes: &[u8], swap_for_phone: bool) -> bool {
+    let fp = fingerprint(bytes);
+    PREVIOUS_SAMPLES.iter().any(|(r, old)| *r == rel && *old == fp)
+        || (swap_for_phone && rel == "Welcome.md" && bytes == WELCOME.as_bytes())
+}
+
 /// Replaces samples the user never edited with their current text (old shortcuts,
 /// a missing image). Anything that differs from a known earlier version is left alone.
-pub fn refresh_unedited_samples(root: &Path) -> Result<usize, String> {
+/// `swap_for_phone`: this is the iPhone's own library (never a folder shared with a Mac),
+/// so a Welcome still exactly as the Mac's becomes the phone's.
+pub fn refresh_unedited_samples(root: &Path, swap_for_phone: bool) -> Result<usize, String> {
     let mut updated = 0;
-    for (rel, old) in PREVIOUS_SAMPLES {
+    for (rel, _) in PREVIOUS_SAMPLES {
         let path = root.join(rel);
         let Ok(bytes) = fs::read(&path) else { continue };
-        if fingerprint(&bytes) != *old {
+        if !is_unedited_old(rel, &bytes, swap_for_phone) {
             continue;
         }
-        let Some((_, text)) = FILES.iter().find(|(r, _)| r == rel) else { continue };
+        let Some(text) = sample_text(rel, swap_for_phone) else { continue };
+        if bytes == text.as_bytes() {
+            continue;
+        }
         write_atomic(&path, text.as_bytes()).map_err(|e| format!("Can’t update {rel}: {e}"))?;
         updated += 1;
     }
@@ -213,14 +282,20 @@ const SAMPLE_IMAGE_BYTES: &[u8] = include_bytes!("../../icons/128x128@2x.png");
 
 /// Writes the welcome library into `root`; existing files are left untouched.
 pub fn seed(root: &Path) -> Result<(), String> {
+    seed_for(root, cfg!(mobile))
+}
+
+/// `seed`, for a phone (`mobile`) or a Mac.
+fn seed_for(root: &Path, mobile: bool) -> Result<(), String> {
     for folder in FOLDERS {
         fs::create_dir_all(root.join(folder)).map_err(|e| trf("Can’t create {folder}: {error}", &[("folder", folder), ("error", &e.to_string())]))?;
     }
-    for (rel, text) in FILES {
+    for (rel, _) in FILES {
         let path = root.join(rel);
         if path.exists() {
             continue;
         }
+        let text = sample_text(rel, mobile).unwrap_or_default();
         fs::write(&path, text).map_err(|e| trf("Can’t write {file}: {error}", &[("file", rel), ("error", &e.to_string())]))?;
     }
     let image = root.join(SAMPLE_IMAGE);
@@ -260,11 +335,37 @@ mod tests {
         fs::write(root.join("Welcome.md"), original).unwrap();
         fs::write(root.join("Content blocks.md"), "My own notes now.").unwrap();
 
-        assert_eq!(refresh_unedited_samples(root).unwrap(), 1);
+        assert_eq!(refresh_unedited_samples(root, false).unwrap(), 1);
 
         let welcome = fs::read_to_string(root.join("Welcome.md")).unwrap();
         assert!(welcome.contains("⇧⌘↩"), "old Welcome replaced by the current one");
         assert_eq!(fs::read_to_string(root.join("Content blocks.md")).unwrap(), "My own notes now.");
-        assert_eq!(refresh_unedited_samples(root).unwrap(), 0, "runs once");
+        assert_eq!(refresh_unedited_samples(root, false).unwrap(), 0, "runs once");
+    }
+
+    #[test]
+    fn a_phone_gets_a_welcome_without_mac_shortcuts() {
+        let dir = tempfile::tempdir().unwrap();
+        seed_for(dir.path(), true).unwrap();
+        let welcome = fs::read_to_string(dir.path().join("Welcome.md")).unwrap();
+        assert!(welcome.starts_with("# Welcome to Margin"));
+        assert!(!welcome.contains('⌘') && !welcome.contains("this Mac"), "no Mac keys or wording on a phone");
+        assert!(welcome.contains("this iPhone"));
+    }
+
+    #[test]
+    fn the_phones_own_library_trades_an_unread_mac_welcome_for_the_phones() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::write(root.join("Welcome.md"), WELCOME).unwrap();
+        // A folder shared with a Mac keeps the Mac's Welcome.
+        assert_eq!(refresh_unedited_samples(root, false).unwrap(), 0);
+        assert_eq!(fs::read_to_string(root.join("Welcome.md")).unwrap(), WELCOME);
+        // The phone's own library gets the phone's.
+        assert_eq!(refresh_unedited_samples(root, true).unwrap(), 1);
+        assert_eq!(fs::read_to_string(root.join("Welcome.md")).unwrap(), WELCOME_IOS);
+        // An edited Welcome is never touched.
+        fs::write(root.join("Welcome.md"), "My notes").unwrap();
+        assert_eq!(refresh_unedited_samples(root, true).unwrap(), 0);
     }
 }

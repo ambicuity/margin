@@ -10,7 +10,7 @@ import { aiTransport, LOCAL_PROVIDERS, type AiConfig } from '../../lib/ai/client
 import { useSettings } from '../../stores/settings';
 import type { AiThinking } from '../../stores/settingsSchema';
 import { aiConfigOf, THINKING_LABELS } from '../assistant/assistantConfig';
-import { Segmented } from '../shared/Segmented';
+import { ChoiceRow } from './ChoiceRow';
 import { pickModel, pickThinking, type ThinkingLevels } from './aiModelChoice';
 
 const errorText = (e: unknown): string => (typeof e === 'string' ? e : e instanceof Error ? e.message : t('Something went wrong'));
@@ -108,15 +108,10 @@ function ModelPicker({ models, value }: { models: string[]; value: string }) {
 function ThinkingRow({ levels }: { levels: ThinkingLevels }) {
   const value = useSettings((s) => s.aiThinking) || levels.default;
   return (
-    <div className="prefs__row">
-      <div className="prefs__text">
-        <span>{t('Thinking')}</span>
-        <span className="prefs__sub">{t('How long the model thinks before it writes. This model’s default: {level}.', { level: LEVEL_LABELS[levels.default] ?? levels.default })}</span>
-      </div>
-      <Segmented label={t('Thinking')} value={value}
-        options={levels.values.map((v) => ({ value: v, label: LEVEL_LABELS[v] ?? v }))}
-        onChange={(level) => useSettings.getState().set({ aiThinking: level as AiThinking, aiThinkingChoice: level as AiThinking })} />
-    </div>
+    <ChoiceRow id="aiThinking" label={t('Thinking')}
+      sub={t('How long the model thinks before it writes. This model’s default: {level}.', { level: LEVEL_LABELS[levels.default] ?? levels.default })}
+      value={value} options={levels.values.map((v) => ({ value: v, label: LEVEL_LABELS[v] ?? v }))}
+      onChange={(level) => useSettings.getState().set({ aiThinking: level as AiThinking, aiThinkingChoice: level as AiThinking })} />
   );
 }
 

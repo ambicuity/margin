@@ -81,6 +81,13 @@ export const ChevronLeftIcon = (props: IconProps) => (
   </svg>
 );
 
+/** The mark beside the chosen option in an iOS list (checkmark). */
+export const CheckIcon = (props: IconProps) => (
+  <svg width="15" height="12" viewBox="0 0 15 12" {...base(props)}>
+    <polyline points="1.5,6.5 5.5,10.5 13.5,1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 export const ChevronRightIcon = (props: IconProps) => (
   <svg width="6.3" height="9.9" viewBox="0 0 7 11" {...base(props)}>
     <polyline points="1.4,1.2 5.4,5.5 1.4,9.8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
