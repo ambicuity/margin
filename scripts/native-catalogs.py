@@ -9,8 +9,11 @@ Outputs (committed; Xcode edits them from then on):
   native/App/Shared/AppShortcuts.xcstrings, native/App/iOS/InfoPlist.xcstrings
 
 Usage: python3 scripts/native-catalogs.py <work>
+       python3 scripts/native-catalogs.py --add-from-tauri <app|kit|shortcuts|infoplist> <key>...
+         adds keys the Tauri app already translates (src/i18n/<lang>.json) to one catalog
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -81,5 +84,23 @@ def main(work):
         print(f"{CATALOGS[name].relative_to(ROOT)}: {len(strings)} strings")
 
 
+def add_from_tauri(name, keys):
+    path = CATALOGS[name]
+    catalog = json.loads(path.read_text())
+    tauri = {lang: json.loads((ROOT / "src/i18n" / f"{lang}.json").read_text()) for lang in LANGS}
+    for arg in keys:
+        # "native key::Tauri key" when they differ: the Tauri app's {name} placeholders become %@.
+        key, source = arg.split("::", 1) if "::" in arg else (arg, arg)
+        missing = [lang for lang in LANGS if source not in tauri[lang]]
+        if missing:
+            sys.exit(f"not translated in the Tauri app ({', '.join(missing)}): {source}")
+        catalog["strings"][key] = {"localizations": {lang: unit(re.sub(r"\{\w+\}", "%@", tauri[lang][source])) for lang in LANGS}}
+    path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    print(f"{path.relative_to(ROOT)}: {len(catalog['strings'])} strings")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "--add-from-tauri":
+        add_from_tauri(sys.argv[2], sys.argv[3:])
+    else:
+        main(sys.argv[1])

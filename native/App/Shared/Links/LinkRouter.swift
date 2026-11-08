@@ -13,9 +13,14 @@ extension SettingsKey {
 final class LinkRouter {
     static let shared = LinkRouter()
     private(set) var pending: [MarginLink] = []
+    /// Links that couldn't be read (outside the library, too long, unknown): the writer is told.
+    private(set) var refused = 0
 
     func receive(_ url: URL) {
-        guard let link = MarginLink(url) else { return }
+        guard let link = MarginLink(url) else {
+            refused += 1
+            return
+        }
         receive(link)
     }
 
@@ -23,10 +28,10 @@ final class LinkRouter {
         pending.append(link)
     }
 
-    /// The links waiting, once.
-    func take() -> [MarginLink] {
-        defer { pending.removeAll() }
-        return pending
+    /// The links waiting, once, and whether any were refused since the last time.
+    func take() -> (links: [MarginLink], refused: Bool) {
+        defer { pending.removeAll(); refused = 0 }
+        return (pending, refused > 0)
     }
 }
 
@@ -45,11 +50,12 @@ extension LibraryModel {
             selection = node.id
             return nil
         case .new(let text, let title):
-            let folder = place.folder ?? ""
+            // At the top of the library, as in the Tauri app (an existing name gets a number).
             let name = (title ?? String(localized: "Untitled")) + ".md"
             do {
-                let node = try library.createFile(in: folder, named: name, text: text)
+                let node = try library.createFile(in: "", named: name, text: text)
                 await reload()
+                place = .library
                 selection = node.id
                 return nil
             } catch {

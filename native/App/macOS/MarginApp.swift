@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct MarginApp: App {
     @State private var library: LibraryModel
-    @State private var lock = LockModel()
+    @State private var lock: LockModel
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
     private let watcher: LibraryWatcher
 
@@ -14,6 +14,9 @@ struct MarginApp: App {
         LibraryLocation.prepare(root)
         let model = LibraryModel(root: root)
         _library = State(initialValue: model)
+        let lock = LockModel()
+        _lock = State(initialValue: lock)
+        Scripting.register(library: model, lock: lock)
         // Changes made outside Margin show up as they happen.
         watcher = LibraryWatcher(root: root) { Task { await model.reload() } }
     }
@@ -49,6 +52,7 @@ struct MarginCommands: Commands {
     @FocusedValue(\.editor) private var editor
     @AppStorage(SettingsKey.focus) private var focus = FocusMode.off
     @AppStorage(SettingsKey.typewriter) private var typewriter = false
+    @AppStorage(SettingsKey.fontSize) private var fontSize = TextSize.standard
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -90,9 +94,14 @@ struct MarginCommands: Commands {
                 .disabled(editor == nil)
             Divider()
         }
+        CommandGroup(replacing: .saveItem) {
+            // Margin saves as you write; ⌘S saves now (the Tauri app's File ▸ Save).
+            Button("Save") { editor?.save() }
+                .keyboardShortcut("s")
+                .disabled(editor == nil)
+        }
         CommandGroup(after: .saveItem) {
             Button("Version History…") { editor?.showVersions() }
-                .keyboardShortcut("h", modifiers: [.command, .option])
                 .disabled(editor == nil)
             Menu("Export") {
                 ForEach(ExportFormat.allCases) { format in
@@ -100,6 +109,19 @@ struct MarginCommands: Commands {
                 }
             }
             .disabled(editor == nil)
+        }
+        CommandGroup(after: .toolbar) {
+            // Text size, as in the Tauri app's View menu (the Settings stepper's range).
+            Button("Bigger") { fontSize = min(fontSize + 1, TextSize.range.upperBound) }
+                .keyboardShortcut("=")
+                .disabled(fontSize >= TextSize.range.upperBound)
+            Button("Smaller") { fontSize = max(fontSize - 1, TextSize.range.lowerBound) }
+                .keyboardShortcut("-")
+                .disabled(fontSize <= TextSize.range.lowerBound)
+            Button("Actual Size") { fontSize = TextSize.standard }
+                .keyboardShortcut("0")
+                .disabled(fontSize == TextSize.standard)
+            Divider()
         }
         CommandGroup(after: .appSettings) {
             Button("Lock Margin") { lock.lockNow() }

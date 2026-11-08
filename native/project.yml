@@ -42,6 +42,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: engineer.riteshrana.margin.native
             CFBundleURLSchemes: [margin]
+        # AppleScript: the Tauri app's dictionary (App/macOS/Margin.sdef, Scripting.swift).
+        NSAppleScriptEnabled: true
+        OSAScriptingDefinition: Margin.sdef
     sources:
       - App/Shared
       - App/macOS

@@ -197,6 +197,8 @@ struct DocumentRow: View {
 struct TrashListView: View {
     @Environment(LibraryModel.self) private var library
     @Binding var confirmEmpty: Bool
+    /// The item waiting for "Delete Immediately?" (it can't be undone, so Margin asks first).
+    @State private var purging: TrashEntry?
 
     var body: some View {
         List {
@@ -211,11 +213,11 @@ struct TrashListView: View {
                     Button("Put Back", systemImage: "arrow.uturn.backward") { Task { await library.restore(entry.tid) } }.tint(.blue)
                 }
                 .swipeActions {
-                    Button("Delete", systemImage: "trash.slash", role: .destructive) { Task { await library.purge(entry.tid) } }
+                    Button("Delete", systemImage: "trash.slash", role: .destructive) { purging = entry }
                 }
                 .contextMenu {
                     Button("Put Back", systemImage: "arrow.uturn.backward") { Task { await library.restore(entry.tid) } }
-                    Button("Delete Immediately", systemImage: "trash.slash", role: .destructive) { Task { await library.purge(entry.tid) } }
+                    Button("Delete Immediately", systemImage: "trash.slash", role: .destructive) { purging = entry }
                 }
             }
         }
@@ -234,6 +236,13 @@ struct TrashListView: View {
         .confirmationDialog("Permanently delete everything in the Trash?", isPresented: $confirmEmpty, titleVisibility: .visible) {
             Button("Empty Trash", role: .destructive) { Task { await library.emptyTrash() } }
         } message: {
+            Text("You can’t undo this.")
+        }
+        .confirmationDialog(Text("Delete “\(LibraryPath.title(of: purging?.name ?? ""))” immediately?"),
+                            isPresented: Binding(get: { purging != nil }, set: { if !$0 { purging = nil } }), titleVisibility: .visible,
+                            presenting: purging) { entry in
+            Button("Delete Immediately", role: .destructive) { Task { await library.purge(entry.tid) } }
+        } message: { _ in
             Text("You can’t undo this.")
         }
     }

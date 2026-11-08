@@ -134,11 +134,16 @@ struct EditorScreen: View {
         }
         .focusedSceneValue(\.editor, EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
                                                     toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
-                                                    export: { export($0) }, print: { printDocument() }))
+                                                    export: { export($0) }, print: { printDocument() }, save: { document.save() }))
         .onChange(of: document.savedText) { _, saved in library.saved(document.id, text: saved) }
         .onChange(of: library.nodes) { _, _ in document.reloadFromDisk() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { document.save() } }
         .onDisappear { document.save() }
+        #if os(macOS)
+        // ⌘Q: the scene doesn't always change phase before the app ends, so a change still in its
+        // autosave wait would be lost. (The Tauri app's quit guard.)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in document.save() }
+        #endif
         .alert("Couldn’t Save", isPresented: Binding(get: { document.problem != nil }, set: { _ in })) {
             Button("Try Again") { document.save() }
         } message: {
@@ -340,6 +345,7 @@ struct EditorActions {
     var showVersions: () -> Void = {}
     var export: (ExportFormat) -> Void = { _ in }
     var print: () -> Void = {}
+    var save: () -> Void = {}
 }
 
 extension FocusedValues {

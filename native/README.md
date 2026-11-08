@@ -47,6 +47,8 @@ a team).
 | `-focusMode sentence` / `paragraph`, `-typewriter YES` | Start with focus or typewriter mode on (the settings' own keys, in the argument domain: not saved). Any setting works this way, e.g. `-appLock launch`, `-automationToken X`, `-template book`. |
 | `-MarginLink <url>` | Handle this margin:// link once the library has loaded, as if another app had opened it (UI tests use it instead of the system's "Open in?" prompt). |
 | `-AppleLanguages '(de)' -AppleLocale de_DE` | Run in another language (the system's own arguments). |
+| `-MarginNoticeSeconds <n>` | Keep notices ("Added to …") up for n seconds instead of 3 (UI tests). |
+| `-MarginScriptTest <file>` | Debug builds, Mac: run that AppleScript inside Margin once the library has loaded and write the result (or error) to `<file>.result` — no Automation permission needed. |
 | `-ApplePersistenceIgnoreState YES` | Mac: open a window even if the last run was killed with none (the system's own argument; screenshots use it). |
 
 ## Tests
@@ -68,14 +70,14 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   String Catalog complete in all 11 languages, with each language's plural forms and the
   English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 14): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 17): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
   system's Save sheet; the assistant end to end against a stand-in service
   (`scripts/mock-ai-server.py`, started by `--ui`): proofread, replace, and the answer saved and
   marked AI; margin:// links — a write with the right key adds to a diary and opens it, a wrong
-  key changes nothing, a new-document link creates it, and links wait while Margin is locked. They run inside the
+  key changes nothing, a new-document link creates it, and links wait while Margin is locked, a link Margin can't read is said, new documents go to the top of the library; Delete Immediately asks first. They run inside the
   Simulator. There are no Mac UI tests: they would take over the pointer of the Mac they run
   on; the Mac app is covered by the shared code's tests, its build, and screenshots.
 
@@ -155,6 +157,26 @@ compared in constant time). A write creates a document only inside an existing f
 Not yet: AppleScript (phase 6). Both apps claim `margin://`, so with the Tauri and native apps
 installed side by side the system picks one (iOS asks "Open in 'Margin'?").
 
+## What phase 6 adds
+
+**AppleScript** (Mac): the Tauri app's dictionary (`App/macOS/Margin.sdef`, `Scripting.swift`) —
+
+```applescript
+tell application "Margin"
+    new document with text "Milk, eggs" titled "Groceries"
+    open document "Research/Earth.md"
+    search for "rabbit hole"
+    set p to front document path
+    set t to front document text
+end tell
+```
+
+(While both apps are installed, name the native one by id:
+`tell application id "engineer.riteshrana.margin.native"`.) File ▸ Save (⌘S); View ▸ Bigger,
+Smaller, Actual Size (⌘= ⌘- ⌘0); ⌘Q saves first; Delete Immediately asks. What the native apps
+still lack, and the plan for it, is in
+[`docs/superpowers/specs/2026-11-08-native-parity.md`](../docs/superpowers/specs/2026-11-08-native-parity.md).
+
 ## Languages
 
 Strings are written in English in the code (SwiftUI's `Text("…")`, `String(localized:)`,
@@ -171,7 +193,9 @@ Small changes: edit them in Xcode. A round of new strings:
    text}}}`), with `<work>/groups.json` listing every key by catalog.
 3. `python3 scripts/native-catalogs.py <work>` writes the four catalogs (plural keys, fixed
    symbols and reviewed corrections are in the script).
-4. `sh scripts/native-check.sh`: `CatalogTests` fails on any missing language, plural form or
+4. A few new strings the Tauri app already translates: `python3 scripts/native-catalogs.py
+   --add-from-tauri app "Key" "Native key::Tauri key"` (its `{name}` becomes `%@`).
+5. `sh scripts/native-check.sh`: `CatalogTests` fails on any missing language, plural form or
    placeholder. After a catalog goes from empty to full, build clean once (Xcode's incremental
    build kept MarginKit's bundle without its `.lproj` folders).
 

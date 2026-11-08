@@ -42,6 +42,7 @@ struct RootView: View {
         // margin:// links, Shortcuts actions and quick actions all arrive through the router.
         .onOpenURL { router.receive($0) }
         .onChange(of: router.pending) { _, _ in Task { await handleLinks() } }
+        .onChange(of: router.refused) { _, _ in Task { await handleLinks() } }
         .onChange(of: lock.isLocked) { _, _ in Task { await handleLinks() } }
         .onChange(of: scenePhase) { _, phase in lock.scenePhaseChanged(phase) }
         .overlay(alignment: .top) {
@@ -79,7 +80,9 @@ struct RootView: View {
     /// the Tauri app), then says what happened.
     func handleLinks() async {
         guard library.isLoaded, !lock.isLocked else { return }
-        for link in router.take() {
+        let (links, refused) = router.take()
+        if refused { show(String(localized: "Margin can’t open that link")) }
+        for link in links {
             if let message = await library.handle(link, token: automationToken) { show(message) }
         }
     }
@@ -87,7 +90,10 @@ struct RootView: View {
     func show(_ message: String) {
         notice = message
         Task {
-            try? await Task.sleep(for: .seconds(3))
+            // `-MarginNoticeSeconds` (development): UI tests keep notices up longer than a slow
+            // Simulator's launch takes.
+            let seconds = UserDefaults.standard.double(forKey: "MarginNoticeSeconds")
+            try? await Task.sleep(for: .seconds(seconds > 0 ? seconds : 3))
             if notice == message { notice = nil }
         }
     }
