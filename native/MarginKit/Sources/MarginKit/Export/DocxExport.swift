@@ -128,7 +128,7 @@ public enum DocxExport {
                 case .image(let data, let mime): image(data, mime: mime, name: name)
                 case .table(let header, let rows): table(header: header, rows: rows)
                 case .document(let inner): add(inner, quoted: true)
-                case .missing: paragraph(runs: run("“\(name)” isn’t in the library", Marks(italic: true)))
+                case .missing: paragraph(runs: run(.kit("“\(name)” isn’t in the library"), Marks(italic: true)))
                 }
             }
         }

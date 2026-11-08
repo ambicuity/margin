@@ -3,7 +3,9 @@ import SwiftUI
 
 @main
 struct MarginApp: App {
+    @UIApplicationDelegateAdaptor(MarginAppDelegate.self) private var appDelegate
     @State private var library: LibraryModel
+    @State private var lock = LockModel()
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
     @Environment(\.scenePhase) private var scenePhase
 
@@ -18,6 +20,7 @@ struct MarginApp: App {
         WindowGroup {
             RootView()
                 .environment(library)
+                .environment(lock)
                 .tint(.marginAccent)
                 .preferredColorScheme(appearance.colorScheme)
                 // Files and other apps can change the library while Margin is away.

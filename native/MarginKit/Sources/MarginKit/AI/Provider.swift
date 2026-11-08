@@ -9,15 +9,15 @@ public enum Provider: String, CaseIterable, Identifiable, Sendable {
 
     public var name: String {
         switch self {
-        case .none: "None"
+        case .none: .kit("None")
         case .anthropic: "Anthropic (Claude)"
         case .openai: "OpenAI"
         case .gemini: "Google Gemini"
         case .openrouter: "OpenRouter"
         case .ollamacloud: "Ollama Cloud"
-        case .ollama: "Ollama (on this Mac)"
-        case .lmstudio: "LM Studio (on this Mac)"
-        case .custom: "Other (OpenAI-compatible)"
+        case .ollama: .kit("Ollama (on this Mac)")
+        case .lmstudio: .kit("LM Studio (on this Mac)")
+        case .custom: .kit("Other (OpenAI-compatible)")
         }
     }
 
@@ -67,18 +67,18 @@ public enum AIRequest {
     public static func checkCustomURL(_ raw: String) throws(AIError) -> String {
         var trimmed = raw.trimmingCharacters(in: .whitespaces)
         while trimmed.hasSuffix("/") { trimmed.removeLast() }
-        guard let sep = trimmed.range(of: "://") else { throw .invalid("Enter a full address, starting with https://") }
+        guard let sep = trimmed.range(of: "://") else { throw .invalid(.kit("Enter a full address, starting with https://")) }
         let scheme = trimmed[..<sep.lowerBound].lowercased()
         let rest = trimmed[sep.upperBound...]
         let host = rest.split(whereSeparator: { "/?#".contains($0) }).first.map(String.init) ?? ""
         let hostOnly = host.hasPrefix("[") ? String(host.dropFirst().prefix { $0 != "]" }) : String(host.prefix { $0 != ":" })
-        if hostOnly.isEmpty || rest.contains("@") || trimmed.contains(where: \.isWhitespace) { throw .invalid("That address isn’t valid") }
+        if hostOnly.isEmpty || rest.contains("@") || trimmed.contains(where: \.isWhitespace) { throw .invalid(.kit("That address isn’t valid")) }
         let local = ["localhost", "127.0.0.1", "::1"].contains(hostOnly)
         switch scheme {
         case "https": return trimmed
         case "http" where local: return trimmed
-        case "http": throw .invalid("Use https:// (plain http is only allowed for this Mac)")
-        default: throw .invalid("Enter an https:// address")
+        case "http": throw .invalid(.kit("Use https:// (plain http is only allowed for this Mac)"))
+        default: throw .invalid(.kit("Enter an https:// address"))
         }
     }
 
@@ -94,15 +94,15 @@ public enum AIRequest {
         case .custom:
             let base = try checkCustomURL(baseURL)
             return Endpoint(wire: .openAI, base: base, keyAccount: "custom:\(base)", keyRequired: false)
-        case .none: throw .invalid("Choose an AI service in Settings ▸ AI")
+        case .none: throw .invalid(.kit("Choose an AI service in Settings ▸ AI"))
         }
     }
 
     public static func checkModel(_ model: String) throws(AIError) -> String {
         let model = model.trimmingCharacters(in: .whitespaces)
-        if model.isEmpty { throw .invalid("Choose a model in Settings ▸ AI") }
+        if model.isEmpty { throw .invalid(.kit("Choose a model in Settings ▸ AI")) }
         if model.count > maxModelLength || model.contains(where: { $0.isWhitespace || $0.isNewline || ($0.asciiValue.map { $0 < 32 } ?? false) }) {
-            throw .invalid("That model name isn’t valid")
+            throw .invalid(.kit("That model name isn’t valid"))
         }
         return model
     }

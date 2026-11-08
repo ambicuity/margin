@@ -74,12 +74,12 @@ final class DocumentModel {
     /// most every two minutes (`VersionPolicy`).
     private func keepVersionIfDue(force: Bool = false) {
         if versions.isEmpty, let baseline, baseline != text {
-            try? library.snapshot(id, text: baseline)
+            _ = try? library.snapshot(id, text: baseline)
         }
         baseline = nil
         let latest = (try? library.versions(of: id))?.first?.ms
         if force || VersionPolicy.isDue(latestMs: latest) {
-            try? library.snapshot(id, text: text)
+            _ = try? library.snapshot(id, text: text)
         }
         versions = (try? library.versions(of: id)) ?? []
     }
@@ -92,7 +92,7 @@ final class DocumentModel {
     func restore(_ version: DocumentVersion) {
         let earlier = versionText(version)
         save()
-        try? library.snapshot(id, text: text)
+        _ = try? library.snapshot(id, text: text)
         // Nobody knows who wrote an earlier version's text: its marks start empty.
         authors = []
         text = earlier

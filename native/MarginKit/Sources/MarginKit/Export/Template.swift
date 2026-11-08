@@ -10,12 +10,12 @@ public enum Template: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .modern: "Modern (Sans)"
-        case .classic: "Classic (Serif)"
-        case .manuscript: "Manuscript (Mono)"
-        case .book: "Book (Serif)"
-        case .report: "Report (Sans)"
-        case .docs: "Docs (Plain)"
+        case .modern: .kit("Modern (Sans)")
+        case .classic: .kit("Classic (Serif)")
+        case .manuscript: .kit("Manuscript (Mono)")
+        case .book: .kit("Book (Serif)")
+        case .report: .kit("Report (Sans)")
+        case .docs: .kit("Docs (Plain)")
         }
     }
 

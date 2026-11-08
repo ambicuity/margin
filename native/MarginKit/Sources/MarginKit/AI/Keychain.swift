@@ -11,7 +11,7 @@ public enum AIKeychain {
     public static func clean(_ raw: String) throws(AIError) -> String {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.count > maxLength || key.contains(where: { $0.isWhitespace || $0.isNewline || ($0.asciiValue.map { $0 < 32 } ?? false) }) {
-            throw .invalid("That doesn’t look like an API key")
+            throw .invalid(.kit("That doesn’t look like an API key"))
         }
         return key
     }
@@ -29,7 +29,7 @@ public enum AIKeychain {
         item[kSecValueData as String] = Data(key.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         let status = SecItemAdd(item as CFDictionary, nil)
-        guard status == errSecSuccess else { throw .service("Couldn’t save the key in the Keychain (\(status)).") }
+        guard status == errSecSuccess else { throw .service(.kit("Couldn’t save the key in the Keychain (\(status)).")) }
     }
 
     public static func load(account: String, service: String = service) -> String? {

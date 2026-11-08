@@ -44,7 +44,10 @@ a team).
 | `-MarginLibraryPath <folder>` | Use this folder as the library (default: `~/Documents/Margin` on the Mac — the Tauri app's library — and the app's own `Documents/Margin` on iOS). Tests always pass a scratch folder. |
 | `-MarginOpen <path>` | Open this document at launch (library-relative, e.g. `Research/Earth.md`). |
 | `-MarginPreview YES` | Open documents in the preview. Lives in the argument domain only; never saved. |
-| `-focusMode sentence` / `paragraph`, `-typewriter YES` | Start with focus or typewriter mode on (the settings' own keys, in the argument domain: not saved). |
+| `-focusMode sentence` / `paragraph`, `-typewriter YES` | Start with focus or typewriter mode on (the settings' own keys, in the argument domain: not saved). Any setting works this way, e.g. `-appLock launch`, `-automationToken X`, `-template book`. |
+| `-MarginLink <url>` | Handle this margin:// link once the library has loaded, as if another app had opened it (UI tests use it instead of the system's "Open in?" prompt). |
+| `-AppleLanguages '(de)' -AppleLocale de_DE` | Run in another language (the system's own arguments). |
+| `-ApplePersistenceIgnoreState YES` | Mac: open a window even if the last run was killed with none (the system's own argument; screenshots use it). |
 
 ## Tests
 
@@ -53,20 +56,26 @@ sh scripts/native-check.sh        # everything below
 sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
 ```
 
-- `swift test` in `MarginKit` (Swift Testing): file operations in scratch folders, the Tauri
+- MarginKit's tests (Swift Testing), run through `xcodebuild test` so its String Catalog is
+  compiled as in the apps (plain `swift test` copies `.xcstrings` uncompiled, so one test — the
+  English "1 word" plural — fails there): file operations in scratch folders, the Tauri
   app's JSON shapes (Trash index, `meta.json`) read and written both ways, Markdown blocks,
   highlighting (UTF-16 ranges), formatting commands, word counts, excerpts, hashtags, search;
   exports read back as a reader would: the PDF through PDFKit (pages, title page, header,
   "n of N", nothing lost across pages), the .docx through `unzip` and an XML parser (every
-  part well-formed; styles, links and images wired), the HTML's structure and escaping.
+  part well-formed; styles, links and images wired), the HTML's structure and escaping;
+  margin:// links read as the Tauri app reads them (its own cases) and the lock's timing; every
+  String Catalog complete in all 11 languages, with each language's plural forms and the
+  English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 11): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 14): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
   system's Save sheet; the assistant end to end against a stand-in service
   (`scripts/mock-ai-server.py`, started by `--ui`): proofread, replace, and the answer saved and
-  marked AI. They run inside the
+  marked AI; margin:// links — a write with the right key adds to a diary and opens it, a wrong
+  key changes nothing, a new-document link creates it, and links wait while Margin is locked. They run inside the
   Simulator. There are no Mac UI tests: they would take over the pointer of the Mac they run
   on; the Mac app is covered by the shared code's tests, its build, and screenshots.
 
@@ -126,5 +135,45 @@ Mark Selection As; View ▸ Hide Authors fades any of them; kept in the Tauri ap
 `.margin/authors/` sidecars, following renames · **the system's spelling**, and grammar on the
 Mac (Settings ▸ Writing).
 
-Next phases (lock, 12 languages, Shortcuts, quick actions, margin:// links) are listed in the
-design document.
+## What phase 5 adds
+
+**App lock** (Settings ▸ Privacy: at opening, on leaving, or after 5, 15 or 60 minutes away;
+Margin ▸ Lock Margin, ⌃⌘L, on the Mac): Touch ID, Face ID or the device's password, through
+LocalAuthentication; while locked an opaque screen covers everything. It hides, it doesn't
+encrypt. · **12 languages**: English, German, French, Spanish, Italian, Japanese, Korean,
+Russian, Portuguese (Brazil and Portugal), Chinese (Simplified and Traditional) — the apps,
+MarginKit's messages and template names, the Shortcuts phrases and iOS's permission text, with
+each language's plural forms ("24 слова"). · **Shortcuts, Siri and Spotlight** (App Intents,
+13 actions): New Document, Open, Search (these open Margin), Get Text, Add Text, Save Text
+(the earlier text is kept as a version first), Rename, Move, Duplicate, Delete (to Margin's
+Trash, after asking), Set Favorite, Get Link and Find Documents (these work without opening
+it). · **Quick actions** on the iOS icon: New Document, Search. · **margin:// links**, read
+exactly as the Tauri app reads them: `new` (text, title), `open` (path), `search` (q), and
+`write` (path, text, mode replace/append/prepend; needs the key from Settings ▸ Automation,
+compared in constant time). A write creates a document only inside an existing folder.
+
+Not yet: AppleScript (phase 6). Both apps claim `margin://`, so with the Tauri and native apps
+installed side by side the system picks one (iOS asks "Open in 'Margin'?").
+
+## Languages
+
+Strings are written in English in the code (SwiftUI's `Text("…")`, `String(localized:)`,
+MarginKit's `.kit("…")`) and translated in String Catalogs (`.xcstrings`): the app's
+(`App/Shared/Localizable.xcstrings`), MarginKit's, the Shortcuts phrases
+(`App/Shared/AppShortcuts.xcstrings`) and iOS's Info.plist (`App/iOS/InfoPlist.xcstrings`).
+Small changes: edit them in Xcode. A round of new strings:
+
+1. Export the keys, per scheme (a project-wide export fails with "Multiple commands produce"):
+   `xcodebuild -exportLocalizations -project MarginNative.xcodeproj -scheme MarginiOS
+   -localizationPath <work>/export -exportLanguage de -destination 'generic/platform=iOS'`
+   (and `MarginMac` with `generic/platform=macOS`).
+2. Translate into `<work>/out/<lang>.json` (`{"strings": {key: text}, "plurals": {key: {category:
+   text}}}`), with `<work>/groups.json` listing every key by catalog.
+3. `python3 scripts/native-catalogs.py <work>` writes the four catalogs (plural keys, fixed
+   symbols and reviewed corrections are in the script).
+4. `sh scripts/native-check.sh`: `CatalogTests` fails on any missing language, plural form or
+   placeholder. After a catalog goes from empty to full, build clean once (Xcode's incremental
+   build kept MarginKit's bundle without its `.lproj` folders).
+
+The translations were made for this project and match the Tauri app's wording where it had the
+same string; they have not been reviewed by native speakers yet.

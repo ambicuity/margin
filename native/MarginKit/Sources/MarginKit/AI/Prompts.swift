@@ -10,7 +10,18 @@ public enum AssistantAction: Hashable, Sendable {
     case continueWriting, summarize
     case ask(String)
 
-    public enum Tone: String, CaseIterable, Sendable { case friendly, professional, confident, casual }
+    public enum Tone: String, CaseIterable, Sendable {
+        case friendly, professional, confident, casual
+
+        public var title: String {
+            switch self {
+            case .friendly: .kit("Friendly")
+            case .professional: .kit("Professional")
+            case .confident: .kit("Confident")
+            case .casual: .kit("Casual")
+            }
+        }
+    }
 
     /// Rewrites replace the text; Continue and Summarize go after it.
     public var replaces: Bool {
@@ -22,19 +33,19 @@ public enum AssistantAction: Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .proofread: "Proofread"
-        case .shorten: "Shorten"
-        case .simplify: "Simplify"
-        case .rewrite: "Rewrite"
-        case .clarify: "Improve Clarity"
-        case .concise: "Make Concise"
-        case .formal: "Make Formal"
-        case .paraphrase: "Paraphrase"
-        case .tone(let tone): "Tone: \(tone.rawValue.capitalized)"
-        case .translate(let language): "Translate to \(language)"
-        case .continueWriting: "Continue Writing"
-        case .summarize: "Summarize"
-        case .ask: "Ask"
+        case .proofread: .kit("Proofread")
+        case .shorten: .kit("Shorten")
+        case .simplify: .kit("Simplify")
+        case .rewrite: .kit("Rewrite")
+        case .clarify: .kit("Improve Clarity")
+        case .concise: .kit("Make Concise")
+        case .formal: .kit("Make Formal")
+        case .paraphrase: .kit("Paraphrase")
+        case .tone(let tone): .kit("Tone: \(tone.title)")
+        case .translate(let language): .kit("Translate to \(language)")
+        case .continueWriting: .kit("Continue Writing")
+        case .summarize: .kit("Summarize")
+        case .ask: .kit("Ask")
         }
     }
 

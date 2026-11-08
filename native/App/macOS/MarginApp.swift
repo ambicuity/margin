@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct MarginApp: App {
     @State private var library: LibraryModel
+    @State private var lock = LockModel()
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
     private let watcher: LibraryWatcher
 
@@ -21,18 +22,20 @@ struct MarginApp: App {
         WindowGroup {
             RootView()
                 .environment(library)
+                .environment(lock)
                 .tint(.marginAccent)
                 .preferredColorScheme(appearance.colorScheme)
                 .frame(minWidth: 760, minHeight: 480)
         }
         .commands {
             TextEditingCommands()
-            MarginCommands(library: library)
+            MarginCommands(library: library, lock: lock)
         }
 
         Settings {
             SettingsForm()
                 .environment(library)
+                .environment(lock)
                 .frame(width: 460)
                 .preferredColorScheme(appearance.colorScheme)
         }
@@ -42,6 +45,7 @@ struct MarginApp: App {
 /// The menu bar: File ▸ New, Format ▸ Bold…, View ▸ Preview — each acting on the focused document.
 struct MarginCommands: Commands {
     let library: LibraryModel
+    let lock: LockModel
     @FocusedValue(\.editor) private var editor
     @AppStorage(SettingsKey.focus) private var focus = FocusMode.off
     @AppStorage(SettingsKey.typewriter) private var typewriter = false
@@ -96,6 +100,11 @@ struct MarginCommands: Commands {
                 }
             }
             .disabled(editor == nil)
+        }
+        CommandGroup(after: .appSettings) {
+            Button("Lock Margin") { lock.lockNow() }
+                .keyboardShortcut("l", modifiers: [.command, .control])
+                .disabled(lock.setting == .off)
         }
         CommandGroup(replacing: .printItem) {
             Button("Print…") { editor?.print() }

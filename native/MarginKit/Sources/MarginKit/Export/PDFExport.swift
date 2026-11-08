@@ -66,7 +66,7 @@ public enum PDFExport {
                 draw(type.line(title, font: small, color: type.muted, alignment: .center), in: CGRect(x: marginX, y: page.height - 48, width: page.width - 2 * marginX, height: 22), ctx)
             }
             if options.pageNumbers {
-                draw(type.line("\(i + 1) of \(pages.count)", font: small, color: type.muted, alignment: .center), in: CGRect(x: marginX, y: 24, width: page.width - 2 * marginX, height: 22), ctx)
+                draw(type.line(.kit("\(i + 1) of \(pages.count)"), font: small, color: type.muted, alignment: .center), in: CGRect(x: marginX, y: 24, width: page.width - 2 * marginX, height: 22), ctx)
             }
             ctx.endPDFPage()
         }
@@ -290,7 +290,7 @@ struct PageLayout {
             case .table(let header, let rows): table(header: header, rows: rows, indent: indent)
             case .document(let inner): add(inner, embed: { _ in .missing }, quoted: true)
             case .missing:
-                flow(type.inline("“\(name)” isn’t in the library", color: type.muted, style: type.paragraphStyle()), indent: indent, box: .none)
+                flow(type.inline(.kit("“\(name)” isn’t in the library"), color: type.muted, style: type.paragraphStyle()), indent: indent, box: .none)
                 space(size * 0.8)
             }
         }

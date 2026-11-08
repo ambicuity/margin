@@ -43,8 +43,8 @@ public struct AssistantClient: Sendable {
 
     func request(path: String, endpoint: Endpoint, body: [String: Any]?, model: String?) throws(AIError) -> URLRequest {
         let key = key(endpoint)
-        if endpoint.keyRequired, (key ?? "").isEmpty { throw .invalid("Add your API key in Settings ▸ AI.") }
-        guard let url = URL(string: "\(endpoint.base)/\(path)") else { throw .invalid("That address isn’t valid") }
+        if endpoint.keyRequired, (key ?? "").isEmpty { throw .invalid(.kit("Add your API key in Settings ▸ AI.")) }
+        guard let url = URL(string: "\(endpoint.base)/\(path)") else { throw .invalid(.kit("That address isn’t valid")) }
         var request = URLRequest(url: url)
         request.httpMethod = body == nil ? "GET" : "POST"
         for (name, value) in AIRequest.headers(endpoint, key: key, model: model) { request.setValue(value, forHTTPHeaderField: name) }
@@ -130,12 +130,12 @@ public struct AssistantClient: Sendable {
 
     static func connectionMessage(_ error: URLError, provider: Provider) -> String {
         if provider.isLocal, [.cannotConnectToHost, .cannotFindHost].contains(error.code) {
-            return "\(provider.name) isn’t running. Start it, then try again."
+            return .kit("\(provider.name) isn’t running. Start it, then try again.")
         }
         switch error.code {
-        case .timedOut: return "The AI service stopped responding."
-        case .notConnectedToInternet, .networkConnectionLost: return "You’re offline. Connect to the internet, then try again."
-        default: return "Couldn’t reach the AI service. Check the connection, then try again."
+        case .timedOut: return .kit("The AI service stopped responding.")
+        case .notConnectedToInternet, .networkConnectionLost: return .kit("You’re offline. Connect to the internet, then try again.")
+        default: return .kit("Couldn’t reach the AI service. Check the connection, then try again.")
         }
     }
 

@@ -70,7 +70,7 @@ public enum HTMLExport {
             case .document(let inner):
                 return "<section class=\"embed\">\(blocks(inner, embed: { _ in .missing }))</section>"
             case .missing:
-                return "<p class=\"missing\">“\(escape(name))” isn’t in the library</p>"
+                return "<p class=\"missing\">" + escape(.kit("“\(name)” isn’t in the library")) + "</p>"
             }
         }
     }

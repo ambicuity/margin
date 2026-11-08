@@ -39,7 +39,7 @@ struct AssistantView: View {
                     }
                     Menu("Change Tone") {
                         ForEach(AssistantAction.Tone.allCases, id: \.self) { tone in
-                            Button(tone.rawValue.capitalized) { model.run(.tone(tone), controller: controller) }
+                            Button(tone.title) { model.run(.tone(tone), controller: controller) }
                         }
                     }
                     Menu("Translate") {

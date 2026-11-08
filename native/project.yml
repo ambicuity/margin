@@ -25,6 +25,9 @@ settings:
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEAD_CODE_STRIPPING: YES
+    # Every SwiftUI literal is a localizable string: the compiler lists them for the String Catalog.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 targets:
   MarginMac:
     type: application
@@ -36,6 +39,9 @@ targets:
       properties:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: engineer.riteshrana.margin.native
+            CFBundleURLSchemes: [margin]
     sources:
       - App/Shared
       - App/macOS
@@ -67,6 +73,17 @@ targets:
       properties:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: engineer.riteshrana.margin.native
+            CFBundleURLSchemes: [margin]
+        NSFaceIDUsageDescription: Margin asks for Face ID to unlock your writing when Lock Margin is on.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: engineer.riteshrana.margin.native.new
+            UIApplicationShortcutItemTitle: New Document
+            UIApplicationShortcutItemIconSymbolName: square.and.pencil
+          - UIApplicationShortcutItemType: engineer.riteshrana.margin.native.search
+            UIApplicationShortcutItemTitle: Search
+            UIApplicationShortcutItemIconSymbolName: magnifyingglass
     sources:
       - App/Shared
       - App/iOS

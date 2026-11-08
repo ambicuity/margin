@@ -21,6 +21,13 @@ enum LibraryLocation {
         return arguments[i + 1]
     }
 
+    /// `-MarginLink <url>`: a margin:// link to carry out at launch, through the same router as a
+    /// link from another app (tests, demos).
+    static func linkAtLaunch(arguments: [String] = ProcessInfo.processInfo.arguments) -> URL? {
+        guard let i = arguments.firstIndex(of: "-MarginLink"), i + 1 < arguments.count else { return nil }
+        return URL(string: arguments[i + 1])
+    }
+
     /// Creates the folder, and gives an empty one a Welcome document.
     static func prepare(_ root: URL) {
         let fm = FileManager.default

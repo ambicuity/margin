@@ -3,8 +3,12 @@
 # tests in the Simulator (they drive the Simulator only, never the Mac's own pointer).
 set -eu
 cd "$(dirname "$0")/../native"
-echo "== MarginKit (swift test)"
-(cd MarginKit && swift test 2>&1 | tail -1)
+# MarginKit's tests run through Xcode, which compiles its String Catalog (plain `swift test`
+# copies the .xcstrings uncompiled, so English plurals like "1 word" can't be checked there).
+# No pipe, so a failing test fails the check.
+echo "== MarginKit (Swift Testing, via xcodebuild)"
+(cd MarginKit && xcodebuild test -scheme MarginKit -derivedDataPath ../build/kitdd \
+  -destination 'platform=macOS,arch=arm64' -quiet)
 command -v xcodegen >/dev/null && xcodegen generate --quiet
 echo "== Mac app"
 xcodebuild -project MarginNative.xcodeproj -scheme MarginMac -derivedDataPath build/dd -destination 'platform=macOS,arch=arm64' build -quiet

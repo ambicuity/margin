@@ -31,7 +31,7 @@ public struct StreamBuffer: Sendable {
             pending = String(pending[range.upperBound...])
             if let data = data(of: event) { out.append(data) }
         }
-        if pending.utf8.count > Self.maxEvent { throw .service("The AI service sent an answer Margin can’t read.") }
+        if pending.utf8.count > Self.maxEvent { throw .service(.kit("The AI service sent an answer Margin can’t read.")) }
         return out
     }
 
@@ -110,7 +110,7 @@ public enum StreamDecoder {
 
     static func errorMessage(_ v: [String: Any]) -> String {
         let message = ((v["error"] as? [String: Any])?["message"] as? String) ?? (v["error"] as? String) ?? (v["message"] as? String)
-        return message.map(scrub) ?? "The AI service reported an error"
+        return message.map(scrub) ?? .kit("The AI service reported an error")
     }
 
     /// Service text kept short, with anything key-like removed.
@@ -128,11 +128,11 @@ public enum StreamDecoder {
         let detail = (try? JSONSerialization.jsonObject(with: body) as? [String: Any]).map(errorMessage)
         let base: String
         switch status {
-        case 401, 403: base = "The API key wasn’t accepted. Check it in Settings ▸ AI."
-        case 404: base = "The service doesn’t know that model. Choose another in Settings ▸ AI."
-        case 402, 429: base = "The service is rate-limiting this key or it has run out of credit. Try again shortly."
-        case 500...599: base = "The AI service is busy or unavailable. Try again in a moment."
-        default: base = "The AI service returned an error (\(status))."
+        case 401, 403: base = .kit("The API key wasn’t accepted. Check it in Settings ▸ AI.")
+        case 404: base = .kit("The service doesn’t know that model. Choose another in Settings ▸ AI.")
+        case 402, 429: base = .kit("The service is rate-limiting this key or it has run out of credit. Try again shortly.")
+        case 500...599: base = .kit("The AI service is busy or unavailable. Try again in a moment.")
+        default: base = .kit("The AI service returned an error (\(status)).")
         }
         if let detail, !detail.isEmpty, status != 401, status != 403 { return "\(base) \(detail)" }
         return base

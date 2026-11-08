@@ -4,6 +4,7 @@ import SwiftUI
 /// Settings, as a native form (the Mac's Settings window; a sheet on iPhone and iPad).
 struct SettingsForm: View {
     @Environment(LibraryModel.self) private var library
+    @Environment(LockModel.self) private var lock
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
     @AppStorage(SettingsKey.editorFont) private var font = EditorFont.mono
     @AppStorage(SettingsKey.fontSize) private var fontSize = TextSize.standard
@@ -44,6 +45,8 @@ struct SettingsForm: View {
             } footer: {
                 Text("The template sets the type of the preview and of every export. The PDF and print options add a title page, the title at the top of each page, and “3 of 12” at the foot.")
             }
+            PrivacySection(lock: lock)
+            AutomationSection()
             Section("Library") {
                 Picker("Sort Documents By", selection: $sort) {
                     ForEach(SortOrder.allCases) { Text($0.label).tag($0) }

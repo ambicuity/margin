@@ -11,11 +11,11 @@ public enum LibraryError: Error, Equatable, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidPath(let path): "Invalid path “\(path)”"
-        case .outsideLibrary(let path): "“\(path)” points outside the library"
-        case .invalidName(let name): name.trimmingCharacters(in: .whitespaces).isEmpty ? "Name can’t be empty" : "“\(name)” isn’t a valid name"
-        case .missing(let path): "“\(path)” doesn’t exist"
-        case .notInTrash: "That item is no longer in the trash"
+        case .invalidPath(let path): .kit("Invalid path “\(path)”")
+        case .outsideLibrary(let path): .kit("“\(path)” points outside the library")
+        case .invalidName(let name): name.trimmingCharacters(in: .whitespaces).isEmpty ? .kit("Name can’t be empty") : .kit("“\(name)” isn’t a valid name")
+        case .missing(let path): .kit("“\(path)” doesn’t exist")
+        case .notInTrash: .kit("That item is no longer in the trash")
         case .io(let message): message
         }
     }

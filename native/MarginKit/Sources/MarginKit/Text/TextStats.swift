@@ -22,16 +22,19 @@ public enum TextStats {
         max(1, Int((Double(words) / Double(wordsPerMinute)).rounded(.up)))
     }
 
-    /// "288 words · 2 min read" (English; the apps localise the words around the numbers).
+    /// "288 words · 2 min read", in the writer's language (with its plural forms).
     public static func label(words: Int) -> String {
-        "\(words) \(words == 1 ? "word" : "words") · \(readingMinutes(words: words)) min read"
+        // One count per phrase, so each language's plural forms apply to it alone.
+        .kit("\(words) words") + " · " + .kit("\(readingMinutes(words: words)) min read")
     }
 
     /// With a word goal: "120 of 500 words · 24%" (the Tauri app's status line); without, `label(words:)`.
     public static func label(words: Int, goal: Int) -> String {
         guard goal > 0 else { return label(words: words) }
         let percent = Int((min(1, Double(words) / Double(goal)) * 100).rounded())
-        return "\(words) of \(goal) \(goal == 1 ? "word" : "words") · \(percent)%"
+        // "500 words" is the plural phrase; "120 of …" places it in each language's word order.
+        let goalWords: String = .kit("\(goal) words")
+        return .kit("\(words) of \(goalWords)") + " · \(percent)%"
     }
 
     /// A short plain-prose preview for list rows: no headings, tag lines, markup or code.

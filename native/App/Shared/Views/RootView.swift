@@ -5,6 +5,11 @@ import SwiftUI
 /// iPad, a navigation stack on iPhone. Toolbars, sidebar and sheets are the system's Liquid Glass.
 struct RootView: View {
     @Environment(LibraryModel.self) private var library
+    @Environment(LockModel.self) private var lock
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(SettingsKey.automationToken) private var automationToken = ""
+    @State private var notice: String?
+    private let router = LinkRouter.shared
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var showingSettings = false
 
@@ -31,10 +36,24 @@ struct RootView: View {
                 library.place = .folder(LibraryPath.parent(of: open))
                 library.selection = open
             }
+            if let link = LibraryLocation.linkAtLaunch() { router.receive(link) }
+            await handleLinks()
+        }
+        // margin:// links, Shortcuts actions and quick actions all arrive through the router.
+        .onOpenURL { router.receive($0) }
+        .onChange(of: router.pending) { _, _ in Task { await handleLinks() } }
+        .onChange(of: lock.isLocked) { _, _ in Task { await handleLinks() } }
+        .onChange(of: scenePhase) { _, phase in lock.scenePhaseChanged(phase) }
+        .overlay(alignment: .top) {
+            if let notice { Notice(text: notice) }
+        }
+        .overlay {
+            if lock.isLocked { LockScreen(lock: lock) }
         }
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
                 SettingsForm()
+                    .environment(lock)
                     .navigationTitle("Settings")
                     #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
@@ -48,10 +67,28 @@ struct RootView: View {
                     }
             }
         }
+        .animation(.smooth, value: notice)
         .alert("Something Went Wrong", isPresented: Binding(get: { library.problem != nil }, set: { if !$0 { library.problem = nil } })) {
             Button("OK", role: .cancel) { library.problem = nil }
         } message: {
             Text(library.problem ?? "")
+        }
+    }
+
+    /// Carries out the links waiting (once the library has loaded and Margin is unlocked, as in
+    /// the Tauri app), then says what happened.
+    func handleLinks() async {
+        guard library.isLoaded, !lock.isLocked else { return }
+        for link in router.take() {
+            if let message = await library.handle(link, token: automationToken) { show(message) }
+        }
+    }
+
+    func show(_ message: String) {
+        notice = message
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if notice == message { notice = nil }
         }
     }
 }
