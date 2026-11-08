@@ -6,3 +6,8 @@ extension String {
         String(localized: key, bundle: .module)
     }
 }
+
+/// MarginKit's own resources (the tests have a bundle of their own, so `Bundle.module` there is theirs).
+enum MarginKitResources {
+    static var bundle: Bundle { .module }
+}

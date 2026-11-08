@@ -7,7 +7,8 @@ import SwiftUI
 /// the main actor; everything the views read is updated on it.
 @Observable
 final class LibraryModel {
-    let library: Library
+    /// The library on disk; replaced when the writer chooses another folder (`switchRoot`).
+    private(set) var library: Library
     private(set) var nodes: [Node] = []
     /// Text of every document, for excerpts, hashtags and search.
     private(set) var texts: [String: String] = [:]
@@ -16,6 +17,10 @@ final class LibraryModel {
     private(set) var isLoaded = false
     /// The last thing that went wrong, shown to the writer as an alert.
     var problem: String?
+    /// A short note on what just happened ("Imported 3 files"), shown for a moment.
+    var notice: String?
+    /// A file panel a menu asked for (File ▸ Import…, Restore Library Archive…); the window shows it.
+    var fileRequest: FileRequest?
 
     var place: Place = .library
     /// The open document's id.
@@ -24,6 +29,17 @@ final class LibraryModel {
 
     init(root: URL) {
         library = Library(root: root)
+    }
+
+    /// Opens another folder as the library. The open document is closed first (it saves into the
+    /// library it came from); places, search and selection start again.
+    func switchRoot(to root: URL) async {
+        selection = nil
+        place = .library
+        query = ""
+        isLoaded = false
+        library = Library(root: root)
+        await reload()
     }
 
     var name: String { library.root.lastPathComponent }
@@ -201,7 +217,7 @@ final class LibraryModel {
     }
 
     /// Runs one change off the main actor, then reloads; selects the returned id, if any.
-    private func change(_ body: @escaping @Sendable (Library) throws -> String?) async {
+    func change(_ body: @escaping @Sendable (Library) throws -> String?) async {
         let library = self.library
         let result = await Task.detached { () -> Result<String?, Error> in
             Result { try body(library) }

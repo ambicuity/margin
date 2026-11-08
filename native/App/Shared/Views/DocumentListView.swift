@@ -27,6 +27,14 @@ struct DocumentListView: View {
         #endif
         .searchable(text: $library.query, prompt: Text("Search"))
         .toolbar { toolbar }
+        // Files dropped on the list come into the folder shown (images as they are, Word and
+        // other documents as Markdown).
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty, library.place != .trash else { return false }
+            Task { await library.importFiles(files) }
+            return true
+        }
         .alert("Save as Smart Folder", isPresented: $savingSearch) {
             TextField("Name", text: $smartName)
             Button("Save") { Task { await library.saveSmartFolder(named: smartName, query: library.query) } }
@@ -119,6 +127,13 @@ struct DocumentListView: View {
                             ForEach(SortOrder.allCases) { Text($0.label).tag($0) }
                         }
                     }
+                    #if os(iOS)
+                    // The Mac has these in its File menu.
+                    Divider()
+                    Button("Import…", systemImage: "square.and.arrow.down") { library.fileRequest = .importFiles }
+                    Button("Export Library Archive…", systemImage: "archivebox") { library.fileRequest = .exportArchive }
+                    Button("Restore Library Archive…", systemImage: "arrow.down.doc") { library.fileRequest = .restoreArchive }
+                    #endif
                 }
             }
             #if os(iOS)

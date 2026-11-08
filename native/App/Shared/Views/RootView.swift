@@ -37,11 +37,21 @@ struct RootView: View {
                 library.selection = open
             }
             if let link = LibraryLocation.linkAtLaunch() { router.receive(link) }
+            // `-MarginImport <file>` (development): File ▸ Import… without the panel.
+            if let file = UserDefaults.standard.string(forKey: "MarginImport") {
+                await library.importFiles([URL(fileURLWithPath: file)])
+            }
             await handleLinks()
         }
         // margin:// links, Shortcuts actions and quick actions all arrive through the router.
         .onOpenURL { router.receive($0) }
         .onChange(of: router.pending) { _, _ in Task { await handleLinks() } }
+        .onChange(of: library.notice) { _, message in
+            guard let message else { return }
+            show(message)
+            library.notice = nil
+        }
+        .libraryFilePanels($library.fileRequest, library: library)
         .onChange(of: router.refused) { _, _ in Task { await handleLinks() } }
         .onChange(of: lock.isLocked) { _, _ in Task { await handleLinks() } }
         .onChange(of: scenePhase) { _, phase in lock.scenePhaseChanged(phase) }

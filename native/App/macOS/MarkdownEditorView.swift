@@ -147,14 +147,48 @@ final class ColumnTextView: NSTextView {
     static let minimumMargin: CGFloat = 32
     weak var controller: EditorController?
 
-    /// Pasted or dropped text is Reference (authorship).
-    override func paste(_ sender: Any?) { asReference { super.paste(sender) } }
+    /// Pasted or dropped text is Reference (authorship). Files and pictures go to the controller:
+    /// images become content blocks, documents come into the library.
+    override func paste(_ sender: Any?) {
+        if receiveFiles(from: .general, at: nil) { return }
+        asReference { super.paste(sender) }
+    }
     override func pasteAsPlainText(_ sender: Any?) { asReference { super.pasteAsPlainText(sender) } }
     override func pasteAsRichText(_ sender: Any?) { asReference { super.pasteAsRichText(sender) } }
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let point = convert(sender.draggingLocation, from: nil)
+        if receiveFiles(from: sender.draggingPasteboard, at: characterIndexForInsertion(at: point)) {
+            // macOS doesn't bring an app forward for a drop: do, so the caret shows after the images.
+            NSApp.activate()
+            window?.makeFirstResponder(self)
+            return true
+        }
         var done = false
         asReference { done = super.performDragOperation(sender) }
         return done
+    }
+
+    override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
+        super.readablePasteboardTypes + [.fileURL, .png, .tiff]
+    }
+
+    /// File URLs, or picture data without text (a screenshot); false when it's text to insert.
+    private func receiveFiles(from pasteboard: NSPasteboard, at index: Int?) -> Bool {
+        guard let controller else { return false }
+        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+            controller.receiveFiles?(urls, index)
+            return controller.receiveFiles != nil
+        }
+        guard pasteboard.string(forType: .string) == nil, let receive = controller.receiveImage else { return false }
+        if let png = pasteboard.data(forType: .png) {
+            receive(png)
+            return true
+        }
+        if let tiff = pasteboard.data(forType: .tiff), let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            receive(png)
+            return true
+        }
+        return false
     }
 
     private func asReference(_ body: () -> Void) {

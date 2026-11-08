@@ -6,7 +6,7 @@ struct MarginApp: App {
     @State private var library: LibraryModel
     @State private var lock: LockModel
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
-    private let watcher: LibraryWatcher
+    @State private var watcher: WatcherHolder
 
     init() {
         Fonts.register()
@@ -17,8 +17,10 @@ struct MarginApp: App {
         let lock = LockModel()
         _lock = State(initialValue: lock)
         Scripting.register(library: model, lock: lock)
-        // Changes made outside Margin show up as they happen.
-        watcher = LibraryWatcher(root: root) { Task { await model.reload() } }
+        // Changes made outside Margin show up as they happen (and follow a change of library).
+        let holder = WatcherHolder()
+        holder.watch(model)
+        _watcher = State(initialValue: holder)
     }
 
     var body: some Scene {
@@ -29,6 +31,7 @@ struct MarginApp: App {
                 .tint(.marginAccent)
                 .preferredColorScheme(appearance.colorScheme)
                 .frame(minWidth: 760, minHeight: 480)
+                .onChange(of: library.library.root) { _, _ in watcher.watch(library) }
         }
         .commands {
             TextEditingCommands()
@@ -46,6 +49,16 @@ struct MarginApp: App {
 }
 
 /// The menu bar: File ▸ New, Format ▸ Bold…, View ▸ Preview — each acting on the focused document.
+/// The library's file watcher, replaced when the writer opens another library.
+@MainActor
+final class WatcherHolder {
+    private var watcher: LibraryWatcher?
+
+    func watch(_ library: LibraryModel) {
+        watcher = LibraryWatcher(root: library.library.root) { Task { await library.reload() } }
+    }
+}
+
 struct MarginCommands: Commands {
     let library: LibraryModel
     let lock: LockModel
@@ -61,6 +74,11 @@ struct MarginCommands: Commands {
             Button("New Folder") { Task { await library.newFolder() } }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
         }
+        CommandGroup(after: .importExport) {
+            Button("Import…") { library.fileRequest = .importFiles }
+            Button("Export Library Archive…") { library.fileRequest = .exportArchive }
+            Button("Restore Library Archive…") { library.fileRequest = .restoreArchive }
+        }
         CommandMenu("Format") {
             command(.bold, "b")
             command(.italic, "i")
@@ -74,6 +92,9 @@ struct MarginCommands: Commands {
             command(.taskList, "t", [.command, .option])
             command(.quote, "'")
             command(.codeBlock, "c", [.command, .option])
+            Divider()
+            Button("Insert Image…") { editor?.insertImage() }
+                .disabled(editor == nil || editor?.isPreviewing == true)
         }
         CommandGroup(after: .toolbar) {
             Button(editor?.isPreviewing == true ? "Hide Preview" : "Show Preview") { editor?.togglePreview() }

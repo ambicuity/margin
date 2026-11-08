@@ -47,6 +47,7 @@ a team).
 | `-focusMode sentence` / `paragraph`, `-typewriter YES` | Start with focus or typewriter mode on (the settings' own keys, in the argument domain: not saved). Any setting works this way, e.g. `-appLock launch`, `-automationToken X`, `-template book`. |
 | `-MarginLink <url>` | Handle this margin:// link once the library has loaded, as if another app had opened it (UI tests use it instead of the system's "Open in?" prompt). |
 | `-AppleLanguages '(de)' -AppleLocale de_DE` | Run in another language (the system's own arguments). |
+| `-MarginImport <file>` | Import that file at launch, through File ▸ Import…'s own path (UI tests; the Files panel can't be driven). |
 | `-MarginNoticeSeconds <n>` | Keep notices ("Added to …") up for n seconds instead of 3 (UI tests). |
 | `-MarginScriptTest <file>` | Debug builds, Mac: run that AppleScript inside Margin once the library has loaded and write the result (or error) to `<file>.result` — no Automation permission needed. |
 | `-ApplePersistenceIgnoreState YES` | Mac: open a window even if the last run was killed with none (the system's own argument; screenshots use it). |
@@ -70,14 +71,14 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   String Catalog complete in all 11 languages, with each language's plural forms and the
   English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 17): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 19): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
   system's Save sheet; the assistant end to end against a stand-in service
   (`scripts/mock-ai-server.py`, started by `--ui`): proofread, replace, and the answer saved and
   marked AI; margin:// links — a write with the right key adds to a diary and opens it, a wrong
-  key changes nothing, a new-document link creates it, and links wait while Margin is locked, a link Margin can't read is said, new documents go to the top of the library; Delete Immediately asks first. They run inside the
+  key changes nothing, a new-document link creates it, and links wait while Margin is locked, a link Margin can't read is said, new documents go to the top of the library; Delete Immediately asks first; a Word document imported with its image; the sample documents restored beside the writer's own. They run inside the
   Simulator. There are no Mac UI tests: they would take over the pointer of the Mac they run
   on; the Mac app is covered by the shared code's tests, its build, and screenshots.
 
@@ -176,6 +177,24 @@ end tell
 Smaller, Actual Size (⌘= ⌘- ⌘0); ⌘Q saves first; Delete Immediately asks. What the native apps
 still lack, and the plan for it, is in
 [`docs/superpowers/specs/2026-11-08-native-parity.md`](../docs/superpowers/specs/2026-11-08-native-parity.md).
+
+## What phase 7 adds
+
+**Import** (File ▸ Import… on the Mac, "…" in the document list on iOS, or drop files on the
+list): Markdown, text and CSV come in as they are, images too; **Word (.docx) on every device**,
+read by MarginKit itself (headings, bold, italic, links, lists, tables, quotes, code, and its
+images saved beside it as content blocks); **RTF** everywhere and **Word 97 (.doc) and
+OpenDocument (.odt)** on the Mac, through the system's text engine. Nothing is ever overwritten.
+· **Images in a document**: Format ▸ Insert Image…, Insert Photo… (iPhone and iPad), images
+dropped (Mac) or pasted (both) on the text — saved beside the document under a name free in the
+whole library, written as `/name` on its own line. · **Library archives** (Export / Restore
+Library Archive…): the whole library in one .zip, the Tauri app's format both ways; restoring
+goes into a new "Restored …" folder and nothing in an archive can climb out of it. · **Choose the
+library folder** (Settings ▸ Library ▸ Change…): any folder — on iOS one in Files or iCloud
+Drive, so a Mac and an iPhone can share a library — kept by a bookmark; Use Default Folder goes
+back. · **The sample library** (the Tauri app's: Content blocks, Alice in Wonderland, Research
+with a CSV and an image…) in a new library, and Restore Sample Documents. · On iOS, changes other
+apps make to the library appear while Margin is open (a file presenter).
 
 ## Languages
 

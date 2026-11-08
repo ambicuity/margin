@@ -6,7 +6,7 @@ import Testing
 struct StyleTests {
     @Test func theRuleListsAreTheTauriAppsOwn() throws {
         for suffix in ["", ".de", ".es", ".fr", ".it"] {
-            let ours = try Data(contentsOf: try #require(Bundle.module.url(forResource: "rules\(suffix)", withExtension: "json", subdirectory: "Rules")))
+            let ours = try Data(contentsOf: try #require(MarginKitResources.bundle.url(forResource: "rules\(suffix)", withExtension: "json", subdirectory: "Rules")))
             let theirs = try Data(contentsOf: repoRoot.appendingPathComponent("src/lib/style/rules\(suffix).json"))
             #expect(ours == theirs, "rules\(suffix).json is a copy of src/lib/style/rules\(suffix).json")
         }

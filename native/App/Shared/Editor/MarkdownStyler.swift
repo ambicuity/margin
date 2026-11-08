@@ -153,6 +153,12 @@ final class EditorController {
         apply(MarkdownEditing.edit(command, text: text, selection: textView.selectedRange))
     }
 
+    /// Files dropped or pasted on the text (the drop point, if known): images become content
+    /// blocks there, documents come into the library. Set by the screen that shows the editor.
+    var receiveFiles: (([URL], Int?) -> Void)?
+    /// An image pasted as data (a screenshot, a copied picture), as PNG.
+    var receiveImage: ((Data) -> Void)?
+
     /// Who the next change is by (the editor's authorship tracking reads it once).
     var pendingAuthor: Author?
     /// iOS: a programmatic replace doesn't ask the delegate first, so the editor is told of the

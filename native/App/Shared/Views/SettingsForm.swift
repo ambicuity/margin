@@ -10,6 +10,7 @@ struct SettingsForm: View {
     @AppStorage(SettingsKey.fontSize) private var fontSize = TextSize.standard
     @AppStorage(SettingsKey.lineWidth) private var lineWidth = LineWidth.medium
     @AppStorage(SettingsKey.sort) private var sort = SortOrder.modified
+    @State private var folderRequest: FileRequest?
     @AppStorage(SettingsKey.template) private var template = Template.modern
     @AppStorage(SettingsKey.pdfTitlePage) private var titlePage = false
     @AppStorage(SettingsKey.pdfHeader) private var header = false
@@ -47,7 +48,7 @@ struct SettingsForm: View {
             }
             PrivacySection(lock: lock)
             AutomationSection()
-            Section("Library") {
+            Section {
                 Picker("Sort Documents By", selection: $sort) {
                     ForEach(SortOrder.allCases) { Text($0.label).tag($0) }
                 }
@@ -59,6 +60,18 @@ struct SettingsForm: View {
                 #if os(macOS)
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([library.library.root]) }
                 #endif
+                if !LibraryLocation.isFixedByArgument {
+                    // Any folder: on iOS one in Files or iCloud Drive (shared with a Mac), kept by a bookmark.
+                    Button("Change…") { folderRequest = .chooseFolder }
+                    if library.library.root.standardizedFileURL != LibraryLocation.defaultRoot.standardizedFileURL {
+                        Button("Use Default Folder") { Task { await library.useDefaultRoot() } }
+                    }
+                }
+                Button("Restore Sample Documents") { Task { await library.restoreSamples() } }
+            } header: {
+                Text("Library")
+            } footer: {
+                Text("Restoring the samples adds the ones that are missing; documents you have are never replaced.")
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
@@ -67,5 +80,6 @@ struct SettingsForm: View {
             }
         }
         .formStyle(.grouped)
+        .libraryFilePanels($folderRequest, library: library)
     }
 }

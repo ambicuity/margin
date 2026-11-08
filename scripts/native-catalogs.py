@@ -84,17 +84,51 @@ def main(work):
         print(f"{CATALOGS[name].relative_to(ROOT)}: {len(strings)} strings")
 
 
+def tauri_to_native(english, text):
+    """The Tauri app's {name} placeholders as Swift's: {n} is %lld, others %@; positional
+    (%1$@) when the translation puts them in another order than the English."""
+    names = re.findall(r"\{(\w+)\}", english)
+    order = re.findall(r"\{(\w+)\}", text)
+    spec = lambda name: "lld" if name == "n" else "@"
+    if order == names:
+        return re.sub(r"\{(\w+)\}", lambda m: "%" + spec(m.group(1)), text)
+    return re.sub(r"\{(\w+)\}", lambda m: f"%{names.index(m.group(1)) + 1}${spec(m.group(1))}", text)
+
+
+# Plural categories per language (CatalogTests checks the same), and how the Tauri app's
+# "a|b|c" forms map onto them.
+PLURAL_CATEGORIES = {"ru": ["one", "few", "many"], "ja": ["other"], "ko": ["other"], "zh-Hans": ["other"], "zh-Hant": ["other"]}
+
+
+def plural(forms, lang):
+    categories = PLURAL_CATEGORIES.get(lang, ["one", "other"])
+    if len(forms) != len(categories):
+        sys.exit(f"{lang}: {len(forms)} plural forms for {categories}")
+    variations = {cat: unit(form) for cat, form in zip(categories, forms)}
+    if lang == "ru":
+        variations["other"] = unit(forms[2])
+    return {"variations": {"plural": variations}}
+
+
 def add_from_tauri(name, keys):
     path = CATALOGS[name]
     catalog = json.loads(path.read_text())
     tauri = {lang: json.loads((ROOT / "src/i18n" / f"{lang}.json").read_text()) for lang in LANGS}
     for arg in keys:
-        # "native key::Tauri key" when they differ: the Tauri app's {name} placeholders become %@.
+        # "native key::Tauri key" when they differ; a Tauri key "one|other" is a plural.
         key, source = arg.split("::", 1) if "::" in arg else (arg, arg)
         missing = [lang for lang in LANGS if source not in tauri[lang]]
         if missing:
             sys.exit(f"not translated in the Tauri app ({', '.join(missing)}): {source}")
-        catalog["strings"][key] = {"localizations": {lang: unit(re.sub(r"\{\w+\}", "%@", tauri[lang][source])) for lang in LANGS}}
+        if "|" in source:
+            one, other = source.split("|")
+            locs = {"en": {"variations": {"plural": {"one": unit(tauri_to_native(one, one)), "other": unit(tauri_to_native(other, other))}}}}
+            for lang in LANGS:
+                forms = [tauri_to_native(one, f) for f in tauri[lang][source].split("|")]
+                locs[lang] = plural(forms, lang)
+        else:
+            locs = {lang: unit(tauri_to_native(source, tauri[lang][source])) for lang in LANGS}
+        catalog["strings"][key] = {"localizations": locs}
     path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     print(f"{path.relative_to(ROOT)}: {len(catalog['strings'])} strings")
 

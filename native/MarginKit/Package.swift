@@ -12,7 +12,10 @@ let package = Package(
     targets: [
         // The Style Check lists are the Tauri app's own files (src/lib/style/rules*.json),
         // copied; a test fails if they ever drift apart.
-        .target(name: "MarginKit", resources: [.copy("Style/Rules"), .process("Localizable.xcstrings")]),
-        .testTarget(name: "MarginKitTests", dependencies: ["MarginKit"]),
+        // The sample library is the Tauri app's (src-tauri/src/commands/seed.rs), as files; a test
+        // fails if they drift apart.
+        .target(name: "MarginKit", resources: [.copy("Style/Rules"), .copy("Samples/Library"), .process("Localizable.xcstrings")]),
+        // Fixtures: files made by other apps (a .docx from the `docx` library the Tauri app uses).
+        .testTarget(name: "MarginKitTests", dependencies: ["MarginKit"], resources: [.copy("Fixtures")]),
     ]
 )

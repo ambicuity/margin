@@ -131,11 +131,22 @@ final class ColumnTextView: UITextView {
     static let minimumMargin: CGFloat = 20
     weak var controller: EditorController?
 
-    /// Pasted text is Reference (authorship).
+    /// Pasted text is Reference (authorship). A picture without text (a screenshot, a copied
+    /// photo) is saved beside the document and becomes a content block.
     override func paste(_ sender: Any?) {
+        let board = UIPasteboard.general
+        if !board.hasStrings, board.hasImages, let receive = controller?.receiveImage, let png = board.image?.pngData() {
+            receive(png)
+            return
+        }
         controller?.pendingAuthor = .reference
         super.paste(sender)
         controller?.pendingAuthor = nil
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(paste(_:)), UIPasteboard.general.hasImages, controller?.receiveImage != nil { return true }
+        return super.canPerformAction(action, withSender: sender)
     }
     static let verticalInset: CGFloat = 16
 

@@ -34,6 +34,7 @@ struct EditorScreen: View {
     @State private var showingVersions = false
     @State private var editingGoal = false
     @State private var goalText = ""
+    @State private var insertingImage = false
 
     init(id: String, library: Library) {
         _document = State(initialValue: DocumentModel(id: id, library: library))
@@ -134,11 +135,12 @@ struct EditorScreen: View {
         }
         .focusedSceneValue(\.editor, EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
                                                     toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
-                                                    export: { export($0) }, print: { printDocument() }, save: { document.save() }))
+                                                    export: { export($0) }, print: { printDocument() }, save: { document.save() }, insertImage: { insertingImage = true }))
         .onChange(of: document.savedText) { _, saved in library.saved(document.id, text: saved) }
         .onChange(of: library.nodes) { _, _ in document.reloadFromDisk() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { document.save() } }
         .onDisappear { document.save() }
+        .imageInsertion(isPresented: $insertingImage, document: document.id, controller: controller, library: library)
         #if os(macOS)
         // ⌘Q: the scene doesn't always change phase before the app ends, so a change still in its
         // autosave wait would be lost. (The Tauri app's quit guard.)
@@ -243,6 +245,12 @@ struct EditorScreen: View {
                 document.save()
                 showingVersions = true
             }
+            Button("Insert Image…", systemImage: "photo.badge.plus") { insertingImage = true }
+                .disabled(isPreviewing)
+            #if os(iOS)
+            PhotoInsertButton(document: document.id, controller: controller)
+                .disabled(isPreviewing)
+            #endif
             Menu("Mark Selection As", systemImage: "person.text.rectangle") {
                 ForEach(Author.allCases, id: \.self) { author in
                     Button(author.label) { markSelection(author) }
@@ -346,6 +354,7 @@ struct EditorActions {
     var export: (ExportFormat) -> Void = { _ in }
     var print: () -> Void = {}
     var save: () -> Void = {}
+    var insertImage: () -> Void = {}
 }
 
 extension FocusedValues {

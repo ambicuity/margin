@@ -8,12 +8,17 @@ struct MarginApp: App {
     @State private var lock = LockModel()
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
     @Environment(\.scenePhase) private var scenePhase
+    @State private var presenter: PresenterHolder
 
     init() {
         Fonts.register()
         let root = LibraryLocation.root()
         LibraryLocation.prepare(root)
-        _library = State(initialValue: LibraryModel(root: root))
+        let model = LibraryModel(root: root)
+        _library = State(initialValue: model)
+        let holder = PresenterHolder()
+        holder.watch(model)
+        _presenter = State(initialValue: holder)
     }
 
     var body: some Scene {
@@ -23,10 +28,12 @@ struct MarginApp: App {
                 .environment(lock)
                 .tint(.marginAccent)
                 .preferredColorScheme(appearance.colorScheme)
-                // Files and other apps can change the library while Margin is away.
+                // Files and other apps can change the library while Margin is away (and, through
+                // the presenter, while it's open).
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await library.reload() } }
                 }
+                .onChange(of: library.library.root) { _, _ in presenter.watch(library) }
         }
     }
 }
