@@ -39,6 +39,22 @@ describe('long-press opens the context menu on a touch screen', () => {
     expect(clicks).toHaveBeenCalledTimes(1);
   });
 
+  it('when iOS sends no click after the hold, the next tap still works', () => {
+    const button = document.createElement('button');
+    const taps = vi.fn();
+    button.addEventListener('click', taps);
+    document.body.append(button);
+    row.dispatchEvent(pointer('pointerdown', 40, 60));
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    row.dispatchEvent(pointer('pointerup', 40, 60));
+    // No click for the hold (iOS doesn't send one). Later, a tap on a button:
+    button.dispatchEvent(pointer('pointerdown', 5, 5));
+    button.dispatchEvent(pointer('pointerup', 5, 5));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(taps).toHaveBeenCalledTimes(1);
+    button.remove();
+  });
+
   it('a tap, a scroll or a mouse is not a long-press', () => {
     row.dispatchEvent(pointer('pointerdown', 40, 60));
     vi.advanceTimersByTime(LONG_PRESS_MS / 2);

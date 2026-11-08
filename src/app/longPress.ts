@@ -26,6 +26,9 @@ export function bindLongPress(root: Document = document): () => void {
   };
 
   const onDown = (e: PointerEvent): void => {
+    // A new touch: the hold's click, if iOS was going to send one, has come and gone. (Often it
+    // sends none — then a flag left set would eat the next tap on anything.)
+    swallowClick = false;
     if (e.pointerType !== 'touch' || !(e.target instanceof Element) || isEditable(e.target)) return;
     cancel();
     start = { x: e.clientX, y: e.clientY, target: e.target };

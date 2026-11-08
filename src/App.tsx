@@ -7,6 +7,7 @@ import { AppShell } from './features/shell/AppShell';
 import { bindStackNavigation, useLayoutMode, useStack } from './features/shell/stack';
 import { bindKeyboard } from './features/shell/keyboard';
 import { bindLongPress } from './app/longPress';
+import { bindPressState } from './app/pressState';
 import { Sidebar } from './features/sidebar/Sidebar';
 import { LibraryList } from './features/library/LibraryList';
 import { DocumentPane } from './features/document/DocumentPane';
@@ -85,6 +86,7 @@ function Workspace() {
   useEffect(() => { document.documentElement.dataset.layout = layout; }, [layout]);
   useEffect(() => bindKeyboard(), []);
   useEffect(() => bindLongPress(), []);
+  useEffect(() => bindPressState(), []);
   const locked = useLock((s) => s.locked);
   useAutoLock();
   useEffect(() => {

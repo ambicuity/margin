@@ -209,3 +209,18 @@ test('iPhone lists look like iOS: large title, compose button, titles without .m
   await list.getByRole('button', { name: 'New Document' }).tap();
   await expect(page.getByTestId('main')).toBeVisible();
 });
+
+test('iPhone: glass buttons answer the finger like a droplet, and still work', async ({ page, browserName }) => {
+  test.skip(browserName !== 'webkit', 'iOS is WebKit');
+  await page.goto('/');
+  const more = page.getByTestId('list').getByRole('button', { name: 'More' });
+  const box = (await more.boundingBox())!;
+  await more.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true, clientX: box.x + 10, clientY: box.y + 10 });
+  await expect(more).toHaveAttribute('data-pressed', '');
+  await expect.poll(() => more.evaluate((n) => new DOMMatrix(getComputedStyle(n).transform).a)).toBeGreaterThan(1.1);
+  await more.dispatchEvent('pointerup', { pointerType: 'touch', bubbles: true });
+  await expect(more).not.toHaveAttribute('data-pressed');
+  // A real tap opens its menu.
+  await more.tap();
+  await expect(page.getByRole('menuitem', { name: 'New Folder' })).toBeVisible();
+});
