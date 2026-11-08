@@ -1,0 +1,76 @@
+# Margin, native (SwiftUI)
+
+Margin for macOS 26 and for iPhone and iPad (iOS 26), written natively in SwiftUI with the
+system's own **Liquid Glass**: toolbars, sidebars, the iPhone's bottom bar and search field,
+the keyboard's markup bar, sheets, menus and the prominent actions are drawn by the system.
+The design and the phases are in
+[`docs/superpowers/specs/2026-11-08-native-swiftui-design.md`](../docs/superpowers/specs/2026-11-08-native-swiftui-design.md).
+
+The Tauri app (the rest of this repository) stays the shipping app until the native one
+reaches parity. Both open the same library: plain files, plus the same `.margin` formats.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `MarginKit/` | Swift package, Foundation only: the library on disk (tree, atomic saves, rename, move, Trash, `meta.json`), Markdown (blocks for the preview, highlighting and formatting commands for the editor), word counts, excerpts, hashtags, search. |
+| `App/Shared/` | SwiftUI shared by both apps: models (`LibraryModel`, `DocumentModel`), the split view, sidebar, document list, Trash, editor screen, native preview, Settings form, editor styling. |
+| `App/macOS/` | The Mac app: window, Settings window, menu commands (File, Format, View), `NSTextView` editor. |
+| `App/iOS/` | The iPhone and iPad app: scene, `UITextView` editor with the markup bar (a system `UIToolbar`). |
+| `UITests/` | XCUITest, run in the iOS Simulator. |
+| `project.yml` | XcodeGen project (targets `MarginMac`, `MarginiOS`, `MarginiOSUITests`). The `.xcodeproj` is generated, not committed. |
+
+Fonts are the Tauri app's (`src/assets/fonts`, WOFF2, read by Core Text); the icon is the
+layered Liquid Glass icon (`src-tauri/gen/apple/AppIcon.icon`).
+
+## Build and run
+
+```sh
+brew install xcodegen            # once
+cd native && xcodegen generate   # after adding or removing files
+open MarginNative.xcodeproj      # or build from the command line:
+xcodebuild -project MarginNative.xcodeproj -scheme MarginMac -destination 'platform=macOS,arch=arm64' build
+xcodebuild -project MarginNative.xcodeproj -scheme MarginiOS -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO build
+```
+
+Needs Xcode 26 (macOS 26 / iOS 26 SDKs). The Mac build is signed to run locally and not
+sandboxed in development; the iOS build runs in the Simulator without signing (a device needs
+a team).
+
+### Launch arguments (development, tests, demos)
+
+| Argument | Effect |
+|---|---|
+| `-MarginLibraryPath <folder>` | Use this folder as the library (default: `~/Documents/Margin` on the Mac — the Tauri app's library — and the app's own `Documents/Margin` on iOS). Tests always pass a scratch folder. |
+| `-MarginOpen <path>` | Open this document at launch (library-relative, e.g. `Research/Earth.md`). |
+| `-MarginPreview YES` | Open documents in the preview. Lives in the argument domain only; never saved. |
+
+## Tests
+
+```sh
+sh scripts/native-check.sh        # everything below
+sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
+```
+
+- `swift test` in `MarginKit` (Swift Testing): file operations in scratch folders, the Tauri
+  app's JSON shapes (Trash index, `meta.json`) read and written both ways, Markdown blocks,
+  highlighting (UTF-16 ranges), formatting commands, word counts, excerpts, hashtags, search.
+- Builds of both apps.
+- iOS UI tests (`MarginiOSUITests`): a new library gets a Welcome; write a document, see it in
+  the preview and find it saved; swipe to the Trash and put back. They run inside the
+  Simulator. There are no Mac UI tests: they would take over the pointer of the Mac they run
+  on; the Mac app is covered by the shared code's tests, its build, and screenshots.
+
+## What phase 1 does
+
+Places (the library and its folders, Recents, Trash, #tags) · the document list (folders,
+documents with date and excerpt, search, sort, swipe to the Trash, context menu: rename,
+move, share, Show in Finder) · the Trash (put back, delete, empty) · the editor (TextKit 2,
+Markdown styling with faint markup, the column kept to the line width, undo, system spelling
+and Writing Tools; Format menu on the Mac, markup bar above the keyboard on iOS) · autosave ·
+word count and reading time · the native preview (headings, lists with tickable tasks,
+quotes, code, tables, rules, content blocks: images, CSV, other documents) · share ·
+Settings (appearance, editor font, text size, line width, sort).
+
+Next phases (focus modes, Find and Replace, versions, exports and PDF, the assistant, style
+check, authorship, lock, 12 languages, Shortcuts…) are listed in the design document.

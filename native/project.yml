@@ -1,0 +1,101 @@
+# Margin, native (SwiftUI): macOS 26 and iOS 26 apps sharing MarginKit.
+# Generate the Xcode project with `xcodegen generate` (native/README.md).
+name: MarginNative
+options:
+  bundleIdPrefix: engineer.riteshrana
+  deploymentTarget:
+    macOS: "26.0"
+    iOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  MarginKit:
+    path: MarginKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    # Approachable concurrency: app code runs on the main actor unless it says otherwise.
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: Margin
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    # Margin's warm orange (App/Shared/Assets.xcassets), the system's accent for every control.
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+targets:
+  MarginMac:
+    type: application
+    platform: macOS
+    sources:
+      - App/Shared
+      - App/macOS
+      # The same fonts as the Tauri app (Core Text reads WOFF2), registered at launch.
+      - path: ../src/assets/fonts
+        type: folder
+        buildPhase: resources
+      - path: ../src-tauri/gen/apple/AppIcon.icon
+    dependencies:
+      - package: MarginKit
+    settings:
+      base:
+        PRODUCT_NAME: Margin
+        PRODUCT_BUNDLE_IDENTIFIER: engineer.riteshrana.margin.native
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        # Development: signed to run locally, not sandboxed (like the Tauri app), so it opens
+        # ~/Documents/Margin. A Mac App Store build needs the sandbox and a folder bookmark.
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: NO
+  MarginiOS:
+    type: application
+    platform: iOS
+    sources:
+      - App/Shared
+      - App/iOS
+      - path: ../src/assets/fonts
+        type: folder
+        buildPhase: resources
+      - path: ../src-tauri/gen/apple/AppIcon.icon
+    dependencies:
+      - package: MarginKit
+    settings:
+      base:
+        PRODUCT_NAME: Margin
+        PRODUCT_BUNDLE_IDENTIFIER: engineer.riteshrana.margin.native
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        # The library is visible in the Files app (On My iPhone ▸ Margin).
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+  MarginiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: MarginiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: engineer.riteshrana.margin.native.uitests
+        TEST_TARGET_NAME: MarginiOS
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+schemes:
+  MarginMac:
+    build:
+      targets:
+        MarginMac: all
+  MarginiOS:
+    build:
+      targets:
+        MarginiOS: all
+    test:
+      targets:
+        - MarginiOSUITests

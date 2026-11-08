@@ -10,3 +10,9 @@ playwright-report/
 
 # Agent worktrees
 .claude/worktrees/
+
+# Native SwiftUI apps: build output, SwiftPM state, and the XcodeGen-generated project.
+native/build/
+native/MarginKit/.build/
+native/MarginKit/.swiftpm/
+native/MarginNative.xcodeproj/

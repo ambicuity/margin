@@ -1,0 +1,215 @@
+import MarginKit
+import SwiftUI
+
+/// The documents of a place: folders first, then documents with their date and a two-line
+/// excerpt; search; swipe to the Trash; a context menu for rename, move, share and Trash.
+struct DocumentListView: View {
+    @Environment(LibraryModel.self) private var library
+    @AppStorage(SettingsKey.sort) private var sort = SortOrder.modified
+    @State private var renaming: Node?
+    @State private var newName = ""
+    @State private var confirmEmpty = false
+
+    var body: some View {
+        @Bindable var library = library
+        Group {
+            if library.place == .trash {
+                TrashListView(confirmEmpty: $confirmEmpty)
+            } else {
+                documents
+            }
+        }
+        .navigationTitle(library.place.title(libraryName: library.name))
+        #if os(macOS)
+        .navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 440)
+        #endif
+        .searchable(text: $library.query, prompt: Text("Search"))
+        .toolbar { toolbar }
+        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Rename") {
+                if let node = renaming { Task { await library.rename(node.id, to: newName) } }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
+        }
+    }
+
+    var documents: some View {
+        @Bindable var library = library
+        let folders = library.folders(in: library.place)
+        let docs = library.documents(in: library.place, sort: sort)
+        return List(selection: $library.selection) {
+            ForEach(folders) { folder in
+                Button {
+                    library.place = .folder(folder.id)
+                } label: {
+                    Label(folder.name, systemImage: "folder")
+                        .badge(library.nodes.filter { $0.parent == folder.id }.count)
+                }
+                .buttonStyle(.plain)
+                .contextMenu { menu(for: folder) }
+                .swipeActions { trashButton(folder) }
+            }
+            ForEach(docs) { node in
+                DocumentRow(node: node, excerpt: library.excerpt(node))
+                    .tag(node.id)
+                    .contextMenu { menu(for: node) }
+                    .swipeActions { trashButton(node) }
+            }
+        }
+        .overlay {
+            if library.isLoaded && folders.isEmpty && docs.isEmpty {
+                if library.query.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Documents", systemImage: "doc.text")
+                    } description: {
+                        Text("Start one with the compose button.")
+                    } actions: {
+                        Button("New Document") { Task { await library.newDocument() } }
+                            .buttonStyle(.glassProminent)
+                            .tint(.marginAccent)
+                    }
+                } else {
+                    ContentUnavailableView.search(text: library.query)
+                }
+            }
+        }
+        .accessibilityIdentifier("documents")
+    }
+
+    @ToolbarContentBuilder
+    var toolbar: some ToolbarContent {
+        if let folder = library.place.folder, !folder.isEmpty {
+            ToolbarItem(placement: .navigation) {
+                Button("Enclosing Folder", systemImage: "chevron.up") {
+                    library.place = .folder(LibraryPath.parent(of: folder))
+                }
+            }
+        }
+        if library.place != .trash {
+            ToolbarItem(placement: .primaryAction) {
+                Menu("More", systemImage: "ellipsis") {
+                    if library.place.folder != nil {
+                        Button("New Folder", systemImage: "folder.badge.plus") { Task { await library.newFolder() } }
+                    }
+                    if library.place != .recents {
+                        Picker("Sort By", selection: $sort) {
+                            ForEach(SortOrder.allCases) { Text($0.label).tag($0) }
+                        }
+                    }
+                }
+            }
+            #if os(iOS)
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                Button("New Document", systemImage: "square.and.pencil") { Task { await library.newDocument() } }
+            }
+            #else
+            ToolbarItem(placement: .primaryAction) {
+                Button("New Document", systemImage: "square.and.pencil") { Task { await library.newDocument() } }
+            }
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    func menu(for node: Node) -> some View {
+        Button("Rename…", systemImage: "pencil") {
+            newName = node.isFile ? node.title : node.name
+            renaming = node
+        }
+        Menu("Move To", systemImage: "folder") {
+            Button(library.name) { Task { await library.move(node.id, toFolder: "") } }
+                .disabled(node.parent.isEmpty)
+            ForEach(library.nodes.filter { $0.kind == .folder && $0.id != node.id && !$0.id.hasPrefix(node.id + "/") }) { folder in
+                Button(folder.id) { Task { await library.move(node.id, toFolder: folder.id) } }
+                    .disabled(folder.id == node.parent)
+            }
+        }
+        if node.isFile {
+            ShareLink(item: library.url(node.id)) { Label("Share…", systemImage: "square.and.arrow.up") }
+        }
+        #if os(macOS)
+        Button("Show in Finder", systemImage: "finder") {
+            NSWorkspace.shared.activateFileViewerSelecting([library.url(node.id)])
+        }
+        #endif
+        Divider()
+        Button("Move to Trash", systemImage: "trash", role: .destructive) { Task { await library.moveToTrash(node.id) } }
+    }
+
+    func trashButton(_ node: Node) -> some View {
+        Button("Trash", systemImage: "trash", role: .destructive) { Task { await library.moveToTrash(node.id) } }
+    }
+}
+
+/// A document in the list: its title, when it changed, and how it begins.
+struct DocumentRow: View {
+    let node: Node
+    let excerpt: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(node.title).font(.headline).lineLimit(1)
+                Spacer()
+                Text(node.modified, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Text(excerpt.isEmpty ? String(localized: "Empty Document") : excerpt)
+                .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("doc-\(node.id)")
+    }
+}
+
+/// The Trash: what was deleted and when; put back or delete for good.
+struct TrashListView: View {
+    @Environment(LibraryModel.self) private var library
+    @Binding var confirmEmpty: Bool
+
+    var body: some View {
+        List {
+            ForEach(library.trash) { entry in
+                VStack(alignment: .leading, spacing: 3) {
+                    Label(LibraryPath.title(of: entry.name), systemImage: entry.kind == .folder ? "folder" : "doc.text")
+                        .font(.headline)
+                    Text("From \(entry.parent.isEmpty ? library.name : entry.parent), \(entry.deleted.formatted(.relative(presentation: .named)))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .swipeActions(edge: .leading) {
+                    Button("Put Back", systemImage: "arrow.uturn.backward") { Task { await library.restore(entry.tid) } }.tint(.blue)
+                }
+                .swipeActions {
+                    Button("Delete", systemImage: "trash.slash", role: .destructive) { Task { await library.purge(entry.tid) } }
+                }
+                .contextMenu {
+                    Button("Put Back", systemImage: "arrow.uturn.backward") { Task { await library.restore(entry.tid) } }
+                    Button("Delete Immediately", systemImage: "trash.slash", role: .destructive) { Task { await library.purge(entry.tid) } }
+                }
+            }
+        }
+        .overlay {
+            if library.trash.isEmpty {
+                ContentUnavailableView("The Trash Is Empty", systemImage: "trash", description: Text("Documents you delete wait here until you empty it."))
+            }
+        }
+        .toolbar {
+            if !library.trash.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Empty Trash", systemImage: "trash.slash", role: .destructive) { confirmEmpty = true }
+                }
+            }
+        }
+        .confirmationDialog("Permanently delete everything in the Trash?", isPresented: $confirmEmpty, titleVisibility: .visible) {
+            Button("Empty Trash", role: .destructive) { Task { await library.emptyTrash() } }
+        } message: {
+            Text("You can’t undo this.")
+        }
+    }
+}

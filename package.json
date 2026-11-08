@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:intents": "sh scripts/check-intents.sh",
+    "test:native": "sh scripts/native-check.sh",
     "lint": "tsc --noEmit",
     "docs:shortcuts": "node scripts/shortcuts-doc.mjs"
   },

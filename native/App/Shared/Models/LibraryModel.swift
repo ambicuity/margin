@@ -1,0 +1,186 @@
+import MarginKit
+import Observation
+import SwiftUI
+
+/// The library as the app shows it: its files, their text (for excerpts, tags and search),
+/// the Trash and the metadata; and every change the writer makes to it. Loading runs off
+/// the main actor; everything the views read is updated on it.
+@Observable
+final class LibraryModel {
+    let library: Library
+    private(set) var nodes: [Node] = []
+    /// Text of every document, for excerpts, hashtags and search.
+    private(set) var texts: [String: String] = [:]
+    private(set) var trash: [TrashEntry] = []
+    private(set) var meta = Meta()
+    private(set) var isLoaded = false
+    /// The last thing that went wrong, shown to the writer as an alert.
+    var problem: String?
+
+    var place: Place = .library
+    /// The open document's id.
+    var selection: String?
+    var query = ""
+
+    init(root: URL) {
+        library = Library(root: root)
+    }
+
+    var name: String { library.root.lastPathComponent }
+
+    // MARK: Loading
+
+    func reload() async {
+        let library = self.library
+        let loaded = await Task.detached(priority: .userInitiated) { () -> (nodes: [Node], texts: [String: String], trash: [TrashEntry], meta: Meta, error: String?) in
+            do {
+                let nodes = try library.tree()
+                var texts: [String: String] = [:]
+                for node in nodes where node.isFile && LibraryPath.isText(node.name) {
+                    texts[node.id] = try? library.read(node.id)
+                }
+                return (nodes, texts, (try? library.trash()) ?? [], library.meta(), nil)
+            } catch {
+                return ([], [:], [], Meta(), error.localizedDescription)
+            }
+        }.value
+        nodes = loaded.nodes
+        texts = loaded.texts
+        trash = loaded.trash
+        meta = loaded.meta
+        problem = loaded.error ?? problem
+        isLoaded = true
+        if let selection, !nodes.contains(where: { $0.id == selection }) { self.selection = nil }
+        if case .folder(let rel) = place, !rel.isEmpty, !nodes.contains(where: { $0.id == rel }) { place = .library }
+    }
+
+    // MARK: What a place shows
+
+    /// Top-level folders, shown under the library in the sidebar.
+    var topFolders: [Node] { nodes.filter { $0.kind == .folder && $0.parent.isEmpty } }
+
+    /// Every hashtag with how many documents use it, most used first.
+    var tags: [(tag: String, count: Int)] {
+        var counts: [String: Int] = [:]
+        for text in texts.values { for tag in Hashtags.extract(text) { counts[tag, default: 0] += 1 } }
+        return counts.map { ($0.key, $0.value) }.sorted { $0.count != $1.count ? $0.count > $1.count : $0.tag < $1.tag }
+    }
+
+    func folders(in place: Place) -> [Node] {
+        guard let folder = place.folder, query.isEmpty else { return [] }
+        return nodes.filter { $0.kind == .folder && $0.parent == folder }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func documents(in place: Place, sort: SortOrder) -> [Node] {
+        let files = nodes.filter { $0.isFile && LibraryPath.isText($0.name) }
+        var shown: [Node]
+        switch place {
+        case .folder(let folder):
+            // Searching a folder searches everything inside it, subfolders too.
+            shown = query.isEmpty ? files.filter { $0.parent == folder } : files.filter { folder.isEmpty || $0.id.hasPrefix(folder + "/") }
+        case .recents:
+            shown = Array(files.sorted { $0.modifiedMs > $1.modifiedMs }.prefix(30))
+        case .tag(let tag):
+            shown = files.filter { Hashtags.extract(texts[$0.id] ?? "").contains(tag) }
+        case .trash:
+            return []
+        }
+        if !query.isEmpty {
+            shown = shown.filter { LibrarySearch.matches(query, name: $0.name, text: texts[$0.id] ?? "") }
+        }
+        if place == .recents { return shown }
+        switch sort {
+        case .modified: return shown.sorted { $0.modifiedMs > $1.modifiedMs }
+        case .created: return shown.sorted { $0.createdMs > $1.createdMs }
+        case .name: return shown.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        }
+    }
+
+    func excerpt(_ node: Node) -> String {
+        TextStats.excerpt(texts[node.id] ?? "", name: node.name)
+    }
+
+    func node(_ id: String?) -> Node? {
+        guard let id else { return nil }
+        return nodes.first { $0.id == id }
+    }
+
+    func url(_ id: String) -> URL { library.root.appendingPathComponent(id) }
+
+    // MARK: Changes (each reloads, and reports what went wrong)
+
+    /// Starts a document in the folder being shown (the library, in a smart folder) and opens it.
+    func newDocument() async {
+        let folder = place.folder ?? ""
+        await change {
+            let node = try $0.createFile(in: folder)
+            return node.id
+        }
+    }
+
+    func newFolder() async {
+        let folder = place.folder ?? ""
+        await change { _ = try $0.createFolder(in: folder); return nil }
+    }
+
+    func rename(_ id: String, to name: String) async {
+        let isFile = node(id)?.isFile ?? false
+        let ext = LibraryPath.split(LibraryPath.name(of: id)).ext
+        // A document keeps its extension when the writer types just a title.
+        let newName = isFile && !LibraryPath.isText(name) && !ext.isEmpty ? name + ext : name
+        let wasOpen = selection == id
+        await change { lib in
+            let node = try lib.rename(id, to: newName)
+            return wasOpen ? node.id : nil
+        }
+    }
+
+    func move(_ id: String, toFolder folder: String) async {
+        let wasOpen = selection == id
+        await change { lib in
+            let node = try lib.move(id, toFolder: folder)
+            return wasOpen ? node.id : nil
+        }
+    }
+
+    func moveToTrash(_ id: String) async {
+        if selection == id { selection = nil }
+        await change { _ = try $0.moveToTrash(id); return nil }
+    }
+
+    func restore(_ tid: String) async {
+        await change { _ = try $0.restore(tid); return nil }
+    }
+
+    func purge(_ tid: String) async {
+        await change { try $0.purge(tid); return nil }
+    }
+
+    func emptyTrash() async {
+        await change { try $0.emptyTrash(); return nil }
+    }
+
+    /// Runs one change off the main actor, then reloads; selects the returned id, if any.
+    private func change(_ body: @escaping @Sendable (Library) throws -> String?) async {
+        let library = self.library
+        let result = await Task.detached { () -> Result<String?, Error> in
+            Result { try body(library) }
+        }.value
+        switch result {
+        case .success(let select):
+            await reload()
+            if let select { selection = select }
+        case .failure(let error):
+            problem = error.localizedDescription
+            await reload()
+        }
+    }
+
+    /// After a save: the document's text (excerpts, tags, search) and its date (sorting).
+    func saved(_ id: String, text: String) {
+        texts[id] = text
+        if let fresh = try? library.node(id), let i = nodes.firstIndex(where: { $0.id == id }) {
+            nodes[i] = fresh
+        }
+    }
+}

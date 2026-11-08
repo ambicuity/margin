@@ -1,0 +1,168 @@
+import MarginKit
+import SwiftUI
+#if os(macOS)
+import AppKit
+typealias PlatformFont = NSFont
+typealias PlatformColor = NSColor
+#else
+import UIKit
+typealias PlatformFont = UIFont
+typealias PlatformColor = UIColor
+#endif
+
+/// Margin's accent: warm orange, a little lighter in the dark (the Tauri app's --accent).
+extension PlatformColor {
+    static var marginAccent: PlatformColor {
+        #if os(macOS)
+        PlatformColor(name: "MarginAccent") { appearance in
+            appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
+                ? PlatformColor(srgbRed: 0.92, green: 0.57, blue: 0.29, alpha: 1)
+                : PlatformColor(srgbRed: 0.80, green: 0.42, blue: 0.16, alpha: 1)
+        }
+        #else
+        PlatformColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? PlatformColor(red: 0.92, green: 0.57, blue: 0.29, alpha: 1)
+                : PlatformColor(red: 0.80, green: 0.42, blue: 0.16, alpha: 1)
+        }
+        #endif
+    }
+
+    static var editorText: PlatformColor {
+        #if os(macOS)
+        .textColor
+        #else
+        .label
+        #endif
+    }
+
+    static var editorMarkup: PlatformColor {
+        #if os(macOS)
+        .tertiaryLabelColor
+        #else
+        .tertiaryLabel
+        #endif
+    }
+
+    static var editorSecondary: PlatformColor {
+        #if os(macOS)
+        .secondaryLabelColor
+        #else
+        .secondaryLabel
+        #endif
+    }
+
+    static var editorCodeBackground: PlatformColor {
+        #if os(macOS)
+        .quaternaryLabelColor.withAlphaComponent(0.12)
+        #else
+        .quaternarySystemFill
+        #endif
+    }
+}
+
+extension Color {
+    static let marginAccent = Color(PlatformColor.marginAccent)
+}
+
+/// The editor's look: the chosen typeface at the chosen size.
+struct EditorStyle: Equatable {
+    var font: EditorFont
+    var size: CGFloat
+
+    func face(bold: Bool = false, italic: Bool = false) -> PlatformFont {
+        let faces = font.faces
+        let name = bold ? faces.bold : italic ? faces.italic : faces.regular
+        return PlatformFont(name: name, size: size) ?? .monospacedSystemFont(ofSize: size, weight: bold ? .semibold : .regular)
+    }
+
+    var code: PlatformFont {
+        PlatformFont(name: EditorFont.mono.faces.regular, size: size * 0.94) ?? .monospacedSystemFont(ofSize: size * 0.94, weight: .regular)
+    }
+
+    var paragraph: NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.lineHeightMultiple = 1.3
+        style.paragraphSpacing = size * 0.35
+        return style
+    }
+
+    var baseAttributes: [NSAttributedString.Key: Any] {
+        [.font: face(), .foregroundColor: PlatformColor.editorText, .paragraphStyle: paragraph]
+    }
+
+    /// The width of one character, for the line-width setting.
+    var characterWidth: CGFloat {
+        ("0" as NSString).size(withAttributes: [.font: face()]).width
+    }
+}
+
+/// Styles Markdown source in a text storage, iA Writer-style: every character stays, headings
+/// and emphasis show as such, the markup is faint.
+enum MarkdownStyler {
+    static func apply(to storage: NSTextStorage, style: EditorStyle) {
+        let full = NSRange(location: 0, length: storage.length)
+        storage.beginEditing()
+        storage.setAttributes(style.baseAttributes, range: full)
+        for span in MarkdownHighlighter.spans(in: storage.string) where NSMaxRange(span.range) <= storage.length {
+            storage.addAttributes(attributes(span.style, style), range: span.range)
+        }
+        storage.endEditing()
+    }
+
+    static func attributes(_ kind: MarkdownStyle, _ style: EditorStyle) -> [NSAttributedString.Key: Any] {
+        switch kind {
+        case .heading: [.font: style.face(bold: true)]
+        case .markup: [.foregroundColor: PlatformColor.editorMarkup]
+        case .strong: [.font: style.face(bold: true)]
+        case .emphasis: [.font: style.face(italic: true)]
+        case .strikethrough: [.strikethroughStyle: NSUnderlineStyle.single.rawValue, .foregroundColor: PlatformColor.editorSecondary]
+        case .code: [.font: style.code, .backgroundColor: PlatformColor.editorCodeBackground]
+        case .codeBlock: [.font: style.code, .foregroundColor: PlatformColor.editorSecondary]
+        case .link: [.foregroundColor: PlatformColor.marginAccent]
+        case .quote: [.foregroundColor: PlatformColor.editorSecondary]
+        case .tag: [.foregroundColor: PlatformColor.marginAccent]
+        }
+    }
+}
+
+/// What the editor's buttons and menus act on: the text view on screen.
+@Observable
+final class EditorController {
+    #if os(macOS)
+    weak var textView: NSTextView?
+    #else
+    weak var textView: UITextView?
+    #endif
+
+    func perform(_ command: MarkdownCommand) {
+        guard let textView else { return }
+        #if os(macOS)
+        let text = textView.string
+        #else
+        let text = textView.text ?? ""
+        #endif
+        apply(MarkdownEditing.edit(command, text: text, selection: textView.selectedRange))
+    }
+
+    /// Makes the change through the text view, so it can be undone.
+    func apply(_ edit: TextEdit) {
+        guard let textView else { return }
+        #if os(macOS)
+        guard textView.shouldChangeText(in: edit.range, replacementString: edit.replacement) else { return }
+        textView.textStorage?.replaceCharacters(in: edit.range, with: edit.replacement)
+        textView.didChangeText()
+        textView.setSelectedRange(edit.selection)
+        textView.window?.makeFirstResponder(textView)
+        #else
+        guard let start = textView.position(from: textView.beginningOfDocument, offset: edit.range.location),
+              let end = textView.position(from: start, offset: edit.range.length),
+              let range = textView.textRange(from: start, to: end) else { return }
+        textView.replace(range, withText: edit.replacement)
+        textView.selectedRange = edit.selection
+        #endif
+    }
+
+    func undo() { textView?.undoManager?.undo() }
+    func redo() { textView?.undoManager?.redo() }
+}
