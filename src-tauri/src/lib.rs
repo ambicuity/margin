@@ -11,6 +11,7 @@ mod share;
 #[cfg(target_os = "ios")]
 mod presenter;
 mod library_folder;
+mod launch_links;
 // The menu bar and the Settings window are the Mac's; iOS has its own (src/mobile).
 #[cfg(desktop)]
 mod menu;
@@ -113,12 +114,19 @@ pub fn run() {
             haptics::haptic,
             share::share_file,
             library_folder::pick_folder,
+            launch_links::take_launch_links,
             display::system_accent,
             settings_window::open_settings,
             convert::office_to_html,
             commands::read_authors,
             commands::write_authors,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while building tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, event| {
+            // margin:// links reach the page through the deep-link plugin; noted here for diagnosis.
+            if let tauri::RunEvent::Opened { urls } = &event {
+                log::info!("opened by link: {}", urls.iter().map(|u| u.scheme()).collect::<Vec<_>>().join(", "));
+            }
+        });
 }

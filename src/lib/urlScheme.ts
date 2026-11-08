@@ -75,10 +75,9 @@ export function parseMarginUrl(raw: string): MarginLink | null {
       return path ? { action: 'open', path } : null;
     }
     case 'write': return parseWrite(q);
-    case 'search': {
-      const query = q.get('q');
-      return query ? { action: 'search', query: query.slice(0, 500) } : null;
-    }
+    case 'search':
+      // No query just opens search (the Home-screen quick action).
+      return { action: 'search', query: (q.get('q') ?? '').slice(0, 500) };
     default:
       return null;
   }

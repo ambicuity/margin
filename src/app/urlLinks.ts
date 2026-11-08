@@ -98,6 +98,21 @@ export function handleUrls(urls: readonly string[]): Promise<void> {
   return queue;
 }
 
+/** Where links come from (a stand-in for tests). */
+export interface LinkSource {
+  /**
+   * The link Margin was launched (or last opened) with, if this run hasn't handed it
+   * out yet — so a page reload doesn't follow it again (src-tauri/src/launch_links.rs).
+   */
+  takeLaunchLinks(): Promise<string[]>;
+  onOpenUrl(handler: (urls: string[]) => void): Promise<() => void>;
+}
+
+const appLinkSource = async (): Promise<LinkSource> => {
+  const [{ invoke }, { onOpenUrl }] = await Promise.all([import('@tauri-apps/api/core'), import('@tauri-apps/plugin-deep-link')]);
+  return { takeLaunchLinks: () => invoke<string[]>('take_launch_links'), onOpenUrl };
+};
+
 /**
  * Starts handling margin:// links (the one that launched Margin, then each new
  * one); returns the function that stops. Listening starts asynchronously, so
@@ -105,57 +120,18 @@ export function handleUrls(urls: readonly string[]): Promise<void> {
  * second listener survives (React runs effects twice in development) and one
  * Shortcut makes two documents.
  */
-/** The parts of the deep-link plugin Margin uses (a stand-in for tests). */
-export interface LinkSource {
-  getCurrent(): Promise<string[] | null>;
-  onOpenUrl(handler: (urls: string[]) => void): Promise<() => void>;
-}
-
-const deepLinkPlugin = (): Promise<LinkSource> => import('@tauri-apps/plugin-deep-link');
-
-const HANDLED_KEY = 'margin.launchLinksHandled';
-
-/**
- * The launch links not yet handled in this session. The plugin keeps
- * reporting the link that launched Margin for as long as it runs, so every
- * page reload (switching libraries reloads it) would follow it again — one
- * Shortcut, a new document each time. sessionStorage survives reloads and
- * ends with the app, exactly that scope.
- */
-export function unhandledLaunchLinks(urls: readonly string[], storage: Pick<Storage, 'getItem' | 'setItem'> | null = sessionStorageOrNull()): string[] {
-  if (!storage) return [...urls];
-  let handled: string[] = [];
-  try {
-    const parsed: unknown = JSON.parse(storage.getItem(HANDLED_KEY) ?? '[]');
-    if (Array.isArray(parsed)) handled = parsed.filter((u): u is string => typeof u === 'string');
-  } catch {
-    handled = [];
-  }
-  const fresh = urls.filter((u) => !handled.includes(u));
-  try {
-    storage.setItem(HANDLED_KEY, JSON.stringify([...handled, ...fresh].slice(-20)));
-  } catch (error) {
-    console.warn('Could not remember the launch link', error);
-  }
-  return fresh;
-}
-
-function sessionStorageOrNull(): Storage | null {
-  try {
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
-export function listenForLinks(source: () => Promise<LinkSource> = deepLinkPlugin): () => void {
+export function listenForLinks(source: () => Promise<LinkSource> = appLinkSource): () => void {
   let stopped = false;
   let unlisten: (() => void) | undefined;
   void (async () => {
-    const { getCurrent, onOpenUrl } = await source();
-    const atLaunch = unhandledLaunchLinks((await getCurrent()) ?? []);
+    const { takeLaunchLinks, onOpenUrl } = await source();
+    // Stopped already (React's first, discarded run): don't take the launch link —
+    // taking hands it out for good, and the run that stays must get it.
     if (stopped) return;
+    const atLaunch = await takeLaunchLinks();
+    // Taken is taken: follow it even if this listener was stopped meanwhile.
     if (atLaunch.length) await handleUrls(atLaunch);
+    if (stopped) return;
     const stop = await onOpenUrl((urls) => void handleUrls(urls));
     if (stopped) stop();
     else unlisten = stop;

@@ -1,18 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { listenForLinks, type LinkSource } from './urlLinks';
 
-/** A deep-link plugin that records its listeners. */
-function fakeSource() {
+/** Margin's link source with the Rust side's take-once semantics, recording listeners. */
+function fakeSource(launch: string[] = []) {
   const listeners = new Set<(urls: string[]) => void>();
-  const getCurrent = vi.fn(async () => null as string[] | null);
+  let pending = [...launch];
+  const takeLaunchLinks = vi.fn(async () => { const out = pending; pending = []; return out; });
   const source: LinkSource = {
-    getCurrent,
+    takeLaunchLinks,
     onOpenUrl: async (fn) => {
       listeners.add(fn);
       return () => { listeners.delete(fn); };
     },
   };
-  return { listeners, getCurrent, load: async () => source };
+  return { listeners, takeLaunchLinks, load: async () => source };
 }
 
 describe('listening for margin:// links', () => {
@@ -24,39 +25,16 @@ describe('listening for margin:// links', () => {
     expect(listeners.size).toBe(0);
   });
 
-  it('stopped before listening has started (React’s double effect): no second listener survives', async () => {
-    const { listeners, getCurrent, load } = fakeSource();
-    // React runs the effect, cleans it up at once, and runs it again.
+  it('React’s double effect: one listener survives, and the run that stays takes the launch link', async () => {
+    const { listeners, takeLaunchLinks, load } = fakeSource();
     listenForLinks(load)();
     const stop = listenForLinks(load);
-    await vi.waitFor(() => expect(getCurrent).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(listeners.size).toBe(1));
     await new Promise((r) => setTimeout(r, 10));
     expect(listeners.size).toBe(1);
+    // The discarded run never took it (taking hands it out for good).
+    expect(takeLaunchLinks).toHaveBeenCalledTimes(1);
     stop();
     expect(listeners.size).toBe(0);
-  });
-});
-
-describe('the link that launched Margin', () => {
-  const memory = () => {
-    const data = new Map<string, string>();
-    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); } };
-  };
-
-  it('is followed once per session, not again on every page reload', async () => {
-    const storage = memory();
-    const { unhandledLaunchLinks } = await import('./urlLinks');
-    expect(unhandledLaunchLinks(['margin://new?title=A'], storage)).toEqual(['margin://new?title=A']);
-    // The page reloads; the plugin still reports the same launch link.
-    expect(unhandledLaunchLinks(['margin://new?title=A'], storage)).toEqual([]);
-    // A later launch with another link is new.
-    expect(unhandledLaunchLinks(['margin://new?title=B'], storage)).toEqual(['margin://new?title=B']);
-  });
-
-  it('without storage it still works (each link followed)', async () => {
-    const { unhandledLaunchLinks } = await import('./urlLinks');
-    expect(unhandledLaunchLinks(['margin://x'], null)).toEqual(['margin://x']);
-    const broken = { getItem: () => '{not json', setItem: () => { throw new Error('quota'); } };
-    expect(unhandledLaunchLinks(['margin://x'], broken)).toEqual(['margin://x']);
   });
 });

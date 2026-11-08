@@ -8,21 +8,49 @@ import de from './de.json';
 import es from './es.json';
 import fr from './fr.json';
 import it from './it.json';
+import ja from './ja.json';
+import ko from './ko.json';
+import ptBR from './pt-BR.json';
+import ptPT from './pt-PT.json';
+import ru from './ru.json';
+import zhHans from './zh-Hans.json';
+import zhHant from './zh-Hant.json';
 
-export type Locale = 'en' | 'de' | 'fr' | 'es' | 'it';
-export const LOCALES: readonly Locale[] = ['en', 'de', 'fr', 'es', 'it'];
+export type Locale = 'en' | 'de' | 'fr' | 'es' | 'it' | 'ja' | 'ko' | 'pt-BR' | 'pt-PT' | 'ru' | 'zh-Hans' | 'zh-Hant';
+export const LOCALES: readonly Locale[] = ['en', 'de', 'fr', 'es', 'it', 'ja', 'ko', 'pt-BR', 'pt-PT', 'ru', 'zh-Hans', 'zh-Hant'];
 export const LOCALE_NAMES: Record<Locale, string> = {
   en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano',
+  ja: '日本語', ko: '한국어', 'pt-BR': 'Português (Brasil)', 'pt-PT': 'Português (Portugal)',
+  ru: 'Русский', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文',
 };
 
-type Catalogue = Record<string, string>;
-const CATALOGUES: Record<Exclude<Locale, 'en'>, Catalogue> = { de, fr, es, it };
+/** The locales named by their language alone. */
+const SIMPLE_LOCALES: readonly string[] = ['en', 'de', 'fr', 'es', 'it', 'ja', 'ko', 'ru'];
 
-/** The first of the Mac's preferred languages Margin speaks, else English. */
+type Catalogue = Record<string, string>;
+const CATALOGUES: Record<Exclude<Locale, 'en'>, Catalogue> = {
+  de, fr, es, it, ja, ko, 'pt-BR': ptBR, 'pt-PT': ptPT, ru, 'zh-Hans': zhHans, 'zh-Hant': zhHant,
+};
+
+/**
+ * The Margin locale for one preferred-language tag ("de-AT", "pt_PT",
+ * "zh-Hant-TW", "zh-HK"), or null. Portuguese is Brazilian unless the region
+ * says Portugal (as Apple's "pt" is); Chinese is Simplified unless the script
+ * or region says Traditional (Taiwan, Hong Kong, Macau).
+ */
+export function localeForTag(tag: string): Locale | null {
+  const [base = '', ...rest] = tag.toLowerCase().split(/[-_]/);
+  if (base === 'zh') return rest.includes('hant') || rest.some((p) => ['tw', 'hk', 'mo'].includes(p)) ? 'zh-Hant' : 'zh-Hans';
+  // A region other than Brazil (Portugal, Angola, Mozambique…) writes European Portuguese.
+  if (base === 'pt') return rest.some((p) => p.length === 2 && p !== 'br') ? 'pt-PT' : 'pt-BR';
+  return SIMPLE_LOCALES.includes(base) ? (base as Locale) : null;
+}
+
+/** The first of the system's preferred languages Margin speaks, else English. */
 export function pickLocale(preferred: readonly string[]): Locale {
   for (const tag of preferred) {
-    const base = tag.toLowerCase().split(/[-_]/)[0] as Locale;
-    if (LOCALES.includes(base)) return base;
+    const found = localeForTag(tag);
+    if (found) return found;
   }
   return 'en';
 }
@@ -58,13 +86,43 @@ export function t(text: string, vars?: Record<string, string | number>): string 
 }
 
 /**
- * A count: `one` for 1 (also 0 in French), `other` otherwise. `{n}` is the count.
- * Catalogues hold both forms as "one|other".
+ * How many forms a count has in each language, in catalogue order: English
+ * and most European languages "one|other"; Russian "one|few|many"
+ * (1 файл, 2 файла, 5 файлов); Japanese, Korean and Chinese a single form.
+ */
+export const PLURAL_FORMS: Readonly<Record<Locale, number>> = {
+  en: 2, de: 2, fr: 2, es: 2, it: 2, 'pt-BR': 2, 'pt-PT': 2, ru: 3, ja: 1, ko: 1, 'zh-Hans': 1, 'zh-Hant': 1,
+};
+
+/** Which catalogue form a whole number `n` takes in `lang` (CLDR cardinal rules for integers). */
+export function pluralIndex(lang: Locale, n: number): number {
+  const abs = Math.abs(Math.trunc(n));
+  switch (lang) {
+    case 'ja': case 'ko': case 'zh-Hans': case 'zh-Hant':
+      return 0;
+    case 'fr': case 'pt-BR':
+      return abs === 0 || abs === 1 ? 0 : 1;
+    case 'ru': {
+      const ten = abs % 10;
+      const hundred = abs % 100;
+      if (ten === 1 && hundred !== 11) return 0;
+      if (ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14)) return 1;
+      return 2;
+    }
+    default:
+      return abs === 1 ? 0 : 1;
+  }
+}
+
+/**
+ * A count, in the language's own plural forms. `{n}` is the count. The
+ * catalogue key is "one|other" (English); its value has PLURAL_FORMS forms.
  */
 export function tn(one: string, other: string, n: number, vars?: Record<string, string | number>): string {
   const forms = catalogue[`${one}|${other}`]?.split('|');
-  const singular = n === 1 || (current === 'fr' && n === 0);
-  const form = forms?.length === 2 ? forms[singular ? 0 : 1]! : singular ? one : other;
+  const form = forms?.length === PLURAL_FORMS[current]
+    ? forms[pluralIndex(current, n)]!
+    : pluralIndex('en', n) === 0 ? one : other;
   return fill(form, { n, ...vars });
 }
 

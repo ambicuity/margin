@@ -12,6 +12,13 @@
 		<string>fr</string>
 		<string>es</string>
 		<string>it</string>
+		<string>ja</string>
+		<string>ko</string>
+		<string>pt-BR</string>
+		<string>pt-PT</string>
+		<string>ru</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
 	</array>
 	<!-- The library is the app's Documents folder: shown in the Files app, edited in place. -->
 	<key>UIFileSharingEnabled</key>
@@ -29,6 +36,39 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<!-- margin:// links (src/lib/urlScheme.ts). The deep-link plugin writes this too, but
+	     only into the generated Info.plist, which regenerating the Xcode project wipes. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>engineer.riteshrana.margin.margin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>margin</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Home-screen quick actions (touch and hold the icon); handled in Sources/app/MarginQuickActions.m. -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>engineer.riteshrana.margin.new</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>New Document</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeCompose</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>engineer.riteshrana.margin.search</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Search</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeSearch</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

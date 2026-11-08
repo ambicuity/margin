@@ -48,7 +48,8 @@ export function collectKeys(ROOT = process.cwd()) {
   return { keys, problems };
 }
 
-export const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+// The set of placeholders: a count may repeat {n} once per plural form (one in Japanese, three in Russian).
+export const placeholders = (s) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort().join(',');
 
 if (process.argv[2] === 'missing') {
   const ROOT = fileURLToPath(new URL('..', import.meta.url));

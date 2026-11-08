@@ -17,6 +17,8 @@ describe('parseMarginUrl', () => {
 
   it('search: opens the palette on a query', () => {
     expect(parseMarginUrl('margin://search?q=rabbit')).toEqual({ action: 'search', query: 'rabbit' });
+    // No query: search opens empty (the Home-screen quick action).
+    expect(parseMarginUrl('margin://search')).toEqual({ action: 'search', query: '' });
   });
 
   it('refuses anything else: other schemes, unknown actions, paths that leave the library', () => {
@@ -28,7 +30,6 @@ describe('parseMarginUrl', () => {
       'margin://open?path=Research/../../x.md',
       'margin://open?path=.margin/meta.json',
       'margin://open',
-      'margin://search',
       'not a url',
     ]) expect(parseMarginUrl(bad), bad).toBeNull();
   });

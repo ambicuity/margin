@@ -5,9 +5,23 @@ import de from '../i18n/de.json';
 import es from '../i18n/es.json';
 import fr from '../i18n/fr.json';
 import it_ from '../i18n/it.json';
+import ja from '../i18n/ja.json';
+import ko from '../i18n/ko.json';
+import ptBR from '../i18n/pt-BR.json';
+import ptPT from '../i18n/pt-PT.json';
+import ru from '../i18n/ru.json';
+import zhHans from '../i18n/zh-Hans.json';
+import zhHant from '../i18n/zh-Hant.json';
+import { PLURAL_FORMS, type Locale } from '../i18n';
 
 const { keys, problems } = collectKeys() as { keys: Map<string, string>; problems: string[] };
-const CATALOGUES: Record<string, Record<string, string>> = { de, fr, es, it: it_ };
+const CATALOGUES: Record<string, Record<string, string>> = {
+  de, fr, es, it: it_, ja, ko, 'pt-BR': ptBR, 'pt-PT': ptPT, ru, 'zh-Hans': zhHans, 'zh-Hant': zhHant,
+};
+
+/** A count's entry ("one|other" key) has as many forms as the language has (PLURAL_FORMS). */
+const formsRight = (lang: string, key: string, value: string): boolean =>
+  key.includes('|') ? value.split('|').length === PLURAL_FORMS[lang as Locale] : !value.includes('|');
 
 /** The longest catalogue key ending (or starting) at the ▸ next to it. */
 function labelAround(words: string[], catalogue: Record<string, string>, fromEnd: boolean): string | null {
@@ -46,7 +60,7 @@ describe('interface translations', () => {
       const missing = [...keys.keys()].filter((k) => !(k in catalogue));
       expect(missing, `run: node scripts/i18n-keys.mjs missing ${lang}`).toEqual([]);
       const wrong = Object.entries(catalogue)
-        .filter(([k, v]) => placeholders(k) !== placeholders(v) || (k.includes('|') !== v.includes('|')))
+        .filter(([k, v]) => placeholders(k) !== placeholders(v) || !formsRight(lang, k, v))
         .map(([k]) => k);
       expect(wrong).toEqual([]);
     });

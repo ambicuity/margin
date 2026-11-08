@@ -66,6 +66,8 @@ targets:
         RUST_LOG: info
     settings:
       base:
+        # Margin's App Intents are Swift (Sources/app/MarginIntents.swift).
+        SWIFT_VERSION: "5.0"
         ENABLE_BITCODE: false
         ARCHS: [arm64]
         VALID_ARCHS: arm64 

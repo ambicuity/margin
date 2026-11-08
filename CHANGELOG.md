@@ -7,6 +7,10 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Margin in Japanese, Korean, Russian, Portuguese (Brazil and Portugal) and Chinese (Simplified and Traditional)**, beside English, German, French, Spanish and Italian — 12 languages, on the Mac and on iOS. Counts use each language's own plural forms (Russian's three, one in Japanese, Korean and Chinese); Portuguese and Chinese follow the region and script the system asks for. Translations have not yet been reviewed by native speakers.
+- **Shortcuts and Siri (iOS)**: New Document, Open Document, Search Margin, Get Text of Document and Add Text to Document (the last two without opening Margin — for a diary or a log); New Document and Search are ready-made in the Shortcuts app and Spotlight.
+- **Home-screen quick actions (iOS)**: touch and hold Margin's icon for New Document or Search — whether Margin is running or not.
+
 - **Margin for iPhone and iPad (in progress, runs in the iOS Simulator)**: the same engine as the Mac — library, editor, preview, assistant, versions, lock — in one window. On a phone the panels become screens, as in Notes: Places → Documents → Document, with labelled back buttons, a large title, Settings and Commands buttons, 44 pt touch targets and a bottom toolbar (View, Share, Search, word count); the preview fills the screen. Wider screens keep the Mac's columns. The library lives in the app's own folder, visible in the Files app. Not on iOS yet: PDF export, printing, .doc/.rtf/.odt import, grammar (spelling comes later), the menu bar and AppleScript.
   - **Typing on a phone**: no keyboard at launch; the text ends above the keyboard and keeps the caret in view; a markup bar above the keyboard (heading, bold, italic, list, task, link, quote, code, undo, redo, hide keyboard) replaces iOS's ▲▼ Done bar.
   - **Touch**: swipe a document left to show Trash (the row follows the finger; a long swipe arms it, with a haptic); touch and hold anything for its menu.
@@ -99,6 +103,7 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Preview bar** (Web/PDF, template, Split/Full): one clean capsule instead of boxes inside a pill; the text fades out above it instead of running underneath; in Split it compacts to fit the pane (Full used to be cut off).
 - **margin:// links** (Shortcuts, AppleScript): one link no longer makes two documents in development builds, and the last link is no longer followed again whenever the page reloads (switching libraries reloads it) — each made a duplicate document.
 - **Menus** opened near the edge of a narrow window now slide inside it instead of starting off screen.
+- **margin:// links that launch Margin** (it wasn't running) are no longer lost on iOS, and the same Shortcut link run again later works every time (the link a run was launched with is handed to the page once per run).
 
 - Wide tables no longer stick out past the text, or get cut off in the PDF view and printed PDFs (the last columns used to be missing): on screen they scroll sideways inside the text column, with a fading edge while columns are hidden; on paper they are scaled down to fit the page (not below 60%). Exported HTML scrolls them too.
 

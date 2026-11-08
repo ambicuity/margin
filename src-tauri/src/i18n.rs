@@ -6,7 +6,10 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-const SUPPORTED: [&str; 5] = ["en", "de", "fr", "es", "it"];
+/// The locales named by their language alone; Portuguese and Chinese also
+/// need the region or script (see `locale_for_tag`). Same rules as the page
+/// (src/i18n/index.ts).
+const SIMPLE: [&str; 8] = ["en", "de", "fr", "es", "it", "ja", "ko", "ru"];
 
 fn catalogue_json(locale: &str) -> Option<&'static str> {
     match locale {
@@ -14,18 +17,37 @@ fn catalogue_json(locale: &str) -> Option<&'static str> {
         "fr" => Some(include_str!("../../src/i18n/fr.json")),
         "es" => Some(include_str!("../../src/i18n/es.json")),
         "it" => Some(include_str!("../../src/i18n/it.json")),
+        "ja" => Some(include_str!("../../src/i18n/ja.json")),
+        "ko" => Some(include_str!("../../src/i18n/ko.json")),
+        "ru" => Some(include_str!("../../src/i18n/ru.json")),
+        "pt-BR" => Some(include_str!("../../src/i18n/pt-BR.json")),
+        "pt-PT" => Some(include_str!("../../src/i18n/pt-PT.json")),
+        "zh-Hans" => Some(include_str!("../../src/i18n/zh-Hans.json")),
+        "zh-Hant" => Some(include_str!("../../src/i18n/zh-Hant.json")),
         _ => None,
+    }
+}
+
+/// The Margin locale for one preferred-language tag: Portuguese is Brazilian
+/// unless a region says otherwise; Chinese is Simplified unless the script or
+/// region (Taiwan, Hong Kong, Macau) says Traditional.
+fn locale_for_tag(tag: &str) -> Option<&'static str> {
+    let lower = tag.to_ascii_lowercase();
+    let mut parts = lower.split(['-', '_']);
+    let base = parts.next().unwrap_or_default();
+    let rest: Vec<&str> = parts.collect();
+    match base {
+        "zh" if rest.iter().any(|p| matches!(*p, "hant" | "tw" | "hk" | "mo")) => Some("zh-Hant"),
+        "zh" => Some("zh-Hans"),
+        "pt" if rest.iter().any(|p| p.len() == 2 && *p != "br") => Some("pt-PT"),
+        "pt" => Some("pt-BR"),
+        _ => SIMPLE.iter().copied().find(|s| *s == base),
     }
 }
 
 /// The first preferred language Margin speaks, else English.
 pub fn pick(preferred: &[String]) -> &'static str {
-    preferred
-        .iter()
-        .filter_map(|tag| tag.split(['-', '_']).next())
-        .map(str::to_ascii_lowercase)
-        .find_map(|base| SUPPORTED.iter().copied().find(|s| *s == base))
-        .unwrap_or("en")
+    preferred.iter().find_map(|tag| locale_for_tag(tag)).unwrap_or("en")
 }
 
 #[cfg(target_os = "macos")]
@@ -111,8 +133,15 @@ mod tests {
     fn picks_the_first_supported_language() {
         let v = |xs: &[&str]| xs.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(pick(&v(&["de-DE", "en-US"])), "de");
-        assert_eq!(pick(&v(&["ja-JP", "fr_CA"])), "fr");
-        assert_eq!(pick(&v(&["ja"])), "en");
+        assert_eq!(pick(&v(&["sv-SE", "fr_CA"])), "fr");
+        assert_eq!(pick(&v(&["sv"])), "en");
+        assert_eq!(pick(&v(&["ja-JP"])), "ja");
+        assert_eq!(pick(&v(&["pt-BR"])), "pt-BR");
+        assert_eq!(pick(&v(&["pt"])), "pt-BR");
+        assert_eq!(pick(&v(&["pt-PT"])), "pt-PT");
+        assert_eq!(pick(&v(&["zh-Hans-CN"])), "zh-Hans");
+        assert_eq!(pick(&v(&["zh-Hant-TW"])), "zh-Hant");
+        assert_eq!(pick(&v(&["zh-HK"])), "zh-Hant");
         assert_eq!(pick(&[]), "en");
     }
 
@@ -123,7 +152,7 @@ mod tests {
 
     #[test]
     fn every_catalogue_is_valid_json() {
-        for locale in ["de", "fr", "es", "it"] {
+        for locale in ["de", "fr", "es", "it", "ja", "ko", "ru", "pt-BR", "pt-PT", "zh-Hans", "zh-Hant"] {
             let parsed: Result<HashMap<String, String>, _> = serde_json::from_str(catalogue_json(locale).unwrap());
             assert!(parsed.is_ok(), "{locale}.json");
         }

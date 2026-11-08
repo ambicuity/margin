@@ -7,18 +7,31 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01362D93A3467931ED139AAB /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 398A3066F83395926F1CFA77 /* InfoPlist.strings */; };
 		299814393FFBF154FAD94CA8 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F3673D372C5ABDD1AD6E7067 /* QuartzCore.framework */; };
 		3036F7131E55779ABF15BD58 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 02B7F8347F94B067E6B27396 /* LaunchScreen.storyboard */; };
 		31585529C029A01BE249A285 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E81BD6B453D87B7F7B1597B /* CoreGraphics.framework */; };
 		324A1E9A4258E7911D4DAC39 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9FACFFCB6E3743955F72464C /* Security.framework */; };
+		34EA1234C55D96B91CC971CC /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = E2BEFB2D9BF19DEF221022B2 /* InfoPlist.strings */; };
 		53CDD0ACFBE8BDF1550B2E53 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 682535EEFE1DA20BE07B123C /* main.mm */; };
 		5C516481BCA83A182C2BCC94 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 3842AE2A64FB9933D0400EA4 /* assets */; };
 		618672DC8A5E0605441C9935 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E2B15F176E4B041AE33EEEA /* UIKit.framework */; };
+		761F8862A78C0FA030897047 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 75901D8EA6C90414EA7DA553 /* InfoPlist.strings */; };
+		7D87F6EC40C50AD84C7CBA19 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7C6F483578C526896D3BE02D /* InfoPlist.strings */; };
 		836D84C5F07860664DAF79C8 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D8F57162F5CC7AEDD55F173D /* WebKit.framework */; };
+		8C2AF33A35DE55A250014720 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 204EF298E6815B8D5884C47E /* InfoPlist.strings */; };
 		9D59FB167BB4E699DA17D1E9 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04B56F58E2E44DDE1D67E7B7 /* MetalKit.framework */; };
+		A1A50915EE9C7972BB2F6F1F /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7B7747B357C8A4750327D394 /* InfoPlist.strings */; };
+		A3707E85665EC7266819931B /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D986503927A03C8F056FF88C /* InfoPlist.strings */; };
+		A6B75F61A66DEC6BF2782BCF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2B3D9F05D2292DD767450727 /* InfoPlist.strings */; };
+		B11FD2A75DDDC1696831DE96 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A301FE25045035A2BBEEE6A9 /* InfoPlist.strings */; };
+		BF31F9DAEED8CA7C7BE362AD /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4AE1A011507DAF6601E3A08B /* InfoPlist.strings */; };
+		C1389F87F1C72BC046B7A8F9 /* MarginIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35257E624A9A088183D24C27 /* MarginIntents.swift */; };
 		C6BD59C055C986EA4A77FDA2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AF1DE57E7D9CF13BB2E0E038 /* Assets.xcassets */; };
 		C869023DDFE275D42F3FBF29 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 39EEC6A55698228E08917A52 /* libapp.a */; };
+		E5804F8EA163193732E78069 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = DB91804BDBEE244A7CB6FBD1 /* InfoPlist.strings */; };
 		E68F6CFDAED6503ABB4044A5 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE1209BFDECB28E00189B168 /* Metal.framework */; };
+		EB6C21AE4DA2FBA96F53D5D8 /* MarginQuickActions.m in Sources */ = {isa = PBXBuildFile; fileRef = BFD549E7D3B29BAABE7F1929 /* MarginQuickActions.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,39 +48,59 @@
 		1CC7FF6B6BDBB3A83A7920A7 /* providers.rs */ = {isa = PBXFileReference; path = providers.rs; sourceTree = "<group>"; };
 		1E81BD6B453D87B7F7B1597B /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		2024346319647AA1FCA3468D /* scripting.rs */ = {isa = PBXFileReference; path = scripting.rs; sourceTree = "<group>"; };
+		204EF298E6815B8D5884C47E /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		2887A368A529EC983580879F /* atomic.rs */ = {isa = PBXFileReference; path = atomic.rs; sourceTree = "<group>"; };
 		2941FC03539D2578F9B2AD79 /* keys.rs */ = {isa = PBXFileReference; path = keys.rs; sourceTree = "<group>"; };
+		2B3D9F05D2292DD767450727 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		306B9C1792E7B1C53FA262A6 /* bindings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bindings.h; sourceTree = "<group>"; };
+		35257E624A9A088183D24C27 /* MarginIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginIntents.swift; sourceTree = "<group>"; };
 		3631B67502ACE60C56CA6597 /* seed.rs */ = {isa = PBXFileReference; path = seed.rs; sourceTree = "<group>"; };
 		382910B1631877FDFB7BDDD6 /* menu.rs */ = {isa = PBXFileReference; path = menu.rs; sourceTree = "<group>"; };
 		3842AE2A64FB9933D0400EA4 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
+		398A3066F83395926F1CFA77 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		39EEC6A55698228E08917A52 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		3C62989F1C60D200A0B632E5 /* settings_window.rs */ = {isa = PBXFileReference; path = settings_window.rs; sourceTree = "<group>"; };
 		3D65B38ECEA3357450C69443 /* templates.rs */ = {isa = PBXFileReference; path = templates.rs; sourceTree = "<group>"; };
 		439C0758F70B774F510B5E4D /* authors.rs */ = {isa = PBXFileReference; path = authors.rs; sourceTree = "<group>"; };
 		441876D6E4FDFD890ACBAA40 /* lock.rs */ = {isa = PBXFileReference; path = lock.rs; sourceTree = "<group>"; };
 		474820716F958B9E4ED271B1 /* versions.rs */ = {isa = PBXFileReference; path = versions.rs; sourceTree = "<group>"; };
+		4AE1A011507DAF6601E3A08B /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		4C3C31D128094B03CE59CB67 /* library_folder.rs */ = {isa = PBXFileReference; path = library_folder.rs; sourceTree = "<group>"; };
+		4F02010118949394A0A92826 /* form_accessory.rs */ = {isa = PBXFileReference; path = form_accessory.rs; sourceTree = "<group>"; };
 		5CBB4A1ADBD7A0CD3A377294 /* textcheck.rs */ = {isa = PBXFileReference; path = textcheck.rs; sourceTree = "<group>"; };
 		637E68C84DCDB27D043B925A /* models.rs */ = {isa = PBXFileReference; path = models.rs; sourceTree = "<group>"; };
 		682535EEFE1DA20BE07B123C /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
+		757F6760ADB052FE93A25249 /* haptics.rs */ = {isa = PBXFileReference; path = haptics.rs; sourceTree = "<group>"; };
+		75901D8EA6C90414EA7DA553 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7B50D2A39F779A7B4D6CF7C0 /* print.rs */ = {isa = PBXFileReference; path = print.rs; sourceTree = "<group>"; };
+		7B7747B357C8A4750327D394 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = "pt-PT.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		7BFD8BA161B8A34C8A3444E5 /* writing_tools.rs */ = {isa = PBXFileReference; path = writing_tools.rs; sourceTree = "<group>"; };
+		7C6F483578C526896D3BE02D /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		81E326B61ED92E1D1EECF952 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		86DBAF281BA41AC08973B687 /* display.rs */ = {isa = PBXFileReference; path = display.rs; sourceTree = "<group>"; };
 		881154BB3E4020E9A4FE9E00 /* files.rs */ = {isa = PBXFileReference; path = files.rs; sourceTree = "<group>"; };
+		89D37F475484323BE30071D3 /* archive.rs */ = {isa = PBXFileReference; path = archive.rs; sourceTree = "<group>"; };
+		93314B4FC236FEBE26A75901 /* presenter.rs */ = {isa = PBXFileReference; path = presenter.rs; sourceTree = "<group>"; };
 		94D5787122AAF8BE325673A0 /* tree.rs */ = {isa = PBXFileReference; path = tree.rs; sourceTree = "<group>"; };
 		952A56DA1FB6B5F82D8A38E6 /* i18n.rs */ = {isa = PBXFileReference; path = i18n.rs; sourceTree = "<group>"; };
 		959C6B4D1497AE0AE9009402 /* meta.rs */ = {isa = PBXFileReference; path = meta.rs; sourceTree = "<group>"; };
 		9FACFFCB6E3743955F72464C /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		A05EFDE02973F7828BF2B305 /* root.rs */ = {isa = PBXFileReference; path = root.rs; sourceTree = "<group>"; };
+		A301FE25045035A2BBEEE6A9 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		AE0FEEABFFDC301C72084795 /* convert.rs */ = {isa = PBXFileReference; path = convert.rs; sourceTree = "<group>"; };
 		AF1DE57E7D9CF13BB2E0E038 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BFD549E7D3B29BAABE7F1929 /* MarginQuickActions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MarginQuickActions.m; sourceTree = "<group>"; };
+		C3805C1AD0575F882A9BDC1D /* share.rs */ = {isa = PBXFileReference; path = share.rs; sourceTree = "<group>"; };
 		CB6FC0422523FC425685A7C1 /* watch.rs */ = {isa = PBXFileReference; path = watch.rs; sourceTree = "<group>"; };
 		CE1209BFDECB28E00189B168 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		D8F57162F5CC7AEDD55F173D /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		D986503927A03C8F056FF88C /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		DB91804BDBEE244A7CB6FBD1 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		DBC06F4130273E25783A4732 /* mod.rs */ = {isa = PBXFileReference; path = mod.rs; sourceTree = "<group>"; };
 		E1571E8C2906A3B633786AF7 /* menu.rs */ = {isa = PBXFileReference; path = menu.rs; sourceTree = "<group>"; };
+		E2BEFB2D9BF19DEF221022B2 /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		E3007A9DE752918E4116ACD8 /* settings_window.rs */ = {isa = PBXFileReference; path = settings_window.rs; sourceTree = "<group>"; };
+		E5100A1870142D7A8425597D /* launch_links.rs */ = {isa = PBXFileReference; path = launch_links.rs; sourceTree = "<group>"; };
 		EEDC63D5A3C611C23EAFCBAA /* live_tests.rs */ = {isa = PBXFileReference; path = live_tests.rs; sourceTree = "<group>"; };
 		F3673D372C5ABDD1AD6E7067 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		FBC720DFA1D01F55B0A32344 /* app_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = app_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -112,6 +145,17 @@
 			children = (
 				007E478DB8BC37A788C4730F /* app_iOS.entitlements */,
 				81E326B61ED92E1D1EECF952 /* Info.plist */,
+				398A3066F83395926F1CFA77 /* InfoPlist.strings */,
+				A301FE25045035A2BBEEE6A9 /* InfoPlist.strings */,
+				7C6F483578C526896D3BE02D /* InfoPlist.strings */,
+				75901D8EA6C90414EA7DA553 /* InfoPlist.strings */,
+				204EF298E6815B8D5884C47E /* InfoPlist.strings */,
+				DB91804BDBEE244A7CB6FBD1 /* InfoPlist.strings */,
+				4AE1A011507DAF6601E3A08B /* InfoPlist.strings */,
+				7B7747B357C8A4750327D394 /* InfoPlist.strings */,
+				2B3D9F05D2292DD767450727 /* InfoPlist.strings */,
+				D986503927A03C8F056FF88C /* InfoPlist.strings */,
+				E2BEFB2D9BF19DEF221022B2 /* InfoPlist.strings */,
 			);
 			path = app_iOS;
 			sourceTree = "<group>";
@@ -127,6 +171,7 @@
 		3C63213F14A8C7DD5D811C51 /* commands */ = {
 			isa = PBXGroup;
 			children = (
+				89D37F475484323BE30071D3 /* archive.rs */,
 				2887A368A529EC983580879F /* atomic.rs */,
 				439C0758F70B774F510B5E4D /* authors.rs */,
 				881154BB3E4020E9A4FE9E00 /* files.rs */,
@@ -156,14 +201,20 @@
 			children = (
 				AE0FEEABFFDC301C72084795 /* convert.rs */,
 				86DBAF281BA41AC08973B687 /* display.rs */,
+				4F02010118949394A0A92826 /* form_accessory.rs */,
+				757F6760ADB052FE93A25249 /* haptics.rs */,
 				952A56DA1FB6B5F82D8A38E6 /* i18n.rs */,
+				E5100A1870142D7A8425597D /* launch_links.rs */,
 				17B52554D60D361AFE791C3E /* lib.rs */,
+				4C3C31D128094B03CE59CB67 /* library_folder.rs */,
 				441876D6E4FDFD890ACBAA40 /* lock.rs */,
 				1631E4CFBB715FFDBF919C8C /* main.rs */,
 				382910B1631877FDFB7BDDD6 /* menu.rs */,
+				93314B4FC236FEBE26A75901 /* presenter.rs */,
 				7B50D2A39F779A7B4D6CF7C0 /* print.rs */,
 				2024346319647AA1FCA3468D /* scripting.rs */,
 				3C62989F1C60D200A0B632E5 /* settings_window.rs */,
+				C3805C1AD0575F882A9BDC1D /* share.rs */,
 				5CBB4A1ADBD7A0CD3A377294 /* textcheck.rs */,
 				CB6FC0422523FC425685A7C1 /* watch.rs */,
 				7BFD8BA161B8A34C8A3444E5 /* writing_tools.rs */,
@@ -231,9 +282,25 @@
 			isa = PBXGroup;
 			children = (
 				682535EEFE1DA20BE07B123C /* main.mm */,
+				35257E624A9A088183D24C27 /* MarginIntents.swift */,
+				BFD549E7D3B29BAABE7F1929 /* MarginQuickActions.m */,
 				329C38BE5E8B40354375D0D0 /* bindings */,
 			);
 			path = app;
+			sourceTree = "<group>";
+		};
+		"TEMP_91473C3C-FA94-48DE-8DF5-A8E4128C26D0" /* x86_64 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = x86_64;
+			sourceTree = "<group>";
+		};
+		"TEMP_A1C79818-265D-4F78-9382-4FCE64AB9533" /* arm64 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = arm64;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -275,7 +342,18 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				de,
 				en,
+				es,
+				fr,
+				it,
+				ja,
+				ko,
+				"pt-BR",
+				"pt-PT",
+				ru,
+				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 87648061424F20D5D4871E9E;
 			minimizedProjectReferenceProxies = 1;
@@ -295,6 +373,17 @@
 			buildActionMask = 2147483647;
 			files = (
 				C6BD59C055C986EA4A77FDA2 /* Assets.xcassets in Resources */,
+				01362D93A3467931ED139AAB /* InfoPlist.strings in Resources */,
+				A3707E85665EC7266819931B /* InfoPlist.strings in Resources */,
+				8C2AF33A35DE55A250014720 /* InfoPlist.strings in Resources */,
+				B11FD2A75DDDC1696831DE96 /* InfoPlist.strings in Resources */,
+				761F8862A78C0FA030897047 /* InfoPlist.strings in Resources */,
+				E5804F8EA163193732E78069 /* InfoPlist.strings in Resources */,
+				34EA1234C55D96B91CC971CC /* InfoPlist.strings in Resources */,
+				BF31F9DAEED8CA7C7BE362AD /* InfoPlist.strings in Resources */,
+				A6B75F61A66DEC6BF2782BCF /* InfoPlist.strings in Resources */,
+				7D87F6EC40C50AD84C7CBA19 /* InfoPlist.strings in Resources */,
+				A1A50915EE9C7972BB2F6F1F /* InfoPlist.strings in Resources */,
 				3036F7131E55779ABF15BD58 /* LaunchScreen.storyboard in Resources */,
 				5C516481BCA83A182C2BCC94 /* assets in Resources */,
 			);
@@ -331,6 +420,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1389F87F1C72BC046B7A8F9 /* MarginIntents.swift in Sources */,
+				EB6C21AE4DA2FBA96F53D5D8 /* MarginQuickActions.m in Sources */,
 				53CDD0ACFBE8BDF1550B2E53 /* main.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -362,8 +453,9 @@
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = engineer.riteshrana.margin;
-				PRODUCT_NAME = "Margin";
+				PRODUCT_NAME = Margin;
 				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
 			};
@@ -449,8 +541,9 @@
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = engineer.riteshrana.margin;
-				PRODUCT_NAME = "Margin";
+				PRODUCT_NAME = Margin;
 				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
 			};

@@ -9,7 +9,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const catalogue = (lang: string): Record<string, string> =>
   JSON.parse(readFileSync(resolve(HERE, `../src/i18n/${lang}.json`), 'utf8'));
 
-for (const [lang, locale] of [['fr', 'fr-FR'], ['es', 'es-ES'], ['it', 'it-IT']] as const) {
+for (const [lang, locale] of [
+  ['fr', 'fr-FR'], ['es', 'es-ES'], ['it', 'it-IT'],
+  // Other scripts, and picking by region: zh-CN is Simplified, pt-BR Brazilian.
+  ['ja', 'ja-JP'], ['ru', 'ru-RU'], ['zh-Hans', 'zh-CN'], ['pt-BR', 'pt-BR'],
+] as const) {
   test.describe(lang, () => {
     test.use({ locale });
     const tr = catalogue(lang);
@@ -37,7 +41,8 @@ for (const [lang, locale] of [['fr', 'fr-FR'], ['es', 'es-ES'], ['it', 'it-IT']]
 
       await page.locator('.cm-content').focus();
       await page.keyboard.press('Meta+j');
-      const whole = say('The whole document · {n} word|The whole document · {n} words').split('|')[1]!.split('·')[0]!.trim();
+      // The last plural form: one in Japanese and Chinese, three in Russian, two elsewhere.
+      const whole = say('The whole document · {n} word|The whole document · {n} words').split('|').pop()!.split('·')[0]!.trim();
       await expect(page.getByRole('dialog', { name: say('Assistant') })).toContainText(whole);
     });
   });
