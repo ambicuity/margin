@@ -40,14 +40,22 @@ futures-util = "0.3"
 keyring = { version = "3", features = ["apple-native"] }
 tokio = { version = "1", features = ["sync", "time"] }
 url = "2"
+# Library archives (src/commands/archive.rs): deflate only, pure Rust, builds for iOS too.
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # Apple frameworks shared by the Mac and iPhone/iPad: Foundation and
 # LocalAuthentication (the app lock, src/lock.rs). Versions match what wry uses.
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSLocale", "NSArray", "NSScriptCommand", "NSDictionary", "NSValue", "NSError", "NSRange", "NSObjCRuntime"] }
+objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSLocale", "NSArray", "NSScriptCommand", "NSDictionary", "NSValue", "NSError", "NSRange", "NSObjCRuntime", "NSURL", "NSData"] }
 objc2-local-authentication = { version = "0.3", features = ["LAContext", "LAError", "LABiometryType", "block2"] }
 block2 = "0.6"
+
+# iPhone and iPad only: haptics, spelling (UITextChecker), the share sheet, the
+# folder picker and printing (src/ios).
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2-ui-kit = { version = "0.3", features = ["objc2-uniform-type-identifiers"] }
+objc2-uniform-type-identifiers = { version = "0.3", features = ["UTType", "UTCoreTypes"] }
 
 # The Mac only: native printing with a job title (src/print.rs), display
 # settings (src/display.rs), the menu bar, spelling and Writing Tools.

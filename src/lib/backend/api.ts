@@ -130,8 +130,15 @@ export function createTauriBackend(): Backend {
     readTemplate: (name) => invoke<TemplateFiles>('read_template', { name }),
     importTemplate: (path) => invoke<string>('import_template', { path }),
     saveBytes: (absPath, bytes) => invoke<void>('save_bytes', { absPath, bytes: Array.from(bytes) }),
-    pickFolder: () => open({ directory: true }).then((p) => (typeof p === 'string' ? p : null)),
+    // iOS: the document picker, kept with a bookmark so the library opens again next launch (src-tauri/src/library_folder.rs).
+    pickFolder: (purpose) => (can('folderBookmarks')
+      ? invoke<string | null>('pick_folder', { keep: purpose === 'library' })
+      : open({ directory: true }).then((p) => (typeof p === 'string' ? p : null))),
     pickSavePath: (defaultName) => save({ defaultPath: defaultName }),
+    shareFile: (name, bytes) => invoke<void>('share_file', { name, bytes: Array.from(bytes) }),
+    archiveLibrary: (name, dest) => invoke<number>('archive_library', { name, dest }),
+    restoreArchive: (path) => invoke<string>('restore_archive', { path }),
+    pickArchive: () => open({ filters: [{ name: t('Library archive'), extensions: ['zip'] }] }).then((p) => (typeof p === 'string' ? p : null)),
     pickImport: () =>
       open({ multiple: true, filters: [{ name: t('Documents'), extensions: IMPORT_EXTENSIONS }] }).then(toList),
     openExternal: (url) => openUrl(url),

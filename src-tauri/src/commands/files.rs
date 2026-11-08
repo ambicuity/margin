@@ -14,7 +14,7 @@ use super::versions::move_history;
 use super::{join_rel, name_of, parent_of, resolve, still_inside, valid_name};
 
 /// Largest export written through a save dialog.
-const MAX_SAVE_BYTES: usize = 200 * 1024 * 1024;
+pub(crate) const MAX_SAVE_BYTES: usize = 200 * 1024 * 1024;
 /// Largest image copied into the library.
 const MAX_IMAGE_BYTES: u64 = 50 * 1024 * 1024;
 /// Image types Margin imports (as File ▸ Import and Insert Image offer them).

@@ -12,6 +12,7 @@ import { useDialogFocus } from '../shared/useDialogFocus';
 import { EmptyState } from '../shared/EmptyState';
 import { ClockIcon } from '../shared/icons';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 
 const NO_VERSIONS: never[] = [];
 
@@ -46,7 +47,7 @@ function VersionList({ rows, selected, empty, onPick }: { rows: HistoryRow[]; se
       {empty ? (
         <div className="history__empty">
           <strong>{t('No earlier versions yet')}</strong>
-          <span>{t('Versions are saved automatically while you write, and every time you press ⌘S.')}</span>
+          <span>{can('shortcutHints') ? t('Versions are saved automatically while you write, and every time you press ⌘S.') : t('Versions are saved automatically while you write, and every time you save.')}</span>
         </div>
       ) : null}
     </div>

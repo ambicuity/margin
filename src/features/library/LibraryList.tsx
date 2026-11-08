@@ -25,6 +25,7 @@ import { useRowSelection } from './useRowSelection';
 import { onRenameRequest } from '../palette/intents';
 import './library.css';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 
 const rowDomId = (index: number): string => `lib-row-${index}`;
 
@@ -50,7 +51,7 @@ export function emptyCopy(cwd: string, filter: string): EmptyCopy {
   if (cwd.startsWith('tag:')) {
     return { kind: 'tag', title: t('No files with this tag'), detail: t('Write the tag anywhere in a document to list it here.') };
   }
-  return { kind: 'folder', title: t('This folder is empty'), detail: t('Press ⌘N to start a document here.') };
+  return { kind: 'folder', title: t('This folder is empty'), detail: can('shortcutHints') ? t('Press ⌘N to start a document here.') : t('Tap + to start a document here.') };
 }
 
 const EMPTY_ICONS: Record<EmptyKind, ReactNode> = {

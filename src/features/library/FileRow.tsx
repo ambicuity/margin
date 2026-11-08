@@ -38,6 +38,7 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
   const classes = ['lib-row', 'lib-row--file', active ? 'lib-row--active' : '', selected ? 'lib-row--selected' : '',
     cursor ? 'lib-row--cursor' : '', swipe.moving ? '' : 'lib-row--settling'].filter(Boolean).join(' ');
   const click = (e: MouseEvent<HTMLDivElement>): void => {
+    if (swipe.consumeSwipeClick()) return;
     if (!swipe.closeIfOpen()) onClick(e);
   };
 
@@ -50,7 +51,7 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
   return (
     // Swipe left to show the Trash button behind the row (swipe.ts). Keyboard and
     // VoiceOver users have the same action in the row's menu and with ⌘⌫.
-    <div className="lib-swipe" onWheel={swipe.onWheel}>
+    <div className="lib-swipe" onWheel={swipe.onWheel} {...swipe.touch}>
       {swipe.offset < 0 && (
         <button type="button" className={swipe.armed ? 'lib-swipe__trash lib-swipe__trash--armed' : 'lib-swipe__trash'} style={{ width: -swipe.offset }} tabIndex={-1} aria-label={label} title={label}
           onMouseDown={(e) => e.stopPropagation()} onClick={(e) => {

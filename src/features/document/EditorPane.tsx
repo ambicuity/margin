@@ -18,11 +18,12 @@ import type { AuthorSpan } from '../../lib/authors/spans';
 import { useAuthors } from '../../stores/authors';
 import { activeModes } from '../modes/modes';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 
 function MissingNotice() {
   const missing = useEditor((s) => s.activeId !== null && s.missing.includes(s.activeId));
   if (!missing) return null;
-  return <div className="editor-pane__notice" role="status">{t('This file was moved or deleted outside Margin. Your text is kept here; press ⌘S to save it again.')}</div>;
+  return <div className="editor-pane__notice" role="status">{can('shortcutHints') ? t('This file was moved or deleted outside Margin. Your text is kept here; press ⌘S to save it again.') : t('This file was moved or deleted outside Margin. Your text is kept here; choose Save in Commands to save it again.')}</div>;
 }
 
 function useEditorCallbacks(files: { id: string; name: string }[]) {
@@ -117,7 +118,7 @@ export function EditorPane() {
           snippets={settings.snippets}
           smartQuotes={settings.smartQuotes}
           spell={settings.spell}
-          grammar={settings.grammar}
+          grammar={settings.grammar && can('grammar')}
           languageAuto={settings.language === 'auto'}
           language={language}
           font={settings.editorFont}

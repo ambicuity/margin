@@ -4,6 +4,7 @@ import { useView } from '../../stores/view';
 import { loadLibrary, resetStores } from '../../test/stores';
 import { getBackend, setBackendForTests, WELCOME_LIBRARY } from '../../lib/backend';
 import type { MockBackend } from '../../lib/backend/mock';
+import { setPlatformForTests } from '../../platform';
 
 let backend: MockBackend;
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
@@ -78,5 +79,24 @@ describe('exportDoc', () => {
     await expect(exportDoc('docx')).resolves.toBeUndefined();
     expect(useView.getState().toast).toBe('Couldn’t export Welcome.docx: dialog broke');
   });
-});
 
+  describe('on iPhone and iPad', () => {
+    afterEach(() => setPlatformForTests(null));
+
+    it('hands the named file to the share sheet instead of a save dialog', async () => {
+      setPlatformForTests('ios');
+      await exportDoc('docx');
+      expect(backend.pickSavePath).not.toHaveBeenCalled();
+      expect(backend.saveBytes).not.toHaveBeenCalled();
+      expect(backend.shared.map((f) => f.name)).toEqual(['Welcome.docx']);
+      expect(backend.shared[0]!.bytes[0]).toBe(0x50);
+    });
+
+    it('a failed share says so, with the reason', async () => {
+      setPlatformForTests('ios');
+      backend.shareFile = vi.fn(async () => { throw new Error('Margin is locked.'); });
+      await exportDoc('html');
+      expect(useView.getState().toast).toBe('Couldn’t export Welcome.html: Margin is locked.');
+    });
+  });
+});

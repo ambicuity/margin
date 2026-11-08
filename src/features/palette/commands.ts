@@ -5,6 +5,7 @@ import registry from './commandIds.json';
 import { kbdGlyphs } from './accelerators';
 import type { Behaviors, Command } from './commandTypes';
 import { flash } from './commandContext';
+import { can, type Capabilities } from '../../platform';
 import { EDIT_COMMANDS } from './editCommands';
 import { FILE_COMMANDS } from './fileCommands';
 import { MODE_COMMANDS } from './modeCommands';
@@ -34,10 +35,24 @@ function toCommand(entry: RegistryEntry): Command {
 
 let cache: Command[] | null = null;
 
-/** One Command per registry entry, in registry order. Behaviours read stores lazily. */
+/** Commands only some devices can carry out (src/platform); the rest are everywhere. */
+const NEEDS: Readonly<Partial<Record<string, keyof Capabilities>>> = {
+  writingTools: 'writingToolsButton',
+  toggleGrammar: 'grammar',
+  exportPdf: 'print',
+  revealInFinder: 'revealFile',
+};
+
+/** Whether this device can run command `id`: the palette and shortcuts offer only those. */
+export const isAvailable = (id: string): boolean => {
+  const needs = NEEDS[id];
+  return needs === undefined || can(needs);
+};
+
+/** One Command per registry entry this device can run, in registry order. Behaviours read stores lazily. */
 export function buildCommands(): Command[] {
   if (!cache) cache = (registry.commands as RegistryEntry[]).map(toCommand);
-  return cache;
+  return cache.filter((c) => isAvailable(c.id));
 }
 
 export function findCommand(id: string): Command | undefined {

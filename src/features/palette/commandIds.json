@@ -149,6 +149,16 @@
       "accelerator": "CmdOrCtrl+P"
     },
     {
+      "id": "exportArchive",
+      "group": "file",
+      "label": "Export Library Archive…"
+    },
+    {
+      "id": "restoreArchive",
+      "group": "file",
+      "label": "Restore Library Archive…"
+    },
+    {
       "id": "moveToTrash",
       "group": "file",
       "label": "Move to Trash"

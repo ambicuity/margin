@@ -126,6 +126,12 @@
 /* Swipe left on a file (swipe.ts): the row slides over a red Trash button. */
 .lib-swipe {
   position: relative;
+  /* Touch: vertical drags scroll the list; horizontal ones are the swipe (swipe.ts). */
+  touch-action: pan-y;
+  /* A held touch opens Margin's menu (app/longPress.ts), not iOS's link/text callout. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .lib-row--settling {

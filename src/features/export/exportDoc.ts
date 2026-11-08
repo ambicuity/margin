@@ -115,7 +115,7 @@ export async function exportDoc(kind: ExportKind): Promise<void> {
     return;
   }
   if (kind === 'pdf') {
-    // PDF is printed to a file through the system print panel, which iPhone and iPad don't offer here yet.
+    // PDF goes through the system print panel (on the Mac Save as PDF, on iOS the print preview's Share).
     if (!can('print')) {
       flash(t('PDF export isn’t available on this device yet. Export as HTML or Word instead.'));
       return;
@@ -128,6 +128,11 @@ export async function exportDoc(kind: ExportKind): Promise<void> {
     const payload = await payloadFor(kind, doc);
     name = payload.fileName;
     const backend = getBackend();
+    // iPhone and iPad have no save dialog: the share sheet saves to Files, AirDrops, mails…
+    if (can('shareSheet')) {
+      await backend.shareFile(payload.fileName, payload.bytes);
+      return;
+    }
     const path = await backend.pickSavePath(payload.fileName);
     if (!path) return;
     name = basename(path);

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import registry from './commandIds.json';
-import { buildCommands, runCommand } from './commands';
+import { buildCommands, findCommand, runCommand } from './commands';
+import { setPlatformForTests } from '../../platform';
 import { kbdGlyphs, parseAccelerator } from './accelerators';
 import { useEditor } from '../../stores/editor';
 import { useLibrary } from '../../stores/library';
@@ -130,5 +131,24 @@ describe('distraction free', () => {
     expect(byId('toggleStatistics').disabled?.()).toBe(true);
     useView.setState({ preview: true, layout: 'split' });
     expect(byId('toggleOutline').disabled?.()).toBe(false);
+  });
+});
+
+describe('commands a device can’t run', () => {
+  afterEach(() => setPlatformForTests(null));
+
+  it('iPhone and iPad leave out Writing Tools, grammar and Show in Finder', () => {
+    setPlatformForTests('ios');
+    const ids = buildCommands().map((c) => c.id);
+    for (const id of ['writingTools', 'toggleGrammar', 'revealInFinder']) expect(ids).not.toContain(id);
+    expect(ids).toContain('exportWord');
+    expect(ids).toContain('exportPdf');
+    expect(findCommand('revealInFinder')).toBeUndefined();
+  });
+
+  it('the Mac has them all', () => {
+    setPlatformForTests('macos');
+    const ids = buildCommands().map((c) => c.id);
+    for (const id of ['writingTools', 'toggleGrammar', 'exportPdf', 'revealInFinder']) expect(ids).toContain(id);
   });
 });

@@ -69,6 +69,7 @@ const SEPARATOR_AFTER: &[&str] = &[
     "moveTo",
     "revealInFinder",
     "exportPdf",
+    "restoreArchive",
     "heading3",
     "link",
     "quote",

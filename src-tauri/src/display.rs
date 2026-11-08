@@ -34,18 +34,6 @@ mod tests {
     }
 }
 
-/// One "alignment" tap on a Force Touch trackpad, played when a panel divider
-/// settles on its default width. Synchronous, so it runs on the main thread.
-#[tauri::command]
-pub fn haptic_align() {
-    #[cfg(target_os = "macos")]
-    {
-        use objc2_app_kit::{NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime, NSHapticFeedbackPerformer};
-        NSHapticFeedbackManager::defaultPerformer()
-            .performFeedbackPattern_performanceTime(NSHapticFeedbackPattern::Alignment, NSHapticFeedbackPerformanceTime::Now);
-    }
-}
-
 /// The macOS accent colour as sRGB 0–1 channels, or `None` when the person has
 /// chosen Multicolor (System Settings ▸ Appearance), which lets each app keep its
 /// own accent. The frontend keeps only hue and chroma (src/app/systemAccent.ts).

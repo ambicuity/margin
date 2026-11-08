@@ -97,8 +97,23 @@ export interface Backend {
   search(query: string, limit: number): Promise<Hit[]>;
   importImage(srcAbs: string, parent: string): Promise<string>;
   saveBytes(absPath: string, bytes: Uint8Array): Promise<void>;
-  pickFolder(): Promise<string | null>;
+  /**
+   * A folder chosen by the writer, or null when cancelled. 'library': it becomes the library
+   * and stays reachable across launches (iOS keeps a bookmark); 'import': only read now.
+   */
+  pickFolder(purpose: 'library' | 'import'): Promise<string | null>;
   pickSavePath(defaultName: string): Promise<string | null>;
+  /**
+   * Writes the whole library as a .zip named `name`: to `dest` (a save-panel path) or, when null,
+   * to the share sheet (iOS). Resolves to the number of files archived.
+   */
+  archiveLibrary(name: string, dest: string | null): Promise<number>;
+  /** Unpacks a library archive into a new "Restored …" folder; resolves to its library-relative id. */
+  restoreArchive(path: string): Promise<string>;
+  /** A .zip chosen by the writer, or null. */
+  pickArchive(): Promise<string | null>;
+  /** iPhone and iPad: hands a named file to the share sheet (Save to Files, AirDrop, Mail…). */
+  shareFile(name: string, bytes: Uint8Array): Promise<void>;
   pickImport(): Promise<string[]>;
   openExternal(url: string): Promise<void>;
   /** Opens the system print panel for the current page (PDF export). */

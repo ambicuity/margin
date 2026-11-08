@@ -4,5 +4,12 @@
     "iOS": {
       "minimumSystemVersion": "16.0"
     }
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        { "scheme": ["margin"], "appLink": false }
+      ]
+    }
   }
 }

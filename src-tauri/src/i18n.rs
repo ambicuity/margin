@@ -76,15 +76,31 @@ pub fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
-/// Opens System Settings ▸ General ▸ Language & Region, where the Mac (and
-/// each app) gets its language.
+/// Opens where Margin's language is chosen: on the Mac System Settings ▸
+/// General ▸ Language & Region; on iPhone and iPad Margin's own page in the
+/// Settings app (Language appears there because Margin declares its localizations).
 #[tauri::command]
 pub fn open_language_settings() -> Result<(), String> {
-    std::process::Command::new("open")
-        .arg("x-apple.systempreferences:com.apple.Localization-Settings.extension")
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    #[cfg(target_os = "ios")]
+    {
+        use objc2::MainThreadMarker;
+        use objc2_foundation::{NSDictionary, NSURL};
+        use objc2_ui_kit::{UIApplication, UIApplicationOpenSettingsURLString};
+        let mtm = MainThreadMarker::new().ok_or_else(|| tr("Margin isn’t ready yet."))?;
+        // SAFETY: a framework constant.
+        let url = NSURL::URLWithString(unsafe { UIApplicationOpenSettingsURLString }).ok_or_else(|| tr("Margin isn’t ready yet."))?;
+        // SAFETY: empty options and no completion handler are allowed.
+        unsafe { UIApplication::sharedApplication(mtm).openURL_options_completionHandler(&url, &NSDictionary::new(), None) };
+        Ok(())
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        std::process::Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.Localization-Settings.extension")
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]

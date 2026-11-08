@@ -95,6 +95,11 @@
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* The on-screen keyboard covers the bottom (keyboard.ts): the layout ends above it. */
+[data-keyboard] .shell--stack {
+  padding-bottom: var(--keyboard-inset);
+}
+
 .shell--stack > [hidden] { display: none; }
 
 .shell--stack .shell__sidebar,
@@ -191,3 +196,41 @@
 
 /* The title gets the room the toolbar freed. */
 .shell--stack .doc-header__title { min-width: 0; flex: 1; }
+
+/* The markup bar above the keyboard (KeyboardBar.tsx): one row that scrolls
+   sideways, and Hide Keyboard pinned at the end. */
+.keyboard-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 0.5px solid var(--line);
+  background: var(--bar);
+}
+
+.keyboard-bar__keys {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.keyboard-bar__key {
+  flex: none;
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: var(--fs-title2);
+}
+
+.keyboard-bar__key:active { background: var(--fill-pressed); }
+.keyboard-bar__key--bold { font-weight: 700; }
+.keyboard-bar__key--italic { font-style: italic; font-family: Georgia, serif; }
+.keyboard-bar__done { color: var(--accent); }

@@ -228,7 +228,101 @@ mod mac {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+/// The dictionary to check with on iOS, which names them by region ("en_US",
+/// "de_DE") and needs one: the paragraph's language ("en" matches "en_US"),
+/// else the writer's first preferred language, else the first dictionary.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+fn pick_dictionary(wanted: Option<&str>, available: &[String], preferred: &[String]) -> Option<String> {
+    let matching = |code: &str| -> Option<String> {
+        let code = code.replace('-', "_");
+        let base = code.split('_').next().unwrap_or("").to_lowercase();
+        available
+            .iter()
+            .find(|a| a.eq_ignore_ascii_case(&code))
+            .or_else(|| available.iter().find(|a| a.split('_').next().is_some_and(|b| b.eq_ignore_ascii_case(&base))))
+            .cloned()
+    };
+    wanted
+        .and_then(matching)
+        .or_else(|| preferred.iter().find_map(|p| matching(p)))
+        .or_else(|| available.first().cloned())
+}
+
+/// iPhone and iPad: UITextChecker — spelling only (no grammar), one checker
+/// for the app so Ignore Spelling lasts until Margin quits, as on the Mac.
+#[cfg(target_os = "ios")]
+mod mac {
+    use std::cell::OnceCell;
+
+    use objc2::rc::Retained;
+    use objc2::MainThreadMarker;
+    use objc2_foundation::{NSLocale, NSNotFound, NSRange, NSString};
+    use objc2_ui_kit::UITextChecker;
+
+    use super::{pick_dictionary, Issue};
+
+    thread_local! {
+        // Only ever touched on the main thread (on_main), as UIKit requires.
+        static CHECKER: OnceCell<Retained<UITextChecker>> = const { OnceCell::new() };
+    }
+
+    fn with_checker<T>(job: impl FnOnce(&UITextChecker, MainThreadMarker) -> T) -> Option<T> {
+        let mtm = MainThreadMarker::new()?;
+        Some(CHECKER.with(|cell| job(cell.get_or_init(|| UITextChecker::new(mtm)), mtm)))
+    }
+
+    fn dictionary(language: Option<&str>, mtm: MainThreadMarker) -> Option<Retained<NSString>> {
+        let available: Vec<String> = UITextChecker::availableLanguages(mtm).iter().map(|s| s.to_string()).collect();
+        let preferred: Vec<String> = NSLocale::preferredLanguages().iter().map(|s| s.to_string()).collect();
+        pick_dictionary(language, &available, &preferred).map(|d| NSString::from_str(&d))
+    }
+
+    pub fn check(text: &str, language: Option<&str>, _with_grammar: bool) -> Vec<Issue> {
+        with_checker(|checker, mtm| {
+            let Some(dict) = dictionary(language, mtm) else { return Vec::new() };
+            let text = NSString::from_str(text);
+            let len = text.length();
+            let mut out = Vec::new();
+            let mut start = 0usize;
+            while start < len {
+                let range = checker.rangeOfMisspelledWordInString_range_startingAt_wrap_language(
+                    &text, NSRange::new(0, len), start as isize, false, &dict,
+                );
+                if range.location == NSNotFound as usize || range.length == 0 || range.location < start {
+                    break;
+                }
+                out.push(Issue { from: range.location, to: range.location + range.length, kind: "spelling", message: None, corrections: Vec::new() });
+                start = range.location + range.length;
+            }
+            out
+        })
+        .unwrap_or_default()
+    }
+
+    pub fn guesses(word: &str, language: Option<&str>) -> Vec<String> {
+        with_checker(|checker, mtm| {
+            let Some(dict) = dictionary(language, mtm) else { return Vec::new() };
+            let text = NSString::from_str(word);
+            checker
+                .guessesForWordRange_inString_language(NSRange::new(0, text.length()), &text, &dict)
+                .map(|list| list.iter().map(|s| s.to_string()).take(8).collect())
+                .unwrap_or_default()
+        })
+        .unwrap_or_default()
+    }
+
+    pub fn learn(word: &str) {
+        if let Some(mtm) = MainThreadMarker::new() {
+            UITextChecker::learnWord(&NSString::from_str(word), mtm);
+        }
+    }
+
+    pub fn ignore(word: &str) {
+        with_checker(|checker, _| checker.ignoreWord(&NSString::from_str(word)));
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 mod mac {
     use super::Issue;
     pub fn check(_text: &str, _language: Option<&str>, _grammar: bool) -> Vec<Issue> {
@@ -247,6 +341,19 @@ mod tests {
 
     fn spelling(from: usize, to: usize) -> Issue {
         Issue { from, to, kind: "spelling", message: None, corrections: Vec::new() }
+    }
+
+    #[test]
+    fn ios_picks_the_regional_dictionary_for_a_language() {
+        let available: Vec<String> = ["en_US", "en_GB", "de_DE", "fr_FR"].iter().map(|s| s.to_string()).collect();
+        let none: Vec<String> = Vec::new();
+        assert_eq!(pick_dictionary(Some("en"), &available, &none).as_deref(), Some("en_US"));
+        assert_eq!(pick_dictionary(Some("en_GB"), &available, &none).as_deref(), Some("en_GB"));
+        assert_eq!(pick_dictionary(Some("de"), &available, &none).as_deref(), Some("de_DE"));
+        // Unknown language: the writer's preferred one ("fr-CA" matches French), else the first.
+        assert_eq!(pick_dictionary(Some("xx"), &available, &["fr-CA".into()]).as_deref(), Some("fr_FR"));
+        assert_eq!(pick_dictionary(None, &available, &none).as_deref(), Some("en_US"));
+        assert_eq!(pick_dictionary(Some("de"), &none, &none), None);
     }
 
     #[test]

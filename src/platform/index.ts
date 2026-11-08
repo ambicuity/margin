@@ -30,6 +30,14 @@ export interface Capabilities {
   hover: boolean;
   /** Margin can quit itself (iOS apps never do). */
   quit: boolean;
+  /** Exports leave through the share sheet (Save to Files, AirDrop…) instead of a save dialog. */
+  shareSheet: boolean;
+  /** Folders outside the app are opened through the document picker and kept with a bookmark (iOS sandbox). */
+  folderBookmarks: boolean;
+  /** AI models running on this machine (Ollama, LM Studio at localhost): not on a phone. */
+  localModels: boolean;
+  /** Show a file in the system file manager (Finder). */
+  revealFile: boolean;
   /** Keyboard shortcuts shown in hints (⇧⌘P Commands); a phone has no keyboard to press them on. */
   shortcutHints: boolean;
 }
@@ -44,6 +52,10 @@ const MAC: Capabilities = {
   officeImport: true,
   hover: true,
   quit: true,
+  shareSheet: false,
+  folderBookmarks: false,
+  localModels: true,
+  revealFile: true,
   shortcutHints: true,
 };
 
@@ -52,13 +64,18 @@ const CAPABILITIES: Record<Platform, Capabilities> = {
   ios: {
     nativeMenu: false,
     settingsWindow: false,
-    print: false,
+    // The system print sheet (src-tauri/src/print.rs); its preview also saves a PDF.
+    print: true,
     windowChrome: false,
     writingToolsButton: false,
     grammar: false,
     officeImport: false,
     hover: false,
     quit: false,
+    shareSheet: true,
+    folderBookmarks: true,
+    localModels: false,
+    revealFile: false,
     shortcutHints: false,
   },
   // The browser build stands in for the Mac (tests, development); native-only

@@ -1,10 +1,11 @@
 // What the window shows while Margin is locked: no text, no names, one button.
-// It asks for Touch ID (or the Mac's password) as it appears and whenever the
+// It asks for Touch ID or Face ID (or the Mac's password, the passcode) as it appears and whenever the
 // window comes back to the front, never again right after a cancel.
 
 import { useEffect } from 'react';
 import { t } from '../../i18n';
 import { useLock } from '../../stores/lock';
+import { unlockButtonLabel, unlockNote } from './lockWording';
 import './lock.css';
 
 export function LockScreen() {
@@ -12,6 +13,7 @@ export function LockScreen() {
   const unlocking = useLock((s) => s.unlocking);
   const error = useLock((s) => s.error);
   const touchId = useLock((s) => s.touchId);
+  const faceId = useLock((s) => s.faceId);
   const unlock = useLock((s) => s.unlock);
 
   useEffect(() => {
@@ -31,9 +33,9 @@ export function LockScreen() {
       </svg>
       <h1 id="lock-title" className="lock-screen__title">{t('Margin is locked')}</h1>
       <button type="button" className="lock-screen__button" disabled={unlocking} onClick={() => void unlock()}>
-        {touchId ? t('Unlock with Touch ID') : t('Unlock')}
+        {unlockButtonLabel({ touchId, faceId })}
       </button>
-      <p className="lock-screen__note" role="status">{error || (touchId ? t('Or use your Mac’s password.') : t('Use your Mac’s password.'))}</p>
+      <p className="lock-screen__note" role="status">{error || unlockNote({ touchId, faceId })}</p>
     </div>
   );
 }

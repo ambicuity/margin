@@ -21,6 +21,14 @@
 	<!-- The app lock (Settings ▸ Privacy). -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Margin uses Face ID to unlock your writing when the app lock is on.</string>
+	<!-- The UIScene lifecycle, which apps built with the iOS 26 SDK are expected to use:
+	     without it the system's remote sheets (share sheet) get the wrong geometry and
+	     show half off the screen. Tauri's runtime (tao) supplies the scene delegate. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

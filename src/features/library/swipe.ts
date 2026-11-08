@@ -4,9 +4,9 @@
 // arms the Trash (a tick on the trackpad, a darker button). Momentum after the
 // fingers lift never carries a row into the Trash. Trashed files can be put back.
 
-import { useCallback, useEffect, useRef, useState, type RefObject, type WheelEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject, type WheelEvent } from 'react';
 import { create } from 'zustand';
-import { alignmentHaptic } from '../../app/haptics';
+import { alignmentHaptic, impactHaptic } from '../../app/haptics';
 
 /** The red button's width, in px. */
 export const ACTION_WIDTH = 76;
@@ -76,6 +76,27 @@ export function step(s: Swipe, rawDx: number, dy: number, width: number): Swipe 
   return { axis, travel, pendingX: 0, pendingY: 0, lastDx: dx, shrinking, coasting, offset: offsetFor(travel, width) };
 }
 
+/** Touch: past the button the row resists less than on a trackpad — a phone is narrow. */
+const TOUCH_RESISTANCE = 0.8;
+/** Finger movement before a touch picks its axis (larger than a trackpad's: fingers wobble). */
+const TOUCH_AXIS_LOCK_PX = 8;
+
+/**
+ * Touch: the row follows the finger (direct manipulation, no gain), from
+ * where it was when the finger went down. `fingerDx` > 0: moved left.
+ */
+export function touchOffset(startOffset: number, fingerDx: number, width: number): number {
+  const travel = -startOffset + fingerDx;
+  const slid = travel <= ACTION_WIDTH ? travel : ACTION_WIDTH + (travel - ACTION_WIDTH) * TOUCH_RESISTANCE;
+  return slid > 0 ? -Math.min(width, slid) : 0;
+}
+
+/** Which way a touch is going, once it has moved enough to tell; null until then. */
+export function touchAxis(dx: number, dy: number): 'x' | 'y' | null {
+  if (Math.abs(dx) < TOUCH_AXIS_LOCK_PX && Math.abs(dy) < TOUCH_AXIS_LOCK_PX) return null;
+  return Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+}
+
 /** Releasing now would move the file to the Trash. */
 export const armed = (s: Swipe, width: number): boolean => -s.offset >= width * FULL_SWIPE;
 
@@ -100,8 +121,17 @@ export interface SwipeRow {
   /** The fingers are on the trackpad: no easing, the row follows them. */
   moving: boolean;
   onWheel(e: WheelEvent<HTMLElement>): void;
+  /** Touch swiping (iPhone, iPad): spread these on the row's wrapper. */
+  touch: {
+    onPointerDown(e: PointerEvent<HTMLElement>): void;
+    onPointerMove(e: PointerEvent<HTMLElement>): void;
+    onPointerUp(e: PointerEvent<HTMLElement>): void;
+    onPointerCancel(e: PointerEvent<HTMLElement>): void;
+  };
   /** Closes an open row; true when it was open (the click shouldn't open the file then). */
   closeIfOpen(): boolean;
+  /** The tap that ends a touch swipe isn't a click on the row; true once after one. */
+  consumeSwipeClick(): boolean;
 }
 
 /** `onTrash` resolves false when the writer cancelled: the row slides back closed. */
@@ -158,6 +188,69 @@ export function useSwipeRow(id: string, rowRef: RefObject<HTMLElement>, onTrash:
     }, SETTLE_MS);
   }, [id, onTrash, rowRef]);
 
+  // Touch: one finger, followed directly; vertical movement is left to the list's scrolling.
+  const touchStart = useRef<{ x: number; y: number; offset: number; axis: 'x' | 'y' | null } | null>(null);
+  const swiped = useRef(false);
+
+  const finishTouch = useCallback((cancelled: boolean) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || start.axis !== 'x') return;
+    swiped.current = true;
+    setMoving(false);
+    const width = rowRef.current?.offsetWidth ?? 300;
+    const rest = cancelled ? { offset: start.offset, trash: false } : settle(live.current, width);
+    setSwipe(rest.trash ? { ...START, offset: rest.offset } : resting(rest.offset !== 0));
+    if (rest.offset === 0 && useOpenRow.getState().id === id) closeSwipedRow();
+    if (rest.trash) {
+      void onTrash().then((done) => {
+        if (!done) {
+          setSwipe(START);
+          closeSwipedRow();
+        }
+      });
+    }
+  }, [id, onTrash, rowRef]);
+
+  const touch = {
+    onPointerDown: useCallback((e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== 'touch') return;
+      swiped.current = false;
+      touchStart.current = { x: e.clientX, y: e.clientY, offset: live.current.offset, axis: null };
+    }, []),
+    onPointerMove: useCallback((e: PointerEvent<HTMLElement>) => {
+      const start = touchStart.current;
+      if (!start || e.pointerType !== 'touch') return;
+      const dx = start.x - e.clientX;
+      if (start.axis === null) {
+        start.axis = touchAxis(dx, e.clientY - start.y);
+        if (start.axis === null) return;
+        if (start.axis === 'y') return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setMoving(true);
+        if (useOpenRow.getState().id !== id) useOpenRow.setState({ id });
+      }
+      if (start.axis !== 'x') return;
+      const width = rowRef.current?.offsetWidth ?? 300;
+      const offset = touchOffset(start.offset, dx, width);
+      const next = { ...live.current, axis: 'x' as const, offset };
+      if (armed(next, width) !== armed(live.current, width)) impactHaptic();
+      setSwipe(next);
+    }, [id, rowRef]),
+    onPointerUp: useCallback((e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType === 'touch') finishTouch(false);
+    }, [finishTouch]),
+    onPointerCancel: useCallback((e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType === 'touch') finishTouch(true);
+    }, [finishTouch]),
+  };
+
+  const consumeSwipeClick = useCallback((): boolean => {
+    const was = swiped.current;
+    swiped.current = false;
+    return was;
+  }, []);
+
   const closeIfOpen = useCallback((): boolean => {
     if (live.current.offset === 0) return false;
     setSwipe(START);
@@ -165,5 +258,5 @@ export function useSwipeRow(id: string, rowRef: RefObject<HTMLElement>, onTrash:
   }, []);
 
   const width = rowRef.current?.offsetWidth ?? 300;
-  return { offset: swipe.offset, armed: moving && armed(swipe, width), moving, onWheel, closeIfOpen };
+  return { offset: swipe.offset, armed: moving && armed(swipe, width), moving, onWheel, touch, closeIfOpen, consumeSwipeClick };
 }

@@ -4,6 +4,7 @@ import { pathOf } from '../../stores/librarySelectors';
 import { openSettings } from '../settings/windowBridge';
 import { parentOf } from '../../stores/paths';
 import { exportDoc } from '../export/exportDoc';
+import { exportLibraryArchive, restoreLibraryArchive } from '../export/libraryArchive';
 import { restoreSampleDocuments } from '../settings/libraryRoot';
 import type { Behaviors } from './commandTypes';
 import { activeId, ed, flash, isTauri, lib, view, withDoc } from './commandContext';
@@ -67,6 +68,8 @@ export const FILE_COMMANDS: Behaviors = {
   exportMarkdown: { run: () => exportDoc('md') },
   exportWord: { run: () => exportDoc('docx') },
   exportPdf: { run: () => exportDoc('pdf') },
+  exportArchive: { run: () => exportLibraryArchive() },
+  restoreArchive: { run: () => restoreLibraryArchive() },
   moveToTrash: { run: withDoc((id) => lib().trashNode(id)), disabled: () => activeId() === null },
   find: {
     run: () => {

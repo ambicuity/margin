@@ -8,6 +8,13 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **Margin for iPhone and iPad (in progress, runs in the iOS Simulator)**: the same engine as the Mac — library, editor, preview, assistant, versions, lock — in one window. On a phone the panels become screens, as in Notes: Places → Documents → Document, with labelled back buttons, a large title, Settings and Commands buttons, 44 pt touch targets and a bottom toolbar (View, Share, Search, word count); the preview fills the screen. Wider screens keep the Mac's columns. The library lives in the app's own folder, visible in the Files app. Not on iOS yet: PDF export, printing, .doc/.rtf/.odt import, grammar (spelling comes later), the menu bar and AppleScript.
+  - **Typing on a phone**: no keyboard at launch; the text ends above the keyboard and keeps the caret in view; a markup bar above the keyboard (heading, bold, italic, list, task, link, quote, code, undo, redo, hide keyboard) replaces iOS's ▲▼ Done bar.
+  - **Touch**: swipe a document left to show Trash (the row follows the finger; a long swipe arms it, with a haptic); touch and hold anything for its menu.
+  - **Spelling** with the iPhone's own checker; **haptics** for menus and swipes; **Face ID** (or Touch ID, or the passcode) for the lock.
+  - **Share sheet** for exports (Save to Files, AirDrop, Mail…); **PDF and printing** through the system print sheet, A4 or US Letter by region.
+  - **A library anywhere in Files** — iCloud Drive, Dropbox, On My iPhone — chosen in Settings ▸ Library and reopened at every launch, so the Mac and iPhone can share one library through iCloud Drive.
+  - **Library archives**: File ▸ Export Library Archive… / Restore Library Archive… (on the Mac too) — the whole library as one .zip; restoring adds a "Restored …" folder and never overwrites.
+  - **margin:// links** open Margin on iOS too; Settings fill the screen on a phone; menus fit on narrow screens; iPhone wording (passcode, this device) instead of the Mac's.
 
 - Swipe left with two fingers on a document in the library list to show a red Trash button, as in Mail: a short swipe opens it; past the button the row resists, and only a long swipe arms the Trash (a darker “Release to Trash” button and a trackpad tick). Momentum after a flick never trashes a document. Scrolling the list never opens a row; clicking elsewhere closes it.
 
@@ -90,6 +97,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Renaming**: a title with a dot in it (“Chapter 1.2”) stays a Markdown document instead of losing its `.md`; a leading dot no longer makes the file hidden.
 - **AI thinking level**: the level you choose in Settings ▸ AI ▸ Thinking now stays your choice. Switching to a model that doesn't offer it uses the nearest level it does offer (Medium becomes Low, not the model's default of High or Max), and coming back restores your level. A model without levels no longer erases it.
 - **Preview bar** (Web/PDF, template, Split/Full): one clean capsule instead of boxes inside a pill; the text fades out above it instead of running underneath; in Split it compacts to fit the pane (Full used to be cut off).
+- **margin:// links** (Shortcuts, AppleScript): one link no longer makes two documents in development builds, and the last link is no longer followed again whenever the page reloads (switching libraries reloads it) — each made a duplicate document.
+- **Menus** opened near the edge of a narrow window now slide inside it instead of starting off screen.
 
 - Wide tables no longer stick out past the text, or get cut off in the PDF view and printed PDFs (the last columns used to be missing): on screen they scroll sideways inside the text column, with a fading edge while columns are hidden; on paper they are scaled down to fit the page (not below 60%). Exported HTML scrolls them too.
 

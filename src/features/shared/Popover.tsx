@@ -48,6 +48,38 @@ function positionStyle(props: PopoverProps, above: boolean): CSSProperties | und
   return { ...vertical, left: anchor.left };
 }
 
+/** Space kept between a panel and the window's edge. */
+export const EDGE_MARGIN = 8;
+
+/**
+ * How far to slide an anchored panel sideways so all of it is on screen: a
+ * right-aligned menu under a button near the left edge of a phone would
+ * otherwise start off the screen. 0 when it already fits.
+ */
+export function fitShift(left: number, width: number, viewportWidth: number, margin = EDGE_MARGIN): number {
+  if (width + 2 * margin >= viewportWidth) return margin - left;
+  if (left < margin) return margin - left;
+  const overflow = left + width - (viewportWidth - margin);
+  return overflow > 0 ? -overflow : 0;
+}
+
+/** The sideways shift that keeps an anchored panel inside the window (see fitShift). */
+function useFitShift(panelRef: RefObject<HTMLDivElement | null>, props: PopoverProps): number {
+  const [shift, setShift] = useState(0);
+  const { anchor, align = 'left' } = props;
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || !anchor) return;
+    // Layout width: the pop-in animation scales the panel, which shrinks its bounding box for a moment.
+    const width = panel.offsetWidth || panel.getBoundingClientRect().width;
+    // Where positionStyle puts it, from the anchor alone (not from the shifted panel: no feedback loop).
+    const left = align === 'right' ? anchor.right - width : anchor.left;
+    setShift(fitShift(left, width, window.innerWidth));
+    // Callers build a new anchor object each render; only its edges matter.
+  }, [panelRef, anchor?.left, anchor?.right, align]); // eslint-disable-line react-hooks/exhaustive-deps
+  return shift;
+}
+
 /**
  * Whether an anchored panel should open above its control: when hanging below
  * would run past the bottom of the window and there is more room above (a
@@ -137,8 +169,11 @@ export function Popover(props: PopoverProps) {
   useDismiss(panelRef, onClose, ignoreRef);
   useInitialFocus(panelRef);
   const above = useOpensAbove(panelRef, props.anchor);
+  const shift = useFitShift(panelRef, props);
 
-  const style = positionStyle(props, above);
+  const placed = positionStyle(props, above);
+  // `translate`, not `transform`: the pop-in animation animates transform and would undo the shift while it runs.
+  const style = placed && shift ? { ...placed, translate: `${shift}px 0` } : placed;
   const classes = ['popover', style ? 'popover--fixed' : '', className ?? ''].filter(Boolean).join(' ');
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {

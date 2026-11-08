@@ -18,7 +18,13 @@ interface VersionRecord extends Version {
   text: string;
 }
 
-export type MockBackend = Backend & { files: Map<string, string>; meta: Meta; templates: Map<string, TemplateFiles> };
+export type MockBackend = Backend & {
+  files: Map<string, string>;
+  meta: Meta;
+  templates: Map<string, TemplateFiles>;
+  /** What was handed to the share sheet, oldest first. */
+  shared: { name: string; bytes: Uint8Array }[];
+};
 
 const cloneMeta = (meta: Meta): Meta => JSON.parse(JSON.stringify(meta)) as Meta;
 
@@ -144,11 +150,26 @@ export function createMockBackend(seed: Record<string, string> = {}): MockBacken
   const meta: Meta = cloneMeta(DEFAULT_META);
   let root = '/mock';
   const templates = new Map<string, TemplateFiles>();
+  const shared: { name: string; bytes: Uint8Array }[] = [];
 
   return {
     files: s.files,
     meta,
     templates,
+    shared,
+    shareFile: async (name, bytes) => { shared.push({ name, bytes }); },
+    archiveLibrary: async (name, dest) => {
+      if (dest === null) shared.push({ name, bytes: new Uint8Array() });
+      return s.files.size;
+    },
+    restoreArchive: async (path) => {
+      const stem = nameOf(path).replace(/\.zip$/i, '');
+      const folder = uniquify(s, '', `Restored ${stem}`);
+      ensureFolders(s, `${folder}/x`);
+      s.files.set(`${folder}/Restored.md`, 'from the archive');
+      return folder;
+    },
+    pickArchive: async () => null,
     listTemplates: async () => [...templates.keys()].sort((a, b) => a.localeCompare(b)),
     readTemplate: async (name) => {
       const found = templates.get(name);

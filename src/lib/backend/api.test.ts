@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setPlatformForTests } from '../../platform';
 
 const { invoke, convertFileSrc, open, save, openUrl } = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -103,7 +104,7 @@ describe('createTauriBackend', () => {
     save.mockResolvedValueOnce(null);
     open.mockResolvedValueOnce(['/a.md', '/b.png']);
     const b = createTauriBackend();
-    expect(await b.pickFolder()).toBe('/picked');
+    expect(await b.pickFolder('library')).toBe('/picked');
     expect(open).toHaveBeenCalledWith({ directory: true });
     expect(await b.pickSavePath('Export.html')).toBeNull();
     expect(save).toHaveBeenCalledWith({ defaultPath: 'Export.html' });
@@ -138,5 +139,30 @@ describe('createTauriBackend', () => {
     const b = createTauriBackend();
     await b.seed();
     expect(invoke).toHaveBeenCalledWith('seed');
+  });
+
+  describe('on iPhone and iPad', () => {
+    afterEach(() => setPlatformForTests(null));
+
+    it('chooses folders with the bookmarked document picker; only the library is remembered', async () => {
+      setPlatformForTests('ios');
+      invoke.mockResolvedValueOnce('/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs/Writing');
+      invoke.mockResolvedValueOnce(null);
+      const b = createTauriBackend();
+      expect(await b.pickFolder('library')).toBe('/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs/Writing');
+      expect(invoke).toHaveBeenLastCalledWith('pick_folder', { keep: true });
+      expect(await b.pickFolder('import')).toBeNull();
+      expect(invoke).toHaveBeenLastCalledWith('pick_folder', { keep: false });
+    });
+
+    it('shares exports through the share sheet and leaves window chrome alone', async () => {
+      setPlatformForTests('ios');
+      invoke.mockResolvedValueOnce(undefined);
+      const b = createTauriBackend();
+      await b.shareFile('Essay.md', new Uint8Array([104, 105]));
+      expect(invoke).toHaveBeenLastCalledWith('share_file', { name: 'Essay.md', bytes: [104, 105] });
+      await expect(b.setFullscreen(true)).resolves.toBeUndefined();
+      await expect(b.setWindowTitle('x')).resolves.toBeUndefined();
+    });
   });
 });

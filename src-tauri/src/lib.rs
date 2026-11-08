@@ -5,6 +5,12 @@ mod i18n;
 mod lock;
 mod textcheck;
 mod display;
+mod form_accessory;
+mod haptics;
+mod share;
+#[cfg(target_os = "ios")]
+mod presenter;
+mod library_folder;
 // The menu bar and the Settings window are the Mac's; iOS has its own (src/mobile).
 #[cfg(desktop)]
 mod menu;
@@ -36,6 +42,10 @@ pub fn run() {
         .manage(ai::AiState::default())
         .setup(|app| {
             menu::attach(app)?;
+            // A library in iCloud Drive or Dropbox is reopened before the page reads it (iOS).
+            library_folder::restore(app.handle());
+            // No WebKit ▲▼ Done bar above the keyboard: Margin has its own markup bar (iOS).
+            form_accessory::hide();
             scripting::init(app.handle());
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -82,6 +92,8 @@ pub fn run() {
             commands::read_template,
             commands::save_bytes,
             commands::seed,
+            commands::archive_library,
+            commands::restore_archive,
             menu::set_menu_checked,
             menu::set_menu_label,
             commands::quit_app,
@@ -98,7 +110,9 @@ pub fn run() {
             i18n::open_language_settings,
             scripting::set_front_document,
             display::reduce_transparency,
-            display::haptic_align,
+            haptics::haptic,
+            share::share_file,
+            library_folder::pick_folder,
             display::system_accent,
             settings_window::open_settings,
             convert::office_to_html,

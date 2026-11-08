@@ -149,7 +149,9 @@ export function AssistantPanel() {
     : target.whole
       ? tn('The whole document · {n} word', 'The whole document · {n} words', words)
       : tn('The selection · {n} word', 'The selection · {n} words', words);
-  const [settingsBefore, settingsAfter] = t('To use Claude, ChatGPT, Gemini or a model running on this Mac, add it in {settings}.').split('{settings}');
+  const [settingsBefore, settingsAfter] = (can('localModels')
+    ? t('To use Claude, ChatGPT, Gemini or a model running on this Mac, add it in {settings}.')
+    : t('To use Claude, ChatGPT or Gemini, add it in {settings}.')).split('{settings}');
 
   return (
     <div className="palette-backdrop" onMouseDown={close}>

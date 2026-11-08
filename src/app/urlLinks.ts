@@ -13,12 +13,14 @@ import { whenUnlocked } from '../stores/lock';
 import { useView } from '../stores/view';
 import { goToWhenReady } from '../features/palette/goToWhenReady';
 import { writeLink } from './writeLink';
+import { can } from '../platform';
 
 const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 const flash = (msg: string): void => useView.getState().flash(msg);
 
 async function bringForward(): Promise<void> {
-  if (!isTauri()) return;
+  // iOS brings the app forward itself when it opens a link.
+  if (!isTauri() || !can('windowChrome')) return;
   const { getCurrentWindow } = await import('@tauri-apps/api/window');
   await getCurrentWindow().setFocus();
 }
@@ -96,17 +98,75 @@ export function handleUrls(urls: readonly string[]): Promise<void> {
   return queue;
 }
 
+/**
+ * Starts handling margin:// links (the one that launched Margin, then each new
+ * one); returns the function that stops. Listening starts asynchronously, so
+ * stopping before it has started must still remove the listener — otherwise a
+ * second listener survives (React runs effects twice in development) and one
+ * Shortcut makes two documents.
+ */
+/** The parts of the deep-link plugin Margin uses (a stand-in for tests). */
+export interface LinkSource {
+  getCurrent(): Promise<string[] | null>;
+  onOpenUrl(handler: (urls: string[]) => void): Promise<() => void>;
+}
+
+const deepLinkPlugin = (): Promise<LinkSource> => import('@tauri-apps/plugin-deep-link');
+
+const HANDLED_KEY = 'margin.launchLinksHandled';
+
+/**
+ * The launch links not yet handled in this session. The plugin keeps
+ * reporting the link that launched Margin for as long as it runs, so every
+ * page reload (switching libraries reloads it) would follow it again — one
+ * Shortcut, a new document each time. sessionStorage survives reloads and
+ * ends with the app, exactly that scope.
+ */
+export function unhandledLaunchLinks(urls: readonly string[], storage: Pick<Storage, 'getItem' | 'setItem'> | null = sessionStorageOrNull()): string[] {
+  if (!storage) return [...urls];
+  let handled: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(HANDLED_KEY) ?? '[]');
+    if (Array.isArray(parsed)) handled = parsed.filter((u): u is string => typeof u === 'string');
+  } catch {
+    handled = [];
+  }
+  const fresh = urls.filter((u) => !handled.includes(u));
+  try {
+    storage.setItem(HANDLED_KEY, JSON.stringify([...handled, ...fresh].slice(-20)));
+  } catch (error) {
+    console.warn('Could not remember the launch link', error);
+  }
+  return fresh;
+}
+
+function sessionStorageOrNull(): Storage | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function listenForLinks(source: () => Promise<LinkSource> = deepLinkPlugin): () => void {
+  let stopped = false;
+  let unlisten: (() => void) | undefined;
+  void (async () => {
+    const { getCurrent, onOpenUrl } = await source();
+    const atLaunch = unhandledLaunchLinks((await getCurrent()) ?? []);
+    if (stopped) return;
+    if (atLaunch.length) await handleUrls(atLaunch);
+    const stop = await onOpenUrl((urls) => void handleUrls(urls));
+    if (stopped) stop();
+    else unlisten = stop;
+  })().catch((error: unknown) => console.error('Could not listen for margin:// links', error));
+  return () => {
+    stopped = true;
+    unlisten?.();
+  };
+}
+
 /** Handles margin:// links for as long as the app runs (call once, in App). */
 export function useUrlScheme(): void {
-  useEffect(() => {
-    if (!isTauri()) return undefined;
-    let stop: (() => void) | undefined;
-    void (async () => {
-      const { getCurrent, onOpenUrl } = await import('@tauri-apps/plugin-deep-link');
-      const atLaunch = await getCurrent();
-      if (atLaunch?.length) await handleUrls(atLaunch);
-      stop = await onOpenUrl((urls) => void handleUrls(urls));
-    })().catch((error: unknown) => console.error('Could not listen for margin:// links', error));
-    return () => stop?.();
-  }, []);
+  useEffect(() => (isTauri() ? listenForLinks() : undefined), []);
 }

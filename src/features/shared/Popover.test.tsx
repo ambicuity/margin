@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Popover } from './Popover';
+import { fitShift, Popover } from './Popover';
 import { MenuItem } from './MenuItem';
 
 function renderPopover(onClose = vi.fn()) {
@@ -115,3 +115,52 @@ describe('Popover', () => {
   });
 });
 
+
+describe('anchored panels stay on screen', () => {
+  it('a menu that would start off the left edge slides right', () => {
+    // A 200 px menu right-aligned to a button 120 px from the left of a 402 px phone.
+    expect(fitShift(120 - 200, 200, 402)).toBe(88);
+  });
+
+  it('one that would run off the right edge slides left; one that fits stays', () => {
+    expect(fitShift(300, 200, 402)).toBe(-106);
+    expect(fitShift(40, 200, 402)).toBe(0);
+  });
+
+  it('wider than the window: pinned to the left margin', () => {
+    expect(fitShift(-50, 500, 402)).toBe(58);
+  });
+
+  it('the panel is moved by that much', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 402 });
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      return { width: 200, height: 120, top: 0, left: 0, right: 200, bottom: 120, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    };
+    try {
+      render(
+        <Popover label="Export as" onClose={() => undefined} align="right" anchor={{ top: 700, bottom: 740, left: 80, right: 120 }}>
+          <button type="button">HTML</button>
+        </Popover>,
+      );
+      expect(screen.getByRole('menu', { name: 'Export as' }).style.translate).toBe('88px 0');
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original;
+    }
+  });
+});
+
+describe('menu items on a phone', () => {
+  it('show no keyboard shortcut where there is no keyboard', async () => {
+    const { setPlatformForTests } = await import('../../platform');
+    setPlatformForTests('ios');
+    try {
+      render(<MenuItem label="PDF" kbd="⌘P" />);
+      expect(screen.getByRole('menuitem', { name: 'PDF' }).textContent).not.toContain('⌘P');
+    } finally {
+      setPlatformForTests(null);
+    }
+    render(<MenuItem label="HTML" kbd="⌘H" />);
+    expect(screen.getByRole('menuitem', { name: 'HTML' }).textContent).toContain('⌘H');
+  });
+});

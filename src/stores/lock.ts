@@ -12,9 +12,11 @@ import { useView } from './view';
 
 export interface LockInfo {
   locked: boolean;
-  /** macOS can check the owner here: Touch ID or the Mac's password. */
+  /** The system can check the owner here: Touch ID or Face ID, the Mac's password or the passcode. */
   available: boolean;
   touchId: boolean;
+  /** iPhone and iPad with Face ID (absent from older app builds). */
+  faceId?: boolean;
 }
 
 export interface LockTransport {
@@ -40,7 +42,7 @@ function tauriTransport(): LockTransport {
 
 /** Outside the app there is nobody to ask: locking isn't offered. */
 const browserTransport: LockTransport = {
-  info: async () => ({ locked: false, available: false, touchId: false }),
+  info: async () => ({ locked: false, available: false, touchId: false, faceId: false }),
   lock: async () => undefined,
   unlock: async () => true,
 };
@@ -52,9 +54,10 @@ export const lockTransport = (): LockTransport => override ?? (isTauri() ? tauri
 const errorText = (e: unknown): string => (typeof e === 'string' ? e : e instanceof Error ? e.message : t('Something went wrong'));
 
 interface LockState {
-  /** This Mac can check the owner (in the app; never in a plain browser). */
+  /** This device can check the owner (in the app; never in a plain browser). */
   available: boolean;
   touchId: boolean;
+  faceId: boolean;
   locked: boolean;
   unlocking: boolean;
   /** Why the last unlock failed (not shown for a cancel). */
@@ -68,13 +71,14 @@ interface LockState {
 export const useLock = create<LockState>()((set, get) => ({
   available: false,
   touchId: false,
+  faceId: false,
   locked: false,
   unlocking: false,
   error: '',
   start: async (setting) => {
     try {
       const info = await lockTransport().info();
-      set({ available: info.available, touchId: info.touchId });
+      set({ available: info.available, touchId: info.touchId, faceId: info.faceId ?? false });
       if (info.locked || (setting !== 'off' && info.available)) await get().lockNow();
     } catch (e) {
       console.error('Could not check the app lock', e);

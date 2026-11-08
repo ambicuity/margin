@@ -68,12 +68,14 @@ pub struct LockInfo {
     /// macOS can authenticate the owner here (Touch ID or the Mac's password).
     available: bool,
     touch_id: bool,
+    /// iPhone and iPad with Face ID.
+    face_id: bool,
 }
 
 #[tauri::command]
 pub fn app_lock_info() -> LockInfo {
-    let (available, touch_id) = auth::capabilities();
-    LockInfo { locked: is_locked(), available, touch_id }
+    let (available, touch_id, face_id) = auth::capabilities();
+    LockInfo { locked: is_locked(), available, touch_id, face_id }
 }
 
 /// Locks Margin now; the page hides everything but the lock screen.
@@ -109,14 +111,15 @@ mod auth {
     /// Longer than anyone takes to type a password; then the prompt counts as cancelled.
     const PROMPT_TIMEOUT: Duration = Duration::from_secs(300);
 
-    pub fn capabilities() -> (bool, bool) {
+    /// (owner authentication available, Touch ID, Face ID).
+    pub fn capabilities() -> (bool, bool, bool) {
         // SAFETY: a fresh LAContext, used on this thread only.
         unsafe {
             let context = LAContext::new();
             let available = context.canEvaluatePolicy_error(LAPolicy::DeviceOwnerAuthentication).is_ok();
-            let touch_id = context.canEvaluatePolicy_error(LAPolicy::DeviceOwnerAuthenticationWithBiometrics).is_ok()
-                && context.biometryType() == LABiometryType::TouchID;
-            (available, touch_id)
+            let biometrics = context.canEvaluatePolicy_error(LAPolicy::DeviceOwnerAuthenticationWithBiometrics).is_ok();
+            let kind = context.biometryType();
+            (available, biometrics && kind == LABiometryType::TouchID, biometrics && kind == LABiometryType::FaceID)
         }
     }
 
@@ -161,8 +164,8 @@ mod auth {
 mod auth {
     use super::Answer;
 
-    pub fn capabilities() -> (bool, bool) {
-        (false, false)
+    pub fn capabilities() -> (bool, bool, bool) {
+        (false, false, false)
     }
 
     pub fn ask(_reason: &str) -> Answer {

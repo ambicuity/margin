@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
+import { can } from '../../platform';
 import { cleanSnippets, SNIPPET_ABBR_MAX, SNIPPET_TEXT_MAX, SNIPPETS_MAX, type Snippet } from '../../lib/text/snippets';
 import { useSettings } from '../../stores/settings';
 
@@ -40,7 +41,9 @@ export function SnippetsRows() {
   return (
     <div className="prefs__row prefs__row--stack">
       <div className="prefs__text">
-        <span className="prefs__sub">{t('Type an abbreviation and press Tab to put its text in, or find it with ⇧⌘P. In the text, {date} and {time} are filled in and {cursor} is where the caret goes.')}</span>
+        <span className="prefs__sub">{can('shortcutHints')
+          ? t('Type an abbreviation and press Tab to put its text in, or find it with ⇧⌘P. In the text, {date} and {time} are filled in and {cursor} is where the caret goes.')
+          : t('Type an abbreviation and press Tab to put its text in, or find it in Commands. In the text, {date} and {time} are filled in and {cursor} is where the caret goes.')}</span>
       </div>
       {rows.map((row, i) => {
         const why = problem(rows, i);

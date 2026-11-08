@@ -11,7 +11,7 @@ const flash = (msg: string) => useView.getState().flash(msg);
 
 /** The native folder picker; `null` when cancelled. */
 export function pickLibraryFolder(): Promise<string | null> {
-  return getBackend().pickFolder();
+  return getBackend().pickFolder('library');
 }
 
 /** Picks a folder, then switches the library to it. */

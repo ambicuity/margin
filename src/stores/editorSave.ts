@@ -9,6 +9,7 @@ import { SAVE_DELAY_MS, SNAPSHOT_GAP_MS, type EditorCtx } from './editorTypes';
 import { nameOf, parentOf, union, without } from './paths';
 import { useView } from './view';
 import { t } from '../i18n';
+import { can } from '../platform';
 
 const flash = (msg: string): void => useView.getState().flash(msg);
 
@@ -78,7 +79,9 @@ async function keepBoth(ctx: EditorCtx, id: string, text: string): Promise<boole
 
 function markMissing({ set }: EditorCtx, id: string): false {
   set((s) => ({ missing: union(s.missing, id) }));
-  flash(t('“{name}” was moved or deleted outside Margin. Your text is kept; press ⌘S to save it again.', { name: nameOf(id) }));
+  flash(can('shortcutHints')
+    ? t('“{name}” was moved or deleted outside Margin. Your text is kept; press ⌘S to save it again.', { name: nameOf(id) })
+    : t('“{name}” was moved or deleted outside Margin. Your text is kept; choose Save in Commands to save it again.', { name: nameOf(id) }));
   return false;
 }
 

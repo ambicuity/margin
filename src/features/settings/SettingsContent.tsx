@@ -1,6 +1,7 @@
 /** The Settings sections, shared by the Settings window and the in-window sheet. */
 import type { ReactNode } from 'react';
 import { t } from '../../i18n';
+import { platform } from '../../platform';
 import { useSettings } from '../../stores/settings';
 import { Segmented } from '../shared/Segmented';
 import { Toggle } from '../shared/Toggle';
@@ -137,7 +138,7 @@ export function SettingsSections({ library }: { library: LibraryControls }) {
       <Section id="automation" title={t('Automation')}>
         <AutomationRow />
       </Section>
-      <p className="prefs__note">{t('Settings are saved on this Mac.')}</p>
+      <p className="prefs__note">{platform() === 'ios' ? t('Settings are saved on this device.') : t('Settings are saved on this Mac.')}</p>
     </>
   );
 }

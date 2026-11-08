@@ -5,13 +5,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
+import { can, platform } from '../../platform';
 import { aiTransport, LOCAL_PROVIDERS } from '../../lib/ai/client';
 import { useSettings } from '../../stores/settings';
 import { AI_PROVIDERS, type AiProvider } from '../../stores/settingsSchema';
 import { aiConfigOf, DEFAULT_MODELS, PROVIDER_NAMES } from '../assistant/assistantConfig';
 import { AiModelRows } from './AiModelRows';
 
-const URL_HINT = t('Use an https:// address (plain http only for a model on this Mac)');
+/** Models on this machine (localhost) can't run on a phone: those services aren't offered there. */
+const isOffered = (p: AiProvider): boolean => can('localModels') || !(LOCAL_PROVIDERS as readonly string[]).includes(p);
+
+const urlHint = (): string => (can('localModels') ? t('Use an https:// address (plain http only for a model on this Mac)') : t('Use an https:// address.'));
 const errorText = (e: unknown): string => (typeof e === 'string' ? e : e instanceof Error ? e.message : t('Something went wrong'));
 
 function useKeyStatus(provider: AiProvider, baseUrl: string) {
@@ -88,7 +92,7 @@ function AddressRow() {
   const commit = (): void => {
     const value = draft.trim().replace(/\/+$/, '');
     useSettings.getState().set({ aiBaseUrl: value });
-    setError(value && useSettings.getState().aiBaseUrl !== value ? URL_HINT : '');
+    setError(value && useSettings.getState().aiBaseUrl !== value ? urlHint() : '');
   };
   return (
     <div className="prefs__row prefs__row--stack">
@@ -117,13 +121,17 @@ export function AiSettingsRows() {
           <span>{t('AI service')}</span>
           <span className="prefs__sub">
             {provider === 'none'
-              ? t('Off. Nothing leaves this Mac; Writing Tools and Listen still work on-device.')
-              : t('The assistant (⌘J) sends the text you ask about to {service}, only when you use it.', { service: PROVIDER_NAMES[provider] })}
+              ? (platform() === 'ios'
+                ? t('Off. Nothing leaves this device; Listen still works on-device.')
+                : t('Off. Nothing leaves this Mac; Writing Tools and Listen still work on-device.'))
+              : can('shortcutHints')
+                ? t('The assistant (⌘J) sends the text you ask about to {service}, only when you use it.', { service: PROVIDER_NAMES[provider] })
+                : t('The assistant sends the text you ask about to {service}, only when you use it.', { service: PROVIDER_NAMES[provider] })}
           </span>
         </label>
         <select id="prefs-ai-provider" aria-label={t('AI service')} className="prefs__pill" value={provider}
           onChange={(e) => choose(e.target.value as AiProvider)}>
-          {AI_PROVIDERS.map((p) => <option key={p} value={p}>{PROVIDER_NAMES[p]}</option>)}
+          {AI_PROVIDERS.filter(isOffered).map((p) => <option key={p} value={p}>{PROVIDER_NAMES[p]}</option>)}
         </select>
       </div>
       {provider === 'custom' && <AddressRow />}

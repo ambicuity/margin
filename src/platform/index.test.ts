@@ -19,13 +19,18 @@ describe('platform', () => {
 
   it('iPhone and iPad: no menu bar, Settings window, printing, window chrome, quitting or hover', () => {
     setPlatformForTests('ios');
-    for (const cap of ['nativeMenu', 'settingsWindow', 'print', 'windowChrome', 'quit', 'hover', 'officeImport', 'grammar', 'shortcutHints'] as const) {
+    for (const cap of ['nativeMenu', 'settingsWindow', 'windowChrome', 'quit', 'hover', 'officeImport', 'grammar', 'shortcutHints', 'revealFile', 'localModels'] as const) {
       expect(can(cap), cap).toBe(false);
     }
+    // Printing and PDF through the system print sheet; exports through the share sheet.
+    expect(can('print')).toBe(true);
+    expect(can('shareSheet')).toBe(true);
+    expect(can('folderBookmarks')).toBe(true);
   });
 
-  it('the Mac can do everything; the browser build like the Mac but without native windows and menus', () => {
-    expect(Object.values(capabilitiesOf('macos')).every(Boolean)).toBe(true);
+  it('the Mac can do everything but the share sheet and bookmarked folders (it isn’t sandboxed); the browser build like the Mac but without native windows and menus', () => {
+    const mac = capabilitiesOf('macos');
+    expect(Object.entries(mac).filter(([, on]) => !on).map(([k]) => k)).toEqual(['shareSheet', 'folderBookmarks']);
     const web = capabilitiesOf('web');
     expect(web.nativeMenu).toBe(false);
     expect(web.settingsWindow).toBe(false);

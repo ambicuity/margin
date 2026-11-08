@@ -2,7 +2,7 @@
 //! the print job, so the Save as PDF dialog always suggested "Margin.pdf"; on
 //! macOS the job is created here so it carries the document's name.
 
-#[cfg(desktop)]
+#[cfg(any(desktop, target_os = "ios"))]
 use crate::i18n::trf;
 
 #[tauri::command]
@@ -17,11 +17,47 @@ pub fn print_page(window: tauri::WebviewWindow, title: Option<String>) -> Result
         let _ = title;
         window.print().map_err(|e| trf("Can’t open the print panel: {error}", &[("error", &e.to_string())]))
     }
-    #[cfg(mobile)]
+    #[cfg(target_os = "ios")]
+    {
+        print_ios(&window, title.unwrap_or_default())
+    }
+    #[cfg(all(mobile, not(target_os = "ios")))]
     {
         let _ = (window, title);
         Err(crate::i18n::tr("Printing isn’t available on this device yet."))
     }
+}
+
+/// iPhone and iPad: the system print sheet for the page, laid out by its print
+/// stylesheet like on the Mac. Its preview also saves or shares a PDF.
+#[cfg(target_os = "ios")]
+fn print_ios(window: &tauri::WebviewWindow, title: String) -> Result<(), String> {
+    use objc2::MainThreadMarker;
+    use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
+    use objc2_ui_kit::{UIPrintInfo, UIPrintInfoOutputType, UIPrintInteractionController, UIView, UIViewController};
+
+    window
+        .with_webview(move |webview| {
+            let Some(mtm) = MainThreadMarker::new() else { return };
+            // SAFETY: on iOS Tauri hands out the live WKWebView (a UIView) and its
+            // UIViewController, and with_webview runs this on the main thread.
+            let (view, host): (&UIView, &UIViewController) = unsafe {
+                (&*(webview.inner() as *const UIView), &*(webview.view_controller() as *const UIViewController))
+            };
+            let controller = UIPrintInteractionController::sharedPrintController(mtm);
+            let info = UIPrintInfo::printInfo(mtm);
+            info.setOutputType(UIPrintInfoOutputType::General);
+            info.setJobName(&NSString::from_str(if title.trim().is_empty() { "Margin" } else { title.trim() }));
+            controller.setPrintInfo(Some(&info));
+            controller.setPrintFormatter(Some(&view.viewPrintFormatter()));
+            let anchor = host.view().map(|v| v.bounds()).unwrap_or(NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(1.0, 1.0)));
+            let rect = NSRect::new(NSPoint::new(anchor.size.width / 2.0, 60.0), NSSize::new(1.0, 1.0));
+            if let Some(host_view) = host.view() {
+                // SAFETY: a null completion handler is allowed (UIKit checks for nil).
+                unsafe { controller.presentFromRect_inView_animated_completionHandler(rect, &host_view, true, std::ptr::null_mut()) };
+            }
+        })
+        .map_err(|e| trf("Can’t open the print panel: {error}", &[("error", &e.to_string())]))
 }
 
 #[cfg(target_os = "macos")]
@@ -93,15 +129,37 @@ pub async fn print_paper(app: tauri::AppHandle) -> Result<PaperSize, String> {
         let size = rx.recv_timeout(std::time::Duration::from_secs(2)).unwrap_or(A4);
         Ok(plausible(size))
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "ios")]
+    {
+        // No default printer to ask on iOS: the region's paper, as the print sheet chooses it.
+        let _ = app;
+        let metric = objc2_foundation::NSLocale::currentLocale().usesMetricSystem();
+        Ok(paper_for_region(metric))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         let _ = app;
         Ok(A4)
     }
 }
 
+/// US Letter, in points: the paper of regions that don't use the metric system.
+const LETTER: PaperSize = PaperSize { width: 612.0, height: 792.0 };
+
+/// A4 where the region is metric, US Letter where it isn't (the US, Canada…).
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+fn paper_for_region(metric: bool) -> PaperSize {
+    if metric { A4 } else { LETTER }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn region_paper_is_a4_or_us_letter() {
+        assert_eq!(super::paper_for_region(true), super::A4);
+        assert_eq!(super::paper_for_region(false), super::LETTER);
+    }
+
     use super::*;
 
     #[test]

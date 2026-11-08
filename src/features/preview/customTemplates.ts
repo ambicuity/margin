@@ -48,7 +48,7 @@ export const useCustomTemplates = create<CustomTemplatesState>((set, get) => ({
   },
   add: async () => {
     const flash = useView.getState().flash;
-    const folder = await getBackend().pickFolder();
+    const folder = await getBackend().pickFolder('import');
     if (!folder) return;
     try {
       const name = await getBackend().importTemplate(folder);

@@ -1,8 +1,10 @@
-// Settings ▸ Appearance ▸ Interface language. Like other Mac apps, Margin
-// speaks the language chosen for it in System Settings (General ▸ Language &
-// Region, or per app); a new choice applies the next time Margin opens.
+// Settings ▸ Appearance ▸ Interface language. Like other Apple apps, Margin
+// speaks the language chosen for it by the system — on the Mac in System
+// Settings ▸ General ▸ Language & Region, on iPhone and iPad in the Settings
+// app's page for Margin; a new choice applies the next time Margin opens.
 
 import { LOCALE_NAMES, locale, t } from '../../i18n';
+import { platform } from '../../platform';
 import { isTauri } from './windowBridge';
 
 async function openLanguageSettings(): Promise<void> {
@@ -16,7 +18,9 @@ export function InterfaceLanguageRow() {
       <div className="prefs__text">
         <span>{t('Interface language')}</span>
         <span className="prefs__sub">
-          {t('{language}, as set for Margin on this Mac. A change applies when Margin opens again.', { language: LOCALE_NAMES[locale()] })}
+          {platform() === 'ios'
+            ? t('{language}, as set for Margin in the Settings app. A change applies when Margin opens again.', { language: LOCALE_NAMES[locale()] })
+            : t('{language}, as set for Margin on this Mac. A change applies when Margin opens again.', { language: LOCALE_NAMES[locale()] })}
         </span>
       </div>
       {isTauri() && (

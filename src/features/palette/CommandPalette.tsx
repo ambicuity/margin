@@ -1,6 +1,7 @@
 /** ⇧⌘P palette, ⌘O Open Quickly and ⌘T new-tab picker in one overlay. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { locale, t } from '../../i18n';
+import { can } from '../../platform';
 import { insertSnippet } from '../../editor/extensions/snippets';
 import { useSettings } from '../../stores/settings';
 import { getEditorHandle } from '../document/editorRef';
@@ -78,7 +79,7 @@ function PaletteList({ items, selected, listRef, onHover, onPick }: ListProps) {
           <span className="palette__icon" data-icon={iconKey(item)}><ItemIcon item={item} /></span>
           <span className="palette__label">{item.label}</span>
           <span className="palette__group">{item.group}</span>
-          {item.kbd ? <span className="palette__kbd">{item.kbd}</span> : null}
+          {item.kbd && can('shortcutHints') ? <span className="palette__kbd">{item.kbd}</span> : null}
         </div>
       ))}
       {items.length === 0 ? <div className="palette__empty">{t('No matches')}</div> : null}

@@ -232,3 +232,38 @@
 .prefs__snippet-text {
   min-height: 2.6em;
 }
+
+/* The phone layout (features/shell/stack.ts): Settings fills the screen, as
+   on iPhone (Apple HIG), and a row's control goes under its label when the
+   two don't fit side by side; long choices scroll sideways. */
+/* The safe area sits on the backdrop, not the scrolling sheet: content never
+   scrolls up behind the status bar, above the sticky header. */
+html[data-layout="stack"] .prefs-backdrop {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  align-items: stretch;
+  background: var(--pop-glass);
+}
+
+html[data-layout="stack"] .prefs {
+  width: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+
+html[data-layout="stack"] .prefs__row {
+  flex-wrap: wrap;
+  column-gap: var(--sp-3);
+}
+
+/* The label never shrinks below a readable width: a control that doesn't fit beside it wraps under it. */
+html[data-layout="stack"] .prefs__row > .prefs__text,
+html[data-layout="stack"] .prefs__row > .prefs__label {
+  flex: 1 0 min(12em, 100%);
+}
+
+html[data-layout="stack"] .prefs__row > .segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: var(--sp-2);
+}

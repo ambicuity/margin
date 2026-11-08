@@ -5,6 +5,8 @@ import { useAutoLock } from './features/lock/useAutoLock';
 import { useLock } from './stores/lock';
 import { AppShell } from './features/shell/AppShell';
 import { bindStackNavigation, useLayoutMode, useStack } from './features/shell/stack';
+import { bindKeyboard } from './features/shell/keyboard';
+import { bindLongPress } from './app/longPress';
 import { Sidebar } from './features/sidebar/Sidebar';
 import { LibraryList } from './features/library/LibraryList';
 import { DocumentPane } from './features/document/DocumentPane';
@@ -79,6 +81,10 @@ function Workspace() {
   const layout = useLayoutMode();
   const stackScreen = useStack((s) => s.screen);
   useEffect(() => bindStackNavigation(), []);
+  // For what lives outside the shell (Settings, sheets): the phone layout styles them too.
+  useEffect(() => { document.documentElement.dataset.layout = layout; }, [layout]);
+  useEffect(() => bindKeyboard(), []);
+  useEffect(() => bindLongPress(), []);
   const locked = useLock((s) => s.locked);
   useAutoLock();
   useEffect(() => {

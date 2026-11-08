@@ -166,7 +166,7 @@ describe('createMockBackend', () => {
     expect(await b.getRoot()).toBe('/mock');
     expect(await b.setRoot('/elsewhere')).toBe('/elsewhere');
     expect(await b.getRoot()).toBe('/elsewhere');
-    expect(await b.pickFolder()).toBeNull();
+    expect(await b.pickFolder('library')).toBeNull();
     expect(await b.pickSavePath('x.md')).toBeNull();
     expect(await b.pickImport()).toEqual([]);
     await expect(b.openExternal('https://example.com')).resolves.toBeUndefined();

@@ -7,6 +7,8 @@ import { SearchPopover } from '../search/SearchPopover';
 import { DocHeader } from './DocHeader';
 import { EditorPane } from './EditorPane';
 import { PhoneToolbar } from './PhoneToolbar';
+import { KeyboardBar } from './KeyboardBar';
+import { useKeyboard } from '../shell/keyboard';
 import { StatusBar } from './StatusBar';
 import { useLayoutMode } from '../shell/stack';
 import { Tabs } from './Tabs';
@@ -15,6 +17,7 @@ import './document.css';
 export function DocumentPane() {
   const preview = useView((s) => s.preview);
   const isStack = useLayoutMode() === 'stack';
+  const keyboardOpen = useKeyboard((s) => s.open);
   // A phone is too narrow to write and read side by side: the preview fills the screen.
   const split = useView((s) => s.layout === 'split') && !isStack;
   const zen = useView((s) => s.zen);
@@ -30,7 +33,7 @@ export function DocumentPane() {
         {preview && <Preview />}
         {showEditor && !zen && inspector && <Inspector tab={inspector} />}
       </div>
-      {!zen && !(preview && !split) && (isStack ? <PhoneToolbar /> : <StatusBar />)}
+      {!zen && !(preview && !split) && (isStack ? (keyboardOpen ? <KeyboardBar /> : <PhoneToolbar />) : <StatusBar />)}
       <SearchPopover />
     </div>
   );

@@ -2,6 +2,7 @@
 //! `root: &Path`; the `#[tauri::command]` wrappers here resolve the root and
 //! delegate so every module stays unit-testable without Tauri.
 
+pub mod archive;
 pub mod atomic;
 pub mod authors;
 pub mod files;
@@ -294,6 +295,31 @@ pub fn save_bytes(abs_path: String, bytes: Vec<u8>) -> Result<(), String> {
     files::save_bytes(&abs_path, &bytes)
 }
 
+/// Writes the whole library to a .zip at `dest` (the Mac's save panel); on
+/// iPhone and iPad (`dest` none) it goes to the share sheet. Returns the file count.
+#[tauri::command]
+pub fn archive_library(app: AppHandle, window: tauri::WebviewWindow, name: String, dest: Option<String>) -> Result<usize, String> {
+    refuse_if_locked()?;
+    valid_name(&name)?;
+    let root = current_root(&app)?;
+    match dest {
+        Some(dest) => archive::archive_to(&root, Path::new(&dest)),
+        None => {
+            let path = crate::share::stage(&std::env::temp_dir(), &name, &[])?;
+            let count = archive::archive_to(&root, &path)?;
+            crate::share::present_file(&window, &path)?;
+            Ok(count)
+        }
+    }
+}
+
+/// Unpacks a library archive into a new "Restored …" folder; returns its library-relative name.
+#[tauri::command]
+pub fn restore_archive(app: AppHandle, path: String) -> Result<String, String> {
+    refuse_if_locked()?;
+    archive::restore(&current_root(&app)?, Path::new(&path))
+}
+
 #[tauri::command]
 pub fn seed(app: AppHandle) -> Result<(), String> {
     refuse_if_locked()?;
@@ -417,6 +443,7 @@ mod tests {
             assert_eq!(first, "refuse_if_locked()?;", "{name} must check the lock first");
             checked += 1;
         }
-        assert_eq!(checked, 28);
+        // 28 data commands, plus archive_library and restore_archive.
+        assert_eq!(checked, 30);
     }
 }
