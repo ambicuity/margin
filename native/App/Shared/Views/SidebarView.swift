@@ -16,9 +16,38 @@ struct SidebarView: View {
                     row(.folder(folder.id), title: folder.name)
                 }
             }
+            let favorites = library.favorites
+            if !favorites.isEmpty {
+                Section("Favorites") {
+                    ForEach(favorites) { node in
+                        if node.isFile {
+                            // A favorite document opens itself, from wherever its folder is.
+                            Button {
+                                library.place = .folder(node.parent)
+                                library.selection = node.id
+                            } label: {
+                                Label(node.title, systemImage: "doc.text")
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu { unfavorite(node) }
+                        } else {
+                            row(.folder(node.id), title: node.name).contextMenu { unfavorite(node) }
+                        }
+                    }
+                }
+            }
             Section("Smart Folders") {
                 row(.recents, title: String(localized: "Recents"))
                 row(.trash, title: String(localized: "Trash"), badge: library.trash.count)
+                ForEach(library.meta.smartFolders, id: \.name) { folder in
+                    row(.smart(folder.name), title: folder.name)
+                        .help(folder.query)
+                        .contextMenu {
+                            Button("Delete Smart Folder", systemImage: "trash", role: .destructive) {
+                                Task { await library.removeSmartFolder(named: folder.name) }
+                            }
+                        }
+                }
             }
             let tags = library.tags
             if !tags.isEmpty {
@@ -40,6 +69,10 @@ struct SidebarView: View {
                 }
             }
         }
+    }
+
+    func unfavorite(_ node: Node) -> some View {
+        Button("Remove from Favorites", systemImage: "star.slash") { Task { await library.toggleFavorite(node.id) } }
     }
 
     func row(_ place: Place, title: String, badge: Int = 0) -> some View {

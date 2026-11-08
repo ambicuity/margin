@@ -66,6 +66,7 @@ extension Library {
         try move(src, to: folder.appendingPathComponent(node.name))
         let entry = TrashEntry(tid: tid, name: node.name, kind: node.kind, parent: LibraryPath.parent(of: rel), originalRel: rel, deletedMs: ms)
         try writeTrashIndex(existing + [entry])
+        try? updateMeta { $0.dropping(rel) }
         return entry
     }
 

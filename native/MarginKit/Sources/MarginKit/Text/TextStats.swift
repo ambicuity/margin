@@ -27,6 +27,13 @@ public enum TextStats {
         "\(words) \(words == 1 ? "word" : "words") · \(readingMinutes(words: words)) min read"
     }
 
+    /// With a word goal: "120 of 500 words · 24%" (the Tauri app's status line); without, `label(words:)`.
+    public static func label(words: Int, goal: Int) -> String {
+        guard goal > 0 else { return label(words: words) }
+        let percent = Int((min(1, Double(words) / Double(goal)) * 100).rounded())
+        return "\(words) of \(goal) \(goal == 1 ? "word" : "words") · \(percent)%"
+    }
+
     /// A short plain-prose preview for list rows: no headings, tag lines, markup or code.
     public static func excerpt(_ text: String, name: String) -> String {
         let normalized = text.replacingOccurrences(of: "\r", with: "")

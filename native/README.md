@@ -44,6 +44,7 @@ a team).
 | `-MarginLibraryPath <folder>` | Use this folder as the library (default: `~/Documents/Margin` on the Mac — the Tauri app's library — and the app's own `Documents/Margin` on iOS). Tests always pass a scratch folder. |
 | `-MarginOpen <path>` | Open this document at launch (library-relative, e.g. `Research/Earth.md`). |
 | `-MarginPreview YES` | Open documents in the preview. Lives in the argument domain only; never saved. |
+| `-focusMode sentence` / `paragraph`, `-typewriter YES` | Start with focus or typewriter mode on (the settings' own keys, in the argument domain: not saved). |
 
 ## Tests
 
@@ -56,8 +57,10 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   app's JSON shapes (Trash index, `meta.json`) read and written both ways, Markdown blocks,
   highlighting (UTF-16 ranges), formatting commands, word counts, excerpts, hashtags, search.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`): a new library gets a Welcome; write a document, see it in
-  the preview and find it saved; swipe to the Trash and put back. They run inside the
+- iOS UI tests (`MarginiOSUITests`, 8): a new library gets a Welcome; write a document, see it
+  in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
+  search kept in `meta.json`; a word goal; the outline; restoring a version written in the
+  Tauri app's layout; the system find navigator. They run inside the
   Simulator. There are no Mac UI tests: they would take over the pointer of the Mac they run
   on; the Mac app is covered by the shared code's tests, its build, and screenshots.
 
@@ -72,5 +75,18 @@ word count and reading time · the native preview (headings, lists with tickable
 quotes, code, tables, rules, content blocks: images, CSV, other documents) · share ·
 Settings (appearance, editor font, text size, line width, sort).
 
-Next phases (focus modes, Find and Replace, versions, exports and PDF, the assistant, style
-check, authorship, lock, 12 languages, Shortcuts…) are listed in the design document.
+## What phase 2 adds
+
+Focus mode (sentence or paragraph; everything else dims, following the caret) and typewriter
+mode (the line being written stays in the middle) · the system's Find and Replace (the Mac's
+find bar, ⌘F / ⌥⌘F; iOS's find navigator, in the editor's bottom bar) · the outline (an
+inspector on the Mac, a sheet on iPhone; choose a heading to jump to it) · word goals
+("120 of 500 words · 24%") · favorites · smart folders (save a search; the Tauri app's search
+language: "phrases", -words, OR, name:, #tags, NEAR(a, b, n), [ ] / [x]) · version history
+(kept as you write, at most every two minutes; see and restore, keeping what was there) ·
+on the Mac, changes made outside Margin appear as they happen (FSEvents), including in an open
+document with nothing unsaved. Favorites, goals, smart folders and versions are in the same
+`.margin` files the Tauri app uses, and follow documents through renames and moves.
+
+Next phases (exports and PDF, templates, the assistant, style check, authorship, lock,
+12 languages, Shortcuts…) are listed in the design document.

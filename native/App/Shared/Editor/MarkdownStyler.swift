@@ -100,12 +100,16 @@ struct EditorStyle: Equatable {
 /// Styles Markdown source in a text storage, iA Writer-style: every character stays, headings
 /// and emphasis show as such, the markup is faint.
 enum MarkdownStyler {
-    static func apply(to storage: NSTextStorage, style: EditorStyle) {
+    /// Styles the whole text; `dimmed` ranges (focus mode) are drawn faint over the styling.
+    static func apply(to storage: NSTextStorage, style: EditorStyle, dimmed: [NSRange] = []) {
         let full = NSRange(location: 0, length: storage.length)
         storage.beginEditing()
         storage.setAttributes(style.baseAttributes, range: full)
         for span in MarkdownHighlighter.spans(in: storage.string) where NSMaxRange(span.range) <= storage.length {
             storage.addAttributes(attributes(span.style, style), range: span.range)
+        }
+        for range in dimmed where NSMaxRange(range) <= storage.length {
+            storage.addAttribute(.foregroundColor, value: PlatformColor.editorMarkup, range: range)
         }
         storage.endEditing()
     }
@@ -160,6 +164,34 @@ final class EditorController {
               let range = textView.textRange(from: start, to: end) else { return }
         textView.replace(range, withText: edit.replacement)
         textView.selectedRange = edit.selection
+        #endif
+    }
+
+    /// Puts the caret at `location` and scrolls it into view (the outline).
+    func reveal(_ location: Int) {
+        guard let textView else { return }
+        let range = NSRange(location: location, length: 0)
+        #if os(macOS)
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+        textView.window?.makeFirstResponder(textView)
+        #else
+        textView.selectedRange = range
+        textView.scrollRangeToVisible(range)
+        #endif
+    }
+
+    /// The system's Find (and Replace) for this document.
+    func find(replacing: Bool) {
+        guard let textView else { return }
+        #if os(macOS)
+        let action: NSTextFinder.Action = replacing ? .showReplaceInterface : .showFindInterface
+        let item = NSMenuItem()
+        item.tag = action.rawValue
+        textView.window?.makeFirstResponder(textView)
+        textView.performTextFinderAction(item)
+        #else
+        textView.findInteraction?.presentFindNavigator(showingReplace: replacing)
         #endif
     }
 

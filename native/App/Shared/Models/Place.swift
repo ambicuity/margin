@@ -7,6 +7,8 @@ enum Place: Hashable, Codable {
     case recents
     case trash
     case tag(String)
+    /// A saved search (meta.json's smart_folders, shared with the Tauri app).
+    case smart(String)
 
     static let library = Place.folder("")
 
@@ -22,6 +24,7 @@ enum Place: Hashable, Codable {
         case .recents: "clock"
         case .trash: "trash"
         case .tag: "number"
+        case .smart: "gearshape.2"
         }
     }
 
@@ -32,6 +35,7 @@ enum Place: Hashable, Codable {
         case .recents: String(localized: "Recents")
         case .trash: String(localized: "Trash")
         case .tag(let tag): "#\(tag)"
+        case .smart(let name): name
         }
     }
 }

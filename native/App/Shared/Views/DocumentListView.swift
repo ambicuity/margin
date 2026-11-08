@@ -9,6 +9,8 @@ struct DocumentListView: View {
     @State private var renaming: Node?
     @State private var newName = ""
     @State private var confirmEmpty = false
+    @State private var savingSearch = false
+    @State private var smartName = ""
 
     var body: some View {
         @Bindable var library = library
@@ -25,6 +27,13 @@ struct DocumentListView: View {
         #endif
         .searchable(text: $library.query, prompt: Text("Search"))
         .toolbar { toolbar }
+        .alert("Save as Smart Folder", isPresented: $savingSearch) {
+            TextField("Name", text: $smartName)
+            Button("Save") { Task { await library.saveSmartFolder(named: smartName, query: library.query) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("“\(library.query)” — it keeps finding new matches as you write.")
+        }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newName)
             Button("Rename") {
@@ -40,6 +49,18 @@ struct DocumentListView: View {
         let folders = library.folders(in: library.place)
         let docs = library.documents(in: library.place, sort: sort)
         return List(selection: $library.selection) {
+            // While searching: keep this search as a smart folder (it keeps finding new matches).
+            if !library.query.isEmpty, library.place != .trash {
+                Button {
+                    smartName = library.query
+                    savingSearch = true
+                } label: {
+                    Label("Save “\(library.query)” as a Smart Folder", systemImage: "folder.badge.gearshape")
+                        .foregroundStyle(Color.marginAccent)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("save-smart-folder")
+            }
             ForEach(folders) { folder in
                 Button {
                     library.place = .folder(folder.id)
@@ -120,6 +141,10 @@ struct DocumentListView: View {
         Button("Rename…", systemImage: "pencil") {
             newName = node.isFile ? node.title : node.name
             renaming = node
+        }
+        Button(library.isFavorite(node.id) ? "Remove from Favorites" : "Add to Favorites",
+               systemImage: library.isFavorite(node.id) ? "star.slash" : "star") {
+            Task { await library.toggleFavorite(node.id) }
         }
         Menu("Move To", systemImage: "folder") {
             Button(library.name) { Task { await library.move(node.id, toFolder: "") } }

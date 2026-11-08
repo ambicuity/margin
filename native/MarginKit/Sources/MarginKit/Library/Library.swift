@@ -119,7 +119,9 @@ public struct Library: Sendable {
         let dir = try existingFolder(parent)
         let free = LibraryPath.unique(newName, in: dir)
         try move(src, to: dir.appendingPathComponent(free))
-        return try node(LibraryPath.join(parent, free))
+        let new = LibraryPath.join(parent, free)
+        followMove(from: rel, to: new)
+        return try node(new)
     }
 
     /// Moves into another folder ("" for the library itself); a taken name gets a number.
@@ -132,7 +134,15 @@ public struct Library: Sendable {
         let free = LibraryPath.unique(LibraryPath.name(of: rel), in: dir)
         if LibraryPath.parent(of: rel) == folder { return try node(rel) }
         try move(src, to: dir.appendingPathComponent(free))
-        return try node(LibraryPath.join(folder, free))
+        let new = LibraryPath.join(folder, free)
+        followMove(from: rel, to: new)
+        return try node(new)
+    }
+
+    /// History and metadata follow a renamed or moved document (or folder).
+    func followMove(from old: String, to new: String) {
+        moveHistory(from: old, to: new)
+        try? updateMeta { $0.remapped(from: old, to: new) }
     }
 
     func move(_ src: URL, to dest: URL) throws(LibraryError) {

@@ -9,6 +9,7 @@ struct MarkdownEditorView: UIViewRepresentable {
     @Binding var text: String
     var style: EditorStyle
     var lineWidth: Int
+    var behavior = EditorBehavior()
     let controller: EditorController
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -23,6 +24,8 @@ struct MarkdownEditorView: UIViewRepresentable {
         textView.smartDashesType = .no
         textView.autocapitalizationType = .sentences
         textView.accessibilityIdentifier = "editor"
+        // The system's Find and Replace (⌘F on a keyboard; the Find button in the toolbar).
+        textView.isFindInteractionEnabled = true
         textView.text = text
         textView.columnWidth = style.characterWidth * CGFloat(lineWidth)
         textView.typingAttributes = style.baseAttributes
@@ -30,6 +33,9 @@ struct MarkdownEditorView: UIViewRepresentable {
         textView.inputAccessoryView = MarkupBar.make(controller: controller, textView: textView)
         controller.textView = textView
         context.coordinator.style = style
+        context.coordinator.behavior = behavior
+        textView.typewriter = behavior.typewriter
+        DispatchQueue.main.async { context.coordinator.refreshFocus(textView) }
         return textView
     }
 
@@ -39,17 +45,23 @@ struct MarkdownEditorView: UIViewRepresentable {
         let styleChanged = context.coordinator.style != style
         context.coordinator.style = style
         textView.columnWidth = style.characterWidth * CGFloat(lineWidth)
+        let behaviorChanged = context.coordinator.behavior != behavior
+        context.coordinator.behavior = behavior
+        textView.typewriter = behavior.typewriter
         if textView.text != text {
             textView.text = text
             context.coordinator.restyle(textView)
         } else if styleChanged {
             context.coordinator.restyle(textView)
         }
+        if behaviorChanged { context.coordinator.refreshFocus(textView) }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: MarkdownEditorView
         var style: EditorStyle
+        var behavior = EditorBehavior()
+        let focus = FocusHighlight()
 
         init(_ parent: MarkdownEditorView) {
             self.parent = parent
@@ -61,13 +73,26 @@ struct MarkdownEditorView: UIViewRepresentable {
             restyle(textView)
         }
 
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            refreshFocus(textView)
+        }
+
+        /// Focus dimming follows the caret; typewriter mode keeps its line centred.
+        func refreshFocus(_ textView: UITextView) {
+            guard textView.markedTextRange == nil else { return }
+            if focus.update(text: textView.text, selection: textView.selectedRange, unit: behavior.focus.unit) { restyle(textView) }
+            if behavior.typewriter { (textView as? ColumnTextView)?.centerCaret() }
+        }
+
         func restyle(_ textView: UITextView) {
             // Never while an input method is composing (Japanese, Chinese…): restyling would break it.
             guard textView.markedTextRange == nil else { return }
             let selection = textView.selectedRange
-            MarkdownStyler.apply(to: textView.textStorage, style: style)
+            _ = focus.update(text: textView.text, selection: selection, unit: behavior.focus.unit)
+            MarkdownStyler.apply(to: textView.textStorage, style: style, dimmed: focus.dimmed)
             textView.typingAttributes = style.baseAttributes
             textView.selectedRange = selection
+            refreshFocus(textView)
         }
     }
 }
@@ -81,11 +106,26 @@ final class ColumnTextView: UITextView {
         didSet { if columnWidth != oldValue { setNeedsLayout() } }
     }
 
+    /// Typewriter mode: half a screen of space above and below, so any line can sit in the middle.
+    var typewriter = false {
+        didSet { if typewriter != oldValue { setNeedsLayout(); if typewriter { centerCaret() } } }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let margin = max(Self.minimumMargin, (bounds.width - columnWidth) / 2)
-        let inset = UIEdgeInsets(top: Self.verticalInset, left: margin, bottom: Self.verticalInset, right: margin)
+        let vertical = typewriter ? max(Self.verticalInset, bounds.height / 2) : Self.verticalInset
+        let inset = UIEdgeInsets(top: vertical, left: margin, bottom: vertical, right: margin)
         if textContainerInset != inset { textContainerInset = inset }
+    }
+
+    /// Scrolls so the caret's line sits in the middle of the screen.
+    func centerCaret() {
+        guard let end = selectedTextRange?.end else { return }
+        let caret = caretRect(for: end)
+        guard caret.origin.y.isFinite else { return }
+        let target = caret.midY - (bounds.height - adjustedContentInset.bottom + adjustedContentInset.top) / 2
+        setContentOffset(CGPoint(x: contentOffset.x, y: max(-adjustedContentInset.top, target)), animated: false)
     }
 }
 

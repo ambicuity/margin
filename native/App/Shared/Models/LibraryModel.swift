@@ -82,11 +82,16 @@ final class LibraryModel {
             shown = Array(files.sorted { $0.modifiedMs > $1.modifiedMs }.prefix(30))
         case .tag(let tag):
             shown = files.filter { Hashtags.extract(texts[$0.id] ?? "").contains(tag) }
+        case .smart(let name):
+            let saved = SearchQuery(meta.smartFolders.first { $0.name == name }?.query ?? "")
+            shown = saved.isEmpty ? [] : files.filter { saved.matches(searchDocument($0)) }
         case .trash:
             return []
         }
         if !query.isEmpty {
-            shown = shown.filter { LibrarySearch.matches(query, name: $0.name, text: texts[$0.id] ?? "") }
+            // The library's search language, as in the Tauri app: "phrases", -words, OR, #tags, [ ]…
+            let compiled = SearchQuery(query)
+            shown = shown.filter { compiled.matches(searchDocument($0)) }
         }
         if place == .recents { return shown }
         switch sort {
@@ -94,6 +99,41 @@ final class LibraryModel {
         case .created: return shown.sorted { $0.createdMs > $1.createdMs }
         case .name: return shown.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         }
+    }
+
+    func searchDocument(_ node: Node) -> SearchDocument {
+        let text = texts[node.id] ?? ""
+        return SearchDocument(name: node.name, text: text, tags: Hashtags.extract(text) + meta.fileTags(node.id))
+    }
+
+    // MARK: Favorites, goals, smart folders (meta.json)
+
+    /// Favorites that still exist, in the writer's order.
+    var favorites: [Node] { meta.favorites.compactMap { id in nodes.first { $0.id == id } } }
+
+    func isFavorite(_ id: String) -> Bool { meta.favorites.contains(id) }
+
+    func goal(for id: String) -> Int { Int(meta.goals[id] ?? 0) }
+
+    func toggleFavorite(_ id: String) async { await changeMeta { $0.togglingFavorite(id) } }
+
+    func setGoal(_ words: Int, for id: String) async { await changeMeta { $0.settingGoal(UInt32(max(0, words)), for: id) } }
+
+    func saveSmartFolder(named name: String, query: String) async {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !query.isEmpty else { return }
+        await changeMeta { $0.addingSmartFolder(SmartFolder(name: trimmed, query: query)) }
+        self.query = ""
+        place = .smart(trimmed)
+    }
+
+    func removeSmartFolder(named name: String) async {
+        if place == .smart(name) { place = .library }
+        await changeMeta { $0.removingSmartFolder(named: name) }
+    }
+
+    private func changeMeta(_ edit: @escaping @Sendable (Meta) -> Meta) async {
+        await change { try $0.updateMeta(edit); return nil }
     }
 
     func excerpt(_ node: Node) -> String {

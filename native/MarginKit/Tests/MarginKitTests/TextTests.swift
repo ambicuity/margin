@@ -18,6 +18,9 @@ struct TextStatsTests {
         #expect(TextStats.readingMinutes(words: 221) == 2)
         #expect(TextStats.label(words: 288) == "288 words · 2 min read")
         #expect(TextStats.label(words: 1) == "1 word · 1 min read")
+        #expect(TextStats.label(words: 120, goal: 500) == "120 of 500 words · 24%")
+        #expect(TextStats.label(words: 900, goal: 500) == "900 of 500 words · 100%")
+        #expect(TextStats.label(words: 12, goal: 0) == "12 words · 1 min read")
     }
 
     @Test func excerptsSkipHeadingsTagsCodeAndMarkup() {

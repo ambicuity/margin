@@ -5,12 +5,16 @@ import SwiftUI
 struct MarginApp: App {
     @State private var library: LibraryModel
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
+    private let watcher: LibraryWatcher
 
     init() {
         Fonts.register()
         let root = LibraryLocation.root()
         LibraryLocation.prepare(root)
-        _library = State(initialValue: LibraryModel(root: root))
+        let model = LibraryModel(root: root)
+        _library = State(initialValue: model)
+        // Changes made outside Margin show up as they happen.
+        watcher = LibraryWatcher(root: root) { Task { await model.reload() } }
     }
 
     var body: some Scene {
@@ -21,7 +25,10 @@ struct MarginApp: App {
                 .preferredColorScheme(appearance.colorScheme)
                 .frame(minWidth: 760, minHeight: 480)
         }
-        .commands { MarginCommands(library: library) }
+        .commands {
+            TextEditingCommands()
+            MarginCommands(library: library)
+        }
 
         Settings {
             SettingsForm()
@@ -36,6 +43,8 @@ struct MarginApp: App {
 struct MarginCommands: Commands {
     let library: LibraryModel
     @FocusedValue(\.editor) private var editor
+    @AppStorage(SettingsKey.focus) private var focus = FocusMode.off
+    @AppStorage(SettingsKey.typewriter) private var typewriter = false
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -61,6 +70,22 @@ struct MarginCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button(editor?.isPreviewing == true ? "Hide Preview" : "Show Preview") { editor?.togglePreview() }
                 .keyboardShortcut("r")
+                .disabled(editor == nil)
+            Picker("Focus", selection: $focus) {
+                Text("Off").tag(FocusMode.off).keyboardShortcut("d", modifiers: [.command, .option])
+                Text("Sentence").tag(FocusMode.sentence).keyboardShortcut("d")
+                Text("Paragraph").tag(FocusMode.paragraph).keyboardShortcut("d", modifiers: [.command, .shift])
+            }
+            Toggle("Typewriter", isOn: $typewriter)
+                .keyboardShortcut("t", modifiers: [.command, .control])
+            Button("Outline") { editor?.toggleOutline() }
+                .keyboardShortcut("o", modifiers: [.command, .control])
+                .disabled(editor == nil)
+            Divider()
+        }
+        CommandGroup(after: .saveItem) {
+            Button("Version History…") { editor?.showVersions() }
+                .keyboardShortcut("h", modifiers: [.command, .option])
                 .disabled(editor == nil)
         }
     }

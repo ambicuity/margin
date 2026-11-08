@@ -18,7 +18,10 @@ final class DocumentModel {
         }
     }
     private(set) var problem: String?
+    private(set) var versions: [DocumentVersion] = []
     private var pendingSave: Task<Void, Never>?
+    /// The text as it was opened: kept as a version before the first change, if there is none yet.
+    private var baseline: String?
 
     init(id: String, library: Library) {
         self.id = id
@@ -26,6 +29,8 @@ final class DocumentModel {
         let loaded = (try? library.read(id)) ?? ""
         savedText = loaded
         text = loaded
+        baseline = loaded
+        versions = (try? library.versions(of: id)) ?? []
     }
 
     var title: String { LibraryPath.title(of: LibraryPath.name(of: id)) }
@@ -49,9 +54,45 @@ final class DocumentModel {
             try library.write(id, text)
             savedText = text
             problem = nil
+            keepVersionIfDue()
         } catch {
             problem = error.localizedDescription
         }
+    }
+
+    /// The Tauri app's rule: the text as it was before the first change, then the current text at
+    /// most every two minutes (`VersionPolicy`).
+    private func keepVersionIfDue(force: Bool = false) {
+        if versions.isEmpty, let baseline, baseline != text {
+            try? library.snapshot(id, text: baseline)
+        }
+        baseline = nil
+        let latest = (try? library.versions(of: id))?.first?.ms
+        if force || VersionPolicy.isDue(latestMs: latest) {
+            try? library.snapshot(id, text: text)
+        }
+        versions = (try? library.versions(of: id)) ?? []
+    }
+
+    func versionText(_ version: DocumentVersion) -> String {
+        (try? library.version(of: id, ms: version.ms)) ?? ""
+    }
+
+    /// Brings an earlier version back; what was there is kept as a version first.
+    func restore(_ version: DocumentVersion) {
+        let earlier = versionText(version)
+        save()
+        try? library.snapshot(id, text: text)
+        text = earlier
+        save()
+        versions = (try? library.versions(of: id)) ?? []
+    }
+
+    /// Takes the file's text when another app changed it and nothing here is unsaved.
+    func reloadFromDisk() {
+        guard !hasUnsavedChanges, let disk = try? library.read(id), disk != savedText else { return }
+        savedText = disk
+        text = disk
     }
 
     /// Ticks or unticks the task on `line` (0-based), from the preview.
