@@ -13,6 +13,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, DocIcon, PlayIcon, SearchIcon }
 import { TitlePopover } from './TitlePopover';
 import { useActiveDoc } from './useActiveDoc';
 import { ViewMenu } from './ViewMenu';
+import { wordLabel } from './StatusBar';
 import { t } from '../../i18n';
 import { useLayoutMode, useStack } from '../shell/stack';
 import { BackButton } from '../shell/BackButton';
@@ -60,7 +61,9 @@ function HistoryButtons() {
 }
 
 function TitleButton() {
-  const { id, title, dirty } = useActiveDoc();
+  const { id, title, dirty, words } = useActiveDoc();
+  const isStack = useLayoutMode() === 'stack';
+  const goal = useLibrary((s) => (id === null ? 0 : s.goals[id] ?? 0));
   const pop = useView((s) => s.pop);
   const openPop = useView((s) => s.openPop);
   const closePop = useView((s) => s.closePop);
@@ -78,10 +81,24 @@ function TitleButton() {
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => (open ? closePop() : openPop('title'))}
       >
-        <DocIcon />
-        <span className="title-btn__name">{title}</span>
-        {dirty && <span className="title-btn__dirty" title={t('Edited')} aria-label={t('Edited')} />}
-        <ChevronDown />
+        {isStack ? (
+          // The phone: the title, and the word count beneath it as a navigation subtitle (iOS 26).
+          <>
+            <span className="title-btn__line">
+              <span className="title-btn__name">{title}</span>
+              {dirty && <span className="title-btn__dirty" title={t('Edited')} aria-label={t('Edited')} />}
+              <ChevronDown />
+            </span>
+            <span className="title-btn__sub">{wordLabel(words, goal)}</span>
+          </>
+        ) : (
+          <>
+            <DocIcon />
+            <span className="title-btn__name">{title}</span>
+            {dirty && <span className="title-btn__dirty" title={t('Edited')} aria-label={t('Edited')} />}
+            <ChevronDown />
+          </>
+        )}
       </button>
       <TitlePopover anchorRef={anchor} />
     </div>

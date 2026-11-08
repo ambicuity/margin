@@ -2,17 +2,23 @@
 //! implement `prefers-reduced-transparency`, so the frontend asks here
 //! (src/app/useDisplayOptions.ts) and mirrors the answer onto <html>.
 
-/// System Settings ▸ Accessibility ▸ Display ▸ Reduce transparency.
+/// Reduce transparency: on the Mac System Settings ▸ Accessibility ▸ Display,
+/// on iPhone and iPad Settings ▸ Accessibility ▸ Display & Text Size. Liquid
+/// Glass and every blurred surface turn opaque when it is on.
 ///
-/// A synchronous command: Tauri runs it on the main thread, where AppKit
-/// expects to be called.
+/// A synchronous command: Tauri runs it on the main thread, where AppKit and
+/// UIKit expect to be called.
 #[tauri::command]
 pub fn reduce_transparency() -> bool {
     #[cfg(target_os = "macos")]
     {
         objc2_app_kit::NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceTransparency()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "ios")]
+    {
+        objc2_ui_kit::UIAccessibilityIsReduceTransparencyEnabled()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         false
     }

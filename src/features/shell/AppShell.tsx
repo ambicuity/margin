@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { t } from '../../i18n';
 import type { StackScreen } from './stack';
 import './AppShell.css';
+import './phone.css';
 
 export interface AppShellProps {
   sidebar: ReactNode;

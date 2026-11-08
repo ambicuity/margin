@@ -107,3 +107,14 @@ describe('links one at a time', () => {
     expect([backend.files.get('Quick.md'), backend.files.get('Quick 2.md')]).toEqual(['a', 'b']);
   });
 });
+
+describe('links on the phone layout', () => {
+  it('open shows the document, even the one already open', async () => {
+    const { useStack } = await import('../features/shell/stack');
+    await setupWelcomeLibrary();
+    await handleMarginLink({ action: 'open', path: 'Research/Earth' });
+    useStack.getState().show('list');
+    await handleMarginLink({ action: 'open', path: 'Research/Earth' });
+    expect(useStack.getState().screen).toBe('document');
+  });
+});

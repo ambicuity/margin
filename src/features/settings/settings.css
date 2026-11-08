@@ -236,18 +236,24 @@
 /* The phone layout (features/shell/stack.ts): Settings fills the screen, as
    on iPhone (Apple HIG), and a row's control goes under its label when the
    two don't fit side by side; long choices scroll sideways. */
-/* The safe area sits on the backdrop, not the scrolling sheet: content never
-   scrolls up behind the status bar, above the sticky header. */
+/* An iOS sheet: inset below the status bar over the dimmed screen, rounded top
+   corners, Done (the one tinted action) at the trailing edge. Not resizable, so
+   no grabber (Apple HIG ▸ Sheets). The status bar's inset sits on the backdrop,
+   so content never scrolls up above the sticky header. */
 html[data-layout="stack"] .prefs-backdrop {
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: calc(env(safe-area-inset-top) + 10px) 0 0;
   align-items: stretch;
-  background: var(--pop-glass);
 }
 
 html[data-layout="stack"] .prefs {
   width: 100%;
   max-height: none;
-  border-radius: 0;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  /* A sheet is content, not glass: opaque, so the screen behind doesn't show through its text. */
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 html[data-layout="stack"] .prefs__row {

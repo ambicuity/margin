@@ -12,6 +12,8 @@
   --fs-large-title: 30px;
   /* The smallest comfortable touch target (Apple HIG: 44 × 44 pt). */
   --touch-min: 44px;
+  /* iOS scroll edge effect: content under a floating bar blurs and fades (phone layout). */
+  --scroll-edge-material: blur(6px) saturate(1.2);
 
   /* Spacing: 4-point grid */
   --sp-half: 2px;
@@ -30,6 +32,8 @@
   --r-md: 8px;
   --r-lg: 12px;
   --r-xl: 18px;
+  /* iOS sheets: rounded top corners, concentric with the device's. */
+  --r-sheet: 28px;
   --r-panel: 20px;
   --r-pill: 999px;
 
@@ -70,6 +74,13 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --glass: rgba(255,255,255,0.08);
+  /* Liquid Glass (iOS 26): the floating layer of controls and navigation on the
+     phone layout — regular variant: blurred, luminous, a bright rim, a soft shadow. */
+  --lg-fill: rgba(44,45,50,0.55);
+  --lg-rim: rgba(255,255,255,0.16);
+  --lg-highlight: rgba(255,255,255,0.10);
+  --lg-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.25);
+  --lg-material: blur(18px) saturate(1.8) brightness(1.1);
   --glass-on: rgba(255,255,255,0.18);
   --glass-edge: rgba(255,255,255,0.13);
   --glass-hi: rgba(255,255,255,0.14);
@@ -138,6 +149,11 @@
   /* Native scrollbars and form controls follow the chosen theme, not the OS. */
   color-scheme: light;
   --glass: rgba(255,255,255,0.72);
+  --lg-fill: rgba(255,255,255,0.56);
+  --lg-rim: rgba(255,255,255,0.75);
+  --lg-highlight: rgba(255,255,255,0.9);
+  --lg-shadow: 0 8px 24px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.08);
+  --lg-material: blur(18px) saturate(1.8) brightness(1.04);
   --glass-on: rgba(255,255,255,0.98);
   --glass-edge: rgba(0,0,0,0.07);
   --glass-hi: rgba(255,255,255,0.95);
@@ -198,6 +214,7 @@
   :root[data-theme] {
     --line: var(--frame);
     --glass-edge: var(--frame);
+    --lg-rim: var(--frame);
     --focus-ring-width: 3px;
   }
   :root,
@@ -226,6 +243,8 @@
   --material-chrome: none;
   --material-popover: none;
   --material-control: none;
+  --lg-material: none;
+  --scroll-edge-material: none;
 }
 
 :root[data-reduce-transparency][data-theme="dark"] {
@@ -233,6 +252,7 @@
   --pop-glass: #2b2c30;
   --bar: #1a1b1e;
   --glass: #34353a;
+  --lg-fill: #2b2c30;
 }
 
 :root[data-reduce-transparency][data-theme="light"] {
@@ -240,6 +260,7 @@
   --pop-glass: #fbfbf9;
   --bar: #f6f5f1;
   --glass: #ffffff;
+  --lg-fill: #fbfbf9;
 }
 
 /* System accent (src/app/systemAccent.ts): when the Mac has a chosen accent

@@ -5,14 +5,15 @@
 // so the keyboard stays up.
 
 import { redo, undo } from '@codemirror/commands';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { t } from '../../i18n';
 import { findCommand, runCommand } from '../palette/commands';
 import { getEditorHandle } from './editorRef';
 
 interface Key {
   id: string;
-  glyph: string;
+  /** A plain, monochrome symbol (no emoji: they render in colour). */
+  glyph: ReactNode;
   /** For the keys that aren't registry commands. */
   label?(): string;
   run?(): void;
@@ -26,7 +27,12 @@ const KEYS: readonly Key[] = [
   { id: 'italic', glyph: 'I' },
   { id: 'bulletList', glyph: '•' },
   { id: 'taskList', glyph: '☐' },
-  { id: 'link', glyph: '🔗' },
+  { id: 'link', glyph: (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.2 1.2" />
+      <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.2-1.2" />
+    </svg>
+  ) },
   { id: 'quote', glyph: '❝' },
   { id: 'codeBlock', glyph: '{ }' },
   { id: 'undo', glyph: '↶', label: () => t('Undo'), run: () => { const v = editorView(); if (v) undo(v); } },

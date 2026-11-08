@@ -12,6 +12,7 @@ import { useLibrary } from '../stores/library';
 import { whenUnlocked } from '../stores/lock';
 import { useView } from '../stores/view';
 import { goToWhenReady } from '../features/palette/goToWhenReady';
+import { useStack } from '../features/shell/stack';
 import { writeLink } from './writeLink';
 import { can } from '../platform';
 
@@ -27,6 +28,8 @@ async function bringForward(): Promise<void> {
 
 async function openDocument(id: string): Promise<void> {
   useView.getState().set({ preview: false, pop: null });
+  // The phone layout: show it, even when it is the document already open.
+  useStack.getState().show('document');
   await useEditor.getState().open(id);
   goToWhenReady(id, 0, 0);
 }

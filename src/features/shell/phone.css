@@ -1,0 +1,217 @@
+/* Liquid Glass on the phone layout (iOS 26; Apple HIG ▸ Materials, Toolbars).
+ *
+ * Controls and navigation float above the content as one functional layer of
+ * glass; the text scrolls and peeks through beneath, and a scroll edge effect
+ * blurs and fades it under the bars. Glass is kept to that layer (never the
+ * content), used sparingly: related toolbar items share one glass section, with
+ * plain symbols inside; a single action is tinted (Preview while on, Done in a
+ * sheet); the Back button is a bare chevron. Reduce Transparency and Increase
+ * Contrast make the glass opaque and its rim strong (tokens.css).
+ *
+ * Only the phone layout (stack.ts) is styled here; the Mac's columns are not.
+ */
+
+/* ── The glass recipe: fill, blur, a bright rim, a top highlight, a soft shadow ── */
+.shell--stack .stack-back,
+.shell--stack .doc-header .doc-btn.icon-btn,
+.shell--stack .phone-toolbar__group,
+.shell--stack .phone-toolbar__more.icon-btn,
+.shell--stack .lib-new,
+.shell--stack .lib-filter__field,
+.shell--stack .side__settings.icon-btn,
+.shell--stack .keyboard-bar__keys,
+.shell--stack .keyboard-bar__done {
+  background: var(--lg-fill);
+  backdrop-filter: var(--lg-material);
+  -webkit-backdrop-filter: var(--lg-material);
+  box-shadow: inset 0 0 0 0.5px var(--lg-rim), inset 0 1px 0 var(--lg-highlight), var(--lg-shadow);
+}
+
+/* ── Navigation bar: floats over the text ── */
+.shell--stack .doc-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  padding: 0 12px;
+  background: none;
+}
+
+/* Back is a chevron in a glass circle; the screen it returns to is its accessible name. */
+.shell--stack .stack-back {
+  width: var(--touch-min);
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  color: var(--ink);
+}
+
+.shell--stack .stack-back__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell--stack .doc-header .doc-btn.icon-btn {
+  width: var(--touch-min);
+  padding: 0;
+  border-radius: var(--r-pill);
+}
+
+/* The one tinted action in the bar: Preview while it is on. */
+.shell--stack .doc-header .doc-btn--on.icon-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* The title is plain text with the word count beneath, as a navigation subtitle. */
+.shell--stack .title-btn {
+  height: var(--touch-min);
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 0 8px;
+  background: none;
+  box-shadow: none;
+}
+
+.title-btn__line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.title-btn__sub {
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ── Toolbar: floating glass sections at the bottom, above the home indicator ── */
+.shell--stack .phone-toolbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 30;
+  justify-content: space-between;
+  padding: 0;
+  border-top: none;
+  pointer-events: none;
+}
+
+.shell--stack .phone-toolbar > * {
+  pointer-events: auto;
+}
+
+.shell--stack .phone-toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 50px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+}
+
+/* Inside a section the items are plain symbols: the section is their container. */
+.shell--stack .phone-toolbar__group .doc-btn.icon-btn,
+.shell--stack .phone-toolbar__group .view-menu,
+.shell--stack .phone-toolbar__group .export-menu .doc-btn.icon-btn {
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.shell--stack .phone-toolbar__more.icon-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: var(--r-pill);
+}
+
+/* ── Scroll edge effect: the text blurs and fades under the floating bars ── */
+.shell--stack .doc-pane::before,
+.shell--stack .doc-pane::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  pointer-events: none;
+  backdrop-filter: var(--scroll-edge-material);
+  -webkit-backdrop-filter: var(--scroll-edge-material);
+}
+
+.shell--stack .doc-pane::before {
+  top: 0;
+  height: 72px;
+  background: linear-gradient(to bottom, var(--bg) 20%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--bg) 50%, transparent);
+  mask-image: linear-gradient(to bottom, var(--bg) 50%, transparent);
+}
+
+.shell--stack .doc-pane::after {
+  bottom: 0;
+  height: 84px;
+  background: linear-gradient(to top, var(--bg) 15%, transparent);
+  -webkit-mask-image: linear-gradient(to top, var(--bg) 50%, transparent);
+  mask-image: linear-gradient(to top, var(--bg) 50%, transparent);
+}
+
+/* With the keyboard up the markup bar takes the toolbar's place. */
+[data-keyboard] .shell--stack .doc-pane::after {
+  height: 64px;
+}
+
+/* ── Library and places ── */
+.shell--stack .lib-new {
+  height: var(--touch-min);
+}
+
+.shell--stack .lib-filter__field {
+  height: var(--touch-min);
+  border-radius: var(--r-pill);
+}
+
+.shell--stack .side__settings.icon-btn {
+  width: var(--touch-min);
+  border-radius: var(--r-pill);
+}
+
+/* ── Markup bar above the keyboard: a floating glass section, Hide Keyboard beside it ── */
+.shell--stack .keyboard-bar {
+  /* In the glass layer, above the scroll edge effect. */
+  position: relative;
+  z-index: 30;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: none;
+  background: none;
+}
+
+.shell--stack .keyboard-bar__keys {
+  height: 46px;
+  padding: 0 4px;
+  align-items: center;
+  border-radius: var(--r-pill);
+}
+
+.shell--stack .keyboard-bar__key {
+  min-width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+}
+
+.shell--stack .keyboard-bar__done {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-pill);
+}
