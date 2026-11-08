@@ -6,6 +6,7 @@ import SwiftUI
 /// on its own line). Content, not glass: an opaque page.
 struct PreviewView: View {
     let text: String
+    var template: Template = .modern
     let folderURL: URL
     let libraryURL: URL
     var maxWidth: CGFloat = 680
@@ -14,6 +15,7 @@ struct PreviewView: View {
     var body: some View {
         ScrollView {
             BlocksView(blocks: MarkdownParser.blocks(text), folderURL: folderURL, libraryURL: libraryURL, onToggleTask: onToggleTask)
+                .environment(\.previewTemplate, template)
                 .frame(maxWidth: maxWidth, alignment: .leading)
                 .padding(.horizontal, 28)
                 .padding(.vertical, 32)
@@ -24,19 +26,29 @@ struct PreviewView: View {
     }
 }
 
-/// The preview's typefaces: IBM Plex Sans for prose, Plex Mono for code (the Tauri app's
-/// default template).
+/// The preview's typefaces: the template's (MarginKit's Template — the same as every export).
 enum PreviewFont {
-    static func body(_ size: CGFloat = 17) -> Font { .custom("IBMPlexSans-Regular", size: size, relativeTo: .body) }
-    static func heading(_ level: Int) -> Font {
-        let sizes: [CGFloat] = [32, 25, 21, 18, 17, 16]
-        let size = sizes[min(max(level, 1), 6) - 1]
-        return .custom("IBMPlexSans-SemiBold", size: size, relativeTo: level == 1 ? .largeTitle : level == 2 ? .title : .title3)
+    static func face(_ name: String?, size: CGFloat, relativeTo style: Font.TextStyle, bold: Bool = false) -> Font {
+        if let name { return .custom(name, size: size, relativeTo: style) }
+        return .system(size: size, weight: bold ? .semibold : .regular)
+    }
+    static func body(_ template: Template, scale: CGFloat = 1) -> Font {
+        face(template.body.regular, size: CGFloat(template.sizePx) * scale, relativeTo: .body)
+    }
+    static func heading(_ level: Int, _ template: Template) -> Font {
+        let scales: [CGFloat] = template.isBook ? [2.1, 1.3, 1.15, 1.05, 1, 1] : [1.9, 1.5, 1.25, 1.1, 1, 0.95]
+        let size = CGFloat(template.sizePx) * scales[min(max(level, 1), 6) - 1]
+        return face(template.heading.bold, size: size, relativeTo: level == 1 ? .largeTitle : level == 2 ? .title : .title3, bold: true)
     }
     static func code(_ size: CGFloat = 15) -> Font { .custom("IBMPlexMono-Regular", size: size, relativeTo: .callout) }
 }
 
+extension EnvironmentValues {
+    @Entry var previewTemplate: Template = .modern
+}
+
 struct BlocksView: View {
+    @Environment(\.previewTemplate) private var template
     let blocks: [MarkdownBlock]
     let folderURL: URL
     let libraryURL: URL
@@ -45,22 +57,27 @@ struct BlocksView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                view(for: block)
+            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                view(for: block, after: index > 0 ? blocks[index - 1] : nil)
             }
         }
     }
 
     @ViewBuilder
-    func view(for block: MarkdownBlock) -> some View {
+    func view(for block: MarkdownBlock, after previous: MarkdownBlock?) -> some View {
         switch block {
         case .heading(let level, let text):
             Text(Inline.render(text))
-                .font(PreviewFont.heading(level))
+                .font(PreviewFont.heading(level, template))
+                .multilineTextAlignment(template.isBook && level <= 3 ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: template.isBook && level <= 3 ? .center : .leading)
                 .padding(.top, level <= 2 ? 10 : 4)
                 .accessibilityAddTraits(.isHeader)
         case .paragraph(let text):
-            Text(Inline.render(text)).font(PreviewFont.body()).lineSpacing(5)
+            // Book: no space between paragraphs, and a first-line indent after the first.
+            let indent = template.isBook && previous.map { if case .paragraph = $0 { true } else { false } } == true
+            Text(Inline.render((indent ? "\u{2003}\u{2002}" : "") + text)).font(PreviewFont.body(template)).lineSpacing(5)
+                .padding(.top, template.isBook && indent ? -12 : 0)
         case .list(let items):
             ListBlock(items: items, onToggleTask: onToggleTask)
         case .quote(let inner):
@@ -78,7 +95,11 @@ struct BlocksView: View {
         case .table(let header, let alignments, let rows):
             TableBlock(header: header, alignments: alignments, rows: rows)
         case .rule:
-            Divider().padding(.vertical, 6)
+            if template.isBook {
+                Text("⁂").foregroundStyle(.secondary).frame(maxWidth: .infinity)
+            } else {
+                Divider().padding(.vertical, 6)
+            }
         case .embed(let name):
             EmbedBlock(name: name, folderURL: folderURL, libraryURL: libraryURL, depth: depth)
         }
@@ -96,6 +117,7 @@ enum Inline {
 }
 
 struct ListBlock: View {
+    @Environment(\.previewTemplate) private var template
     let items: [ListItem]
     var onToggleTask: (Int) -> Void
 
@@ -105,7 +127,7 @@ struct ListBlock: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     marker(item)
                     Text(Inline.render(item.text))
-                        .font(PreviewFont.body())
+                        .font(PreviewFont.body(template))
                         .strikethrough(item.checked == true, color: .secondary)
                         .foregroundStyle(item.checked == true ? .secondary : .primary)
                 }
@@ -125,14 +147,15 @@ struct ListBlock: View {
             .buttonStyle(.plain)
             .accessibilityLabel(checked ? "Done: \(item.text)" : "To do: \(item.text)")
         } else if let number = item.number {
-            Text("\(number).").font(PreviewFont.body()).foregroundStyle(.secondary).monospacedDigit()
+            Text("\(number).").font(PreviewFont.body(template)).foregroundStyle(.secondary).monospacedDigit()
         } else {
-            Text("•").font(PreviewFont.body()).foregroundStyle(.secondary)
+            Text("•").font(PreviewFont.body(template)).foregroundStyle(.secondary)
         }
     }
 }
 
 struct TableBlock: View {
+    @Environment(\.previewTemplate) private var template
     let header: [String]
     let alignments: [TableAlignment]
     let rows: [[String]]
@@ -142,7 +165,7 @@ struct TableBlock: View {
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                 GridRow {
                     ForEach(Array(header.enumerated()), id: \.offset) { i, cell in
-                        Text(Inline.render(cell)).font(.custom("IBMPlexSans-SemiBold", size: 15, relativeTo: .callout))
+                        Text(Inline.render(cell)).font(PreviewFont.body(template, scale: 0.88)).bold()
                             .gridColumnAlignment(alignment(i))
                     }
                 }
@@ -150,7 +173,7 @@ struct TableBlock: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     GridRow {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                            Text(Inline.render(cell)).font(PreviewFont.body(15))
+                            Text(Inline.render(cell)).font(PreviewFont.body(template, scale: 0.88))
                         }
                     }
                 }
@@ -181,7 +204,7 @@ struct EmbedBlock: View {
             content(url)
         } else {
             Label("“\(name)” isn’t in the library", systemImage: "questionmark.square.dashed")
-                .font(PreviewFont.body(15)).foregroundStyle(.secondary)
+                .font(PreviewFont.body(.modern, scale: 0.88)).foregroundStyle(.secondary)
         }
     }
 

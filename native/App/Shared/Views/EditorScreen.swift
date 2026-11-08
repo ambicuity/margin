@@ -12,6 +12,9 @@ struct EditorScreen: View {
     @AppStorage(SettingsKey.lineWidth) private var lineWidth = LineWidth.medium
     @AppStorage(SettingsKey.focus) private var focus = FocusMode.off
     @AppStorage(SettingsKey.typewriter) private var typewriter = false
+    @AppStorage(SettingsKey.template) private var template = Template.modern
+    @State private var exporting: ExportFormat?
+    @State private var exportFile: ExportFile?
     @State private var document: DocumentModel
     @State private var controller = EditorController()
     /// `-MarginPreview YES` opens in the preview (tests, demos; the argument domain isn't saved).
@@ -31,7 +34,7 @@ struct EditorScreen: View {
         @Bindable var document = document
         Group {
             if isPreviewing {
-                PreviewView(text: document.text, folderURL: library.url(document.id).deletingLastPathComponent(), libraryURL: library.library.root,
+                PreviewView(text: document.text, template: template, folderURL: library.url(document.id).deletingLastPathComponent(), libraryURL: library.library.root,
                             maxWidth: EditorStyle(font: font, size: fontSize).characterWidth * CGFloat(lineWidth.rawValue)) {
                     document.toggleTask(onLine: $0)
                 }
@@ -68,6 +71,11 @@ struct EditorScreen: View {
         #endif
         .toolbar { toolbar }
         .sheet(isPresented: $showingVersions) { VersionHistoryView(document: document) }
+        .fileExporter(isPresented: Binding(get: { exportFile != nil }, set: { if !$0 { exportFile = nil; exporting = nil } }),
+                      document: exportFile, contentType: exporting?.type ?? .data,
+                      defaultFilename: "\(document.title).\(exporting?.fileExtension ?? "")") { result in
+            if case .failure(let error) = result { library.problem = error.localizedDescription }
+        }
         .alert("Word Goal", isPresented: $editingGoal) {
             TextField("Words", text: $goalText)
             #if os(iOS)
@@ -80,7 +88,8 @@ struct EditorScreen: View {
             Text("The word count shows how far along you are.")
         }
         .focusedSceneValue(\.editor, EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
-                                                    toggleOutline: { showingOutline.toggle() }, showVersions: { document.save(); showingVersions = true }))
+                                                    toggleOutline: { showingOutline.toggle() }, showVersions: { document.save(); showingVersions = true },
+                                                    export: { export($0) }, print: { printDocument() }))
         .onChange(of: document.savedText) { _, saved in library.saved(document.id, text: saved) }
         .onChange(of: library.nodes) { _, _ in document.reloadFromDisk() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { document.save() } }
@@ -98,6 +107,10 @@ struct EditorScreen: View {
                 ForEach(FocusMode.allCases) { Text($0.label).tag($0) }
             }
             Toggle("Typewriter", systemImage: "character.cursor.ibeam", isOn: $typewriter)
+            Divider()
+            Picker("Template", selection: $template) {
+                ForEach(Template.allCases) { Text($0.title).tag($0) }
+            }
             Divider()
             Button("Outline", systemImage: "list.bullet.indent") { showingOutline.toggle() }
         }
@@ -118,7 +131,26 @@ struct EditorScreen: View {
                 document.save()
                 showingVersions = true
             }
+            Divider()
+            Menu("Export", systemImage: "square.and.arrow.up.on.square") {
+                ForEach(ExportFormat.allCases) { format in
+                    Button(format.title, systemImage: format.symbol) { export(format) }
+                }
+            }
+            Button("Print…", systemImage: "printer") { printDocument() }
         }
+    }
+
+    /// Builds the export and hands it to the system's Save dialog.
+    func export(_ format: ExportFormat) {
+        document.save()
+        exportFile = ExportFile(data: Exporter.data(format, title: document.title, text: document.text, id: document.id, library: library.library))
+        exporting = format
+    }
+
+    func printDocument() {
+        document.save()
+        Printing.print(pdf: Exporter.data(.pdf, title: document.title, text: document.text, id: document.id, library: library.library), title: document.title)
     }
 
     var previewToggle: some View {
@@ -190,6 +222,8 @@ struct EditorActions {
     let isPreviewing: Bool
     var toggleOutline: () -> Void = {}
     var showVersions: () -> Void = {}
+    var export: (ExportFormat) -> Void = { _ in }
+    var print: () -> Void = {}
 }
 
 extension FocusedValues {

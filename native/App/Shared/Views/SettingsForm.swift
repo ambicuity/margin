@@ -9,6 +9,10 @@ struct SettingsForm: View {
     @AppStorage(SettingsKey.fontSize) private var fontSize = TextSize.standard
     @AppStorage(SettingsKey.lineWidth) private var lineWidth = LineWidth.medium
     @AppStorage(SettingsKey.sort) private var sort = SortOrder.modified
+    @AppStorage(SettingsKey.template) private var template = Template.modern
+    @AppStorage(SettingsKey.pdfTitlePage) private var titlePage = false
+    @AppStorage(SettingsKey.pdfHeader) private var header = false
+    @AppStorage(SettingsKey.pdfPageNumbers) private var pageNumbers = false
 
     var body: some View {
         Form {
@@ -25,6 +29,18 @@ struct SettingsForm: View {
                 Picker("Line Width", selection: $lineWidth) {
                     ForEach(LineWidth.allCases) { Text($0.label).tag($0) }
                 }
+            }
+            Section {
+                Picker("Template", selection: $template) {
+                    ForEach(Template.allCases) { Text($0.title).tag($0) }
+                }
+                Toggle("Title Page", isOn: $titlePage)
+                Toggle("Header", isOn: $header)
+                Toggle("Page Numbers", isOn: $pageNumbers)
+            } header: {
+                Text("Preview and Export")
+            } footer: {
+                Text("The template sets the type of the preview and of every export. The PDF and print options add a title page, the title at the top of each page, and “3 of 12” at the foot.")
             }
             Section("Library") {
                 Picker("Sort Documents By", selection: $sort) {

@@ -55,12 +55,16 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
 
 - `swift test` in `MarginKit` (Swift Testing): file operations in scratch folders, the Tauri
   app's JSON shapes (Trash index, `meta.json`) read and written both ways, Markdown blocks,
-  highlighting (UTF-16 ranges), formatting commands, word counts, excerpts, hashtags, search.
+  highlighting (UTF-16 ranges), formatting commands, word counts, excerpts, hashtags, search;
+  exports read back as a reader would: the PDF through PDFKit (pages, title page, header,
+  "n of N", nothing lost across pages), the .docx through `unzip` and an XML parser (every
+  part well-formed; styles, links and images wired), the HTML's structure and escaping.
 - Builds of both apps.
 - iOS UI tests (`MarginiOSUITests`, 8): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
-  Tauri app's layout; the system find navigator. They run inside the
+  Tauri app's layout; the system find navigator; Export offers every format and opens the
+  system's Save sheet (9 in all). They run inside the
   Simulator. There are no Mac UI tests: they would take over the pointer of the Mac they run
   on; the Mac app is covered by the shared code's tests, its build, and screenshots.
 
@@ -88,5 +92,17 @@ on the Mac, changes made outside Margin appear as they happen (FSEvents), includ
 document with nothing unsaved. Favorites, goals, smart folders and versions are in the same
 `.margin` files the Tauri app uses, and follow documents through renames and moves.
 
-Next phases (exports and PDF, templates, the assistant, style check, authorship, lock,
-12 languages, Shortcuts…) are listed in the design document.
+## What phase 3 adds
+
+The six templates (Modern, Classic, Manuscript, Book, Report, Docs — the Tauri app's) for the
+preview and every export · **PDF** typeset natively with Core Text (no web view): pages split
+line by line, headings kept with what follows, quotes and code boxed across pages, images
+scaled to fit, and an optional title page, header and "3 of 12" page numbers (Settings ▸
+Preview and Export); A4 or US Letter by region · **Word** (.docx) written by MarginKit itself
+(so it works on iPhone): headings, Book's indented paragraphs, lists and tasks, quotes, code,
+tables, links and images · **HTML**, standalone, images inlined · Markdown · **Print**, through
+the Mac's print panel and iOS's print sheet (the PDF's pages) · content blocks in every export
+(images, CSV tables, other documents). Exports go through the system's own Save dialog.
+
+Next phases (the assistant, style check, authorship, lock, 12 languages, Shortcuts…) are
+listed in the design document.

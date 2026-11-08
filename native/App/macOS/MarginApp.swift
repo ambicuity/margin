@@ -87,6 +87,17 @@ struct MarginCommands: Commands {
             Button("Version History…") { editor?.showVersions() }
                 .keyboardShortcut("h", modifiers: [.command, .option])
                 .disabled(editor == nil)
+            Menu("Export") {
+                ForEach(ExportFormat.allCases) { format in
+                    Button(format.title) { editor?.export(format) }
+                }
+            }
+            .disabled(editor == nil)
+        }
+        CommandGroup(replacing: .printItem) {
+            Button("Print…") { editor?.print() }
+                .keyboardShortcut("p")
+                .disabled(editor == nil)
         }
     }
 
