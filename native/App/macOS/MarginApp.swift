@@ -36,6 +36,7 @@ struct MarginApp: App {
         .commands {
             TextEditingCommands()
             MarginCommands(library: library, lock: lock)
+            MoreCommands(library: library)
         }
 
         Settings {
@@ -49,6 +50,42 @@ struct MarginApp: App {
 }
 
 /// The menu bar: File ▸ New, Format ▸ Bold…, View ▸ Preview — each acting on the focused document.
+/// Edit ▸ Copy as…, Listen, Smart Quotes, and the Go menu (a second set: one `Commands` holds
+/// ten groups at most).
+struct MoreCommands: Commands {
+    let library: LibraryModel
+    @FocusedValue(\.editor) private var editor
+    @AppStorage(SettingsKey.smartQuotes) private var smartQuotes = true
+
+    var body: some Commands {
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            // ⌥⌘C is Code Block here, so Copy as HTML has no key yet (it's ⌥⌘C in the Tauri app).
+            Button("Copy as HTML") { editor?.copyAs(.html) }
+                .disabled(editor == nil)
+            Button("Copy as Rich Text") { editor?.copyAs(.rich) }
+                .keyboardShortcut("c", modifiers: [.command, .option, .shift])
+                .disabled(editor == nil)
+            // ⌥⌘L is Bulleted List here (Listen's key in the Tauri app).
+            Button("Listen") { editor?.listen() }
+                .disabled(editor == nil)
+            Toggle("Smart Quotes", isOn: $smartQuotes)
+        }
+        CommandMenu("Go") {
+            Button("Back") { library.goBack() }
+                .keyboardShortcut("[")
+                .disabled(!library.history.canGoBack)
+            Button("Forward") { library.goForward() }
+                .keyboardShortcut("]")
+                .disabled(!library.history.canGoForward)
+            Divider()
+            Button(library.name) { library.place = .library }
+            Button("Recents") { library.place = .recents }
+            Button("Trash") { library.place = .trash }
+        }
+    }
+}
+
 /// The library's file watcher, replaced when the writer opens another library.
 @MainActor
 final class WatcherHolder {
@@ -73,6 +110,11 @@ struct MarginCommands: Commands {
                 .keyboardShortcut("n")
             Button("New Folder") { Task { await library.newFolder() } }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+            Divider()
+            Button("Open Quickly…") { library.palette = .documents }
+                .keyboardShortcut("o")
+            Button("Command Palette") { library.palette = .commands }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
         }
         CommandGroup(after: .importExport) {
             Button("Import…") { library.fileRequest = .importFiles }
@@ -142,6 +184,12 @@ struct MarginCommands: Commands {
             Button("Actual Size") { fontSize = TextSize.standard }
                 .keyboardShortcut("0")
                 .disabled(fontSize == TextSize.standard)
+            Divider()
+            Button("Statistics") { editor?.toggleStatistics() }
+                .keyboardShortcut("4")
+                .disabled(editor == nil)
+            Button("Distraction Free") { library.distractionFree.toggle() }
+                .keyboardShortcut(.return, modifiers: [.command, .shift])
             Divider()
         }
         CommandGroup(after: .appSettings) {

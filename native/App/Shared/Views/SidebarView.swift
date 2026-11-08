@@ -67,6 +67,11 @@ struct SidebarView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Settings", systemImage: "gearshape", action: onSettings)
                 }
+                // The palette: commands, documents and words in them (⇧⌘P on a keyboard).
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Commands", systemImage: "command") { library.palette = .commands }
+                        .keyboardShortcut("p", modifiers: [.command, .shift])
+                }
             }
         }
     }

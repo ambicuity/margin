@@ -12,6 +12,8 @@ struct MarkdownEditorView: UIViewRepresentable {
     var marks = EditorMarks()
     var spelling = true
     var grammar = true
+    /// Edit ▸ Smart Quotes (on by default, as in the Tauri app): “curly” quotes as you type.
+    var smartQuotes = true
     var style: EditorStyle
     var lineWidth: Int
     var behavior = EditorBehavior()
@@ -25,7 +27,7 @@ struct MarkdownEditorView: UIViewRepresentable {
         textView.backgroundColor = .clear
         textView.alwaysBounceVertical = true
         textView.keyboardDismissMode = .interactive
-        textView.smartQuotesType = .no
+        textView.smartQuotesType = smartQuotes ? .yes : .no
         textView.smartDashesType = .no
         textView.autocapitalizationType = .sentences
         textView.accessibilityIdentifier = "editor"
@@ -56,6 +58,8 @@ struct MarkdownEditorView: UIViewRepresentable {
         context.coordinator.parent = self
         controller.textView = textView
         textView.controller = controller
+        let quotes: UITextSmartQuotesType = smartQuotes ? .yes : .no
+        if textView.smartQuotesType != quotes { textView.smartQuotesType = quotes }
         let spell: UITextSpellCheckingType = spelling ? .yes : .no
         if textView.spellCheckingType != spell { textView.spellCheckingType = spell }
         let styleChanged = context.coordinator.style != style || marksChanged
@@ -193,6 +197,16 @@ enum MarkupBar {
             return item
         }
         items.append(.flexibleSpace())
+        // Undo and Redo, as the Tauri app's bar has them (no shake needed).
+        for (symbol, label, action) in [("arrow.uturn.backward", String(localized: "Undo"), #selector(UndoManager.undo)),
+                                        ("arrow.uturn.forward", String(localized: "Redo"), #selector(UndoManager.redo))] {
+            let item = UIBarButtonItem(image: UIImage(systemName: symbol), primaryAction: UIAction { [weak textView] _ in
+                guard let undo = textView?.undoManager else { return }
+                if action == #selector(UndoManager.undo) { if undo.canUndo { undo.undo() } } else if undo.canRedo { undo.redo() }
+            })
+            item.accessibilityLabel = label
+            items.append(item)
+        }
         let hide = UIBarButtonItem(image: UIImage(systemName: "keyboard.chevron.compact.down"), primaryAction: UIAction { [weak textView] _ in
             textView?.resignFirstResponder()
         })

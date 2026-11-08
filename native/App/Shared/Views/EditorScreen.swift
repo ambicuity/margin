@@ -15,6 +15,7 @@ struct EditorScreen: View {
     @AppStorage(SettingsKey.template) private var template = Template.modern
     @AppStorage(SettingsKey.spelling) private var spelling = true
     @AppStorage(SettingsKey.grammar) private var grammar = true
+    @AppStorage(SettingsKey.smartQuotes) private var smartQuotes = true
     @AppStorage(SettingsKey.styleCheck) private var styleCheck = false
     @AppStorage(SettingsKey.styleKinds) private var styleKinds = "filler,cliche,redundant,custom"
     @AppStorage(SettingsKey.styleWords) private var styleWords = ""
@@ -35,17 +36,26 @@ struct EditorScreen: View {
     @State private var editingGoal = false
     @State private var goalText = ""
     @State private var insertingImage = false
+    @State private var showingStatistics = false
 
     init(id: String, library: Library) {
         _document = State(initialValue: DocumentModel(id: id, library: library))
     }
 
-    enum InspectorTab: String, CaseIterable { case outline, assistant }
+    enum InspectorTab: String, CaseIterable { case outline, assistant, statistics }
 
     /// What the editor marks, from Settings (re-read whenever one of them changes).
     var marks: EditorMarks {
         _ = (styleCheck, styleKinds, styleWords, syntaxOn, syntaxKinds, hiddenAuthors)
         return EditorMarks.fromSettings()
+    }
+
+    /// What the menus and the palette act on.
+    var actions: EditorActions {
+        EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
+                      toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
+                      export: { export($0) }, print: { printDocument() }, save: { document.save() }, insertImage: { insertingImage = true },
+                      toggleStatistics: { showStatistics() }, copyAs: { copy($0) }, listen: { listen() })
     }
 
     var countLabel: String { TextStats.label(words: document.words, goal: library.goal(for: document.id)) }
@@ -58,8 +68,13 @@ struct EditorScreen: View {
                             maxWidth: EditorStyle(font: font, size: fontSize).characterWidth * CGFloat(lineWidth.rawValue)) {
                     document.toggleTask(onLine: $0)
                 }
+                .environment(\.openURL, OpenURLAction { url in
+                    guard let name = WikilinkURL.name(url) else { return .systemAction }
+                    controller.openWikilink?(name)
+                    return .handled
+                })
             } else {
-                MarkdownEditorView(text: $document.text, authors: $document.authors, marks: marks, spelling: spelling, grammar: grammar,
+                MarkdownEditorView(text: $document.text, authors: $document.authors, marks: marks, spelling: spelling, grammar: grammar, smartQuotes: smartQuotes,
                                    style: EditorStyle(font: font, size: fontSize), lineWidth: lineWidth.rawValue,
                                    behavior: EditorBehavior(focus: focus, typewriter: typewriter), controller: controller)
                     .ignoresSafeArea(.container, edges: .bottom)
@@ -68,20 +83,28 @@ struct EditorScreen: View {
         #if os(macOS)
         // The Mac's window title shows the place; the count sits in a glass bar at the foot of the
         // page, which reserves its room and takes part in the scroll edge effect.
-        .safeAreaBar(edge: .bottom, alignment: .trailing) { WordCount(label: countLabel) }
-        .inspector(isPresented: Binding(get: { showingOutline || showingAssistant }, set: { if !$0 { showingOutline = false; showingAssistant = false } })) {
+        .safeAreaBar(edge: .bottom) {
+            HStack {
+                Backlinks(document: document.id)
+                Spacer()
+                WordCount(label: countLabel)
+            }
+        }
+        .inspector(isPresented: Binding(get: { showingOutline || showingAssistant || showingStatistics },
+                                        set: { if !$0 { showingOutline = false; showingAssistant = false; showingStatistics = false } })) {
             VStack(spacing: 0) {
                 Picker("Inspector", selection: $inspectorTab) {
                     Text("Outline").tag(InspectorTab.outline)
                     Text("Assistant").tag(InspectorTab.assistant)
+                    Text("Statistics").tag(InspectorTab.statistics)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .padding(10)
-                if inspectorTab == .outline {
-                    OutlineView(text: document.text) { controller.reveal($0.location); isPreviewing = false }
-                } else {
-                    AssistantView(model: assistant, controller: controller, onSettings: openSettings)
+                switch inspectorTab {
+                case .outline: OutlineView(text: document.text) { controller.reveal($0.location); isPreviewing = false }
+                case .assistant: AssistantView(model: assistant, controller: controller, onSettings: openSettings)
+                case .statistics: StatisticsView(text: document.text, controller: controller)
                 }
             }
             .inspectorColumnWidth(min: 220, ideal: 300, max: 420)
@@ -94,6 +117,17 @@ struct EditorScreen: View {
                     showingOutline = false
                     DispatchQueue.main.async { controller.reveal(item.location) }
                 }
+            }
+            .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showingStatistics) {
+            NavigationStack {
+                StatisticsView(text: document.text, controller: controller)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done", systemImage: "checkmark") { showingStatistics = false }
+                        }
+                    }
             }
             .presentationDetents([.medium, .large])
         }
@@ -133,14 +167,15 @@ struct EditorScreen: View {
         } message: {
             Text("The word count shows how far along you are.")
         }
-        .focusedSceneValue(\.editor, EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
-                                                    toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
-                                                    export: { export($0) }, print: { printDocument() }, save: { document.save() }, insertImage: { insertingImage = true }))
+        .focusedSceneValue(\.editor, actions)
+        .onAppear { library.editorActions = { actions } }
+        .onDisappear { if library.selection != document.id { library.editorActions = nil } }
         .onChange(of: document.savedText) { _, saved in library.saved(document.id, text: saved) }
         .onChange(of: library.nodes) { _, _ in document.reloadFromDisk() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { document.save() } }
         .onDisappear { document.save() }
         .imageInsertion(isPresented: $insertingImage, document: document.id, controller: controller, library: library)
+        .onAppear { connectLinks() }
         #if os(macOS)
         // ⌘Q: the scene doesn't always change phase before the app ends, so a change still in its
         // autosave wait would be lost. (The Tauri app's quit guard.)
@@ -198,7 +233,7 @@ struct EditorScreen: View {
 
     func showOutline() {
         #if os(macOS)
-        if showingOutline || showingAssistant, inspectorTab == .outline { showingOutline = false; showingAssistant = false; return }
+        if showingOutline || showingAssistant || showingStatistics, inspectorTab == .outline { showingOutline = false; showingAssistant = false; showingStatistics = false; return }
         inspectorTab = .outline
         showingOutline = true
         #else
@@ -206,10 +241,53 @@ struct EditorScreen: View {
         #endif
     }
 
+    /// [[Wikilinks]] clicked in the text open their document; a palette or backlink asked for a place in this one.
+    func connectLinks() {
+        let library = library
+        controller.openWikilink = { name in
+            let files = library.nodes.filter(\.isFile).map { (id: $0.id, name: $0.name) }
+            if let id = Wikilinks.resolve(name, in: files) {
+                library.open(id)
+            } else {
+                library.notice = String(localized: "No document named “\(name)”")
+            }
+        }
+        if let reveal = library.pendingReveal, reveal.id == document.id {
+            library.pendingReveal = nil
+            isPreviewing = false
+            DispatchQueue.main.async { controller.select(reveal.range) }
+        }
+    }
+
+    func showStatistics() {
+        #if os(macOS)
+        if showingStatistics || showingOutline || showingAssistant, inspectorTab == .statistics {
+            showingOutline = false; showingAssistant = false; showingStatistics = false; return
+        }
+        inspectorTab = .statistics
+        showingStatistics = true
+        #else
+        showingStatistics.toggle()
+        #endif
+    }
+
+    /// Edit ▸ Copy as HTML / Rich Text: the selection, or the whole document.
+    func copy(_ kind: CopyAs.Kind) {
+        let selection = isPreviewing ? nil : controller.selectedText
+        let lib = library.library, id = document.id
+        library.notice = CopyAs.copy(kind, markdown: selection ?? document.text, isSelection: selection != nil) { lib.embed($0, from: id) }
+    }
+
+    /// Edit ▸ Listen: the selection, or the whole document, aloud; again to stop.
+    func listen() {
+        let selection = isPreviewing ? nil : controller.selectedText
+        Listener.shared.toggle(selection ?? document.text)
+    }
+
     func showAssistant() {
         isPreviewing = false
         #if os(macOS)
-        if showingOutline || showingAssistant, inspectorTab == .assistant { showingOutline = false; showingAssistant = false; return }
+        if showingOutline || showingAssistant || showingStatistics, inspectorTab == .assistant { showingOutline = false; showingAssistant = false; showingStatistics = false; return }
         inspectorTab = .assistant
         showingAssistant = true
         #else
@@ -250,6 +328,13 @@ struct EditorScreen: View {
             #if os(iOS)
             PhotoInsertButton(document: document.id, controller: controller)
                 .disabled(isPreviewing)
+            #endif
+            Button("Statistics", systemImage: "chart.bar.xaxis") { showStatistics() }
+            Button("Copy as HTML", systemImage: "chevron.left.forwardslash.chevron.right") { copy(.html) }
+            Button("Copy as Rich Text", systemImage: "doc.richtext") { copy(.rich) }
+            Button("Listen", systemImage: "speaker.wave.2") { listen() }
+            #if os(iOS)
+            BacklinksMenu(document: document.id)
             #endif
             Menu("Mark Selection As", systemImage: "person.text.rectangle") {
                 ForEach(Author.allCases, id: \.self) { author in
@@ -355,6 +440,9 @@ struct EditorActions {
     var print: () -> Void = {}
     var save: () -> Void = {}
     var insertImage: () -> Void = {}
+    var toggleStatistics: () -> Void = {}
+    var copyAs: (CopyAs.Kind) -> Void = { _ in }
+    var listen: () -> Void = {}
 }
 
 extension FocusedValues {

@@ -196,6 +196,21 @@ back. · **The sample library** (the Tauri app's: Content blocks, Alice in Wonde
 with a CSV and an image…) in a new library, and Restore Sample Documents. · On iOS, changes other
 apps make to the library appear while Margin is open (a file presenter).
 
+## What phase 8 adds
+
+**The command palette** (⇧⌘P; Commands on the iPhone's first screen): every menu command,
+documents and words in them, ranked as the Tauri app ranks them; **Open Quickly** (⌘O),
+documents only · **Back and Forward** (⌘[ ⌘], Go menu) through the documents opened ·
+**Statistics** (⌘4: words, characters with and without spaces, sentences, paragraphs, reading
+time, for the document and the selection) · **[[Wikilinks]]**: click one in the editor (Mac) or
+the preview to open its document; **Linked from** shows the documents that link here ·
+**Copy as HTML** and **Copy as Rich Text** (⌥⇧⌘C) · **Listen**, the system's voices in the
+text's language · **Smart Quotes** (Edit menu and palette; on by default, as in the Tauri app) ·
+**Distraction Free** (⇧⌘↩: only the page, full screen on the Mac) · Undo and Redo on the iOS
+markup bar, a tap of the Taptic Engine when something goes to the Trash, and on the Mac a click
+below the text puts the caret at its end. The Format menu, palette and markup bar's VoiceOver
+labels are now in the writer's language (they were English).
+
 ## Languages
 
 Strings are written in English in the code (SwiftUI's `Text("…")`, `String(localized:)`,

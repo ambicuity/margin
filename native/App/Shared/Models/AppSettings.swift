@@ -7,6 +7,7 @@ enum SettingsKey {
     static let fontSize = "fontSize"
     static let lineWidth = "lineWidth"
     static let sort = "sort"
+    static let smartQuotes = "smartQuotes"
 }
 
 enum Appearance: String, CaseIterable, Identifiable {

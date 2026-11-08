@@ -110,8 +110,12 @@ struct BlocksView: View {
 enum Inline {
     static func render(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        // [[Wiki links]] read as their name.
-        let plain = text.replacing(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/) { String($0.output.2 ?? $0.output.1) }
+        // [[Wiki links]] show their name and open their document (the editor screen's openURL).
+        let plain = text.replacing(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/) { match in
+            let shown = String(match.output.2 ?? match.output.1)
+            guard let url = WikilinkURL.make(String(match.output.1)) else { return shown }
+            return "[\(shown.replacingOccurrences(of: "]", with: "\\]"))](<\(url.absoluteString)>)"
+        }
         return (try? AttributedString(markdown: plain, options: options)) ?? AttributedString(plain)
     }
 }

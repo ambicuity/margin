@@ -52,6 +52,25 @@ struct RootView: View {
             library.notice = nil
         }
         .libraryFilePanels($library.fileRequest, library: library)
+        .onChange(of: library.distractionFree) { _, on in
+            withAnimation { columns = on ? .detailOnly : .all }
+            #if os(macOS)
+            if let window = NSApp.keyWindow, window.styleMask.contains(.fullScreen) != on { window.toggleFullScreen(nil) }
+            #endif
+        }
+        #if os(macOS)
+        // Leaving full screen (the green button, Esc in some setups) leaves Distraction Free too.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in
+            if library.distractionFree { library.distractionFree = false }
+        }
+        #endif
+        .sheet(item: $library.palette) { mode in
+            CommandPalette(mode: mode, commands: AppCommands.all(library: library, editor: library.editorActions?(), lock: lock))
+                .environment(library)
+                #if os(iOS)
+                .presentationDetents([.large])
+                #endif
+        }
         .onChange(of: router.refused) { _, _ in Task { await handleLinks() } }
         .onChange(of: lock.isLocked) { _, _ in Task { await handleLinks() } }
         .onChange(of: scenePhase) { _, phase in lock.scenePhaseChanged(phase) }

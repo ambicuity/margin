@@ -23,18 +23,55 @@ final class LibraryModel {
     var fileRequest: FileRequest?
 
     var place: Place = .library
-    /// The open document's id.
-    var selection: String?
+    /// The open document's id. Opening one remembers the last, for Back (⌘[).
+    var selection: String? {
+        didSet {
+            guard selection != oldValue, let selection else { return }
+            if !isNavigatingHistory { history.opened(selection, from: oldValue) }
+        }
+    }
+    /// Back and Forward through the documents opened.
+    private(set) var history = NavigationHistory()
+    @ObservationIgnored private var isNavigatingHistory = false
+    /// Where to put the caret once a document opens (a text hit in the palette, a backlink).
+    var pendingReveal: (id: String, range: NSRange)?
+    /// The palette asked for (⇧⌘P commands and documents, ⌘O documents only).
+    var palette: PaletteMode?
+    /// The open document's actions, for the palette. Not observed: the editor rebuilds them on
+    /// every render, and observing them made the window re-render itself without end.
+    @ObservationIgnored var editorActions: (() -> EditorActions)?
+    /// View ▸ Distraction Free (⇧⌘↩): only the page — the columns hidden, full screen on the Mac.
+    var distractionFree = false
     var query = ""
 
     init(root: URL) {
         library = Library(root: root)
     }
 
+    func goBack() { navigate { $0.back(from: selection) } }
+    func goForward() { navigate { $0.forward(from: selection) } }
+
+    private func navigate(_ step: (inout NavigationHistory) -> String?) {
+        history.forget { node($0) == nil }
+        guard let target = step(&history) else { return }
+        isNavigatingHistory = true
+        selection = target
+        isNavigatingHistory = false
+    }
+
+    /// Opens a document from anywhere (the palette, a link, a backlink), showing its folder.
+    func open(_ id: String, revealing range: NSRange? = nil) {
+        guard node(id)?.isFile == true else { return }
+        if let range { pendingReveal = (id, range) }
+        if place.folder != nil || place == .trash { place = .folder(LibraryPath.parent(of: id)) }
+        selection = id
+    }
+
     /// Opens another folder as the library. The open document is closed first (it saves into the
     /// library it came from); places, search and selection start again.
     func switchRoot(to root: URL) async {
         selection = nil
+        history = NavigationHistory()
         place = .library
         query = ""
         isLoaded = false

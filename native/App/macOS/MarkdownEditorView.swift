@@ -11,6 +11,8 @@ struct MarkdownEditorView: NSViewRepresentable {
     var marks = EditorMarks()
     var spelling = true
     var grammar = true
+    /// Edit ▸ Smart Quotes (on by default, as in the Tauri app): “curly” quotes as you type.
+    var smartQuotes = true
     var style: EditorStyle
     var lineWidth: Int
     var behavior = EditorBehavior()
@@ -24,7 +26,9 @@ struct MarkdownEditorView: NSViewRepresentable {
         textView.isRichText = false
         textView.allowsUndo = true
         textView.importsGraphics = false
-        textView.isAutomaticQuoteSubstitutionEnabled = false
+        // Wikilinks look like the rest of the accent-coloured marks, with the pointing hand.
+        textView.linkTextAttributes = [.foregroundColor: NSColor(Color.marginAccent), .cursor: NSCursor.pointingHand]
+        textView.isAutomaticQuoteSubstitutionEnabled = smartQuotes
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isContinuousSpellCheckingEnabled = spelling
         textView.isGrammarCheckingEnabled = grammar
@@ -68,6 +72,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         context.coordinator.parent = self
         controller.textView = textView
         textView.controller = controller
+        if textView.isAutomaticQuoteSubstitutionEnabled != smartQuotes { textView.isAutomaticQuoteSubstitutionEnabled = smartQuotes }
         if textView.isContinuousSpellCheckingEnabled != spelling { textView.isContinuousSpellCheckingEnabled = spelling }
         if textView.isGrammarCheckingEnabled != grammar { textView.isGrammarCheckingEnabled = grammar }
         let styleChanged = context.coordinator.style != style || marksChanged
@@ -88,6 +93,13 @@ struct MarkdownEditorView: NSViewRepresentable {
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
+        /// A click on a [[wikilink]] opens its document; other links go to the system.
+        func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+            guard let url = link as? URL, let name = WikilinkURL.name(url) else { return false }
+            parent.controller.openWikilink?(name)
+            return true
+        }
+
         var parent: MarkdownEditorView
         var style: EditorStyle
         var behavior = EditorBehavior()
@@ -166,6 +178,21 @@ final class ColumnTextView: NSTextView {
         var done = false
         asReference { done = super.performDragOperation(sender) }
         return done
+    }
+
+    /// A click below the last line puts the caret at the very end (the Tauri app's), not on the
+    /// last line under the pointer.
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        if event.clickCount == 1, !event.modifierFlags.contains(.shift), let used = textLayoutManager?.usageBoundsForTextContainer,
+           point.y > used.maxY + textContainerOrigin.y {
+            window?.makeFirstResponder(self)
+            let end = NSRange(location: (string as NSString).length, length: 0)
+            setSelectedRange(end)
+            scrollRangeToVisible(end)
+            return
+        }
+        super.mouseDown(with: event)
     }
 
     override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {

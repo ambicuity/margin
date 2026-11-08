@@ -158,6 +158,19 @@ final class EditorController {
     var receiveFiles: (([URL], Int?) -> Void)?
     /// An image pasted as data (a screenshot, a copied picture), as PNG.
     var receiveImage: ((Data) -> Void)?
+    /// A [[wikilink]] clicked in the text: its name.
+    var openWikilink: ((String) -> Void)?
+
+    /// The selected text, or nil when nothing is selected.
+    var selectedText: String? {
+        guard let textView else { return nil }
+        #if os(macOS)
+        let (text, range) = (textView.string, textView.selectedRange())
+        #else
+        let (text, range) = (textView.text ?? "", textView.selectedRange)
+        #endif
+        return range.length > 0 ? (text as NSString).substring(with: range) : nil
+    }
 
     /// Who the next change is by (the editor's authorship tracking reads it once).
     var pendingAuthor: Author?
@@ -203,6 +216,20 @@ final class EditorController {
         willEdit?(edit.range, edit.replacement.utf16.count, pendingAuthor ?? .human)
         textView.replace(range, withText: edit.replacement)
         textView.selectedRange = edit.selection
+        #endif
+    }
+
+    /// Selects `range` and scrolls it into view (a palette hit).
+    func select(_ range: NSRange) {
+        guard let textView else { return }
+        #if os(macOS)
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+        textView.showFindIndicator(for: range)
+        textView.window?.makeFirstResponder(textView)
+        #else
+        textView.selectedRange = range
+        textView.scrollRangeToVisible(range)
         #endif
     }
 

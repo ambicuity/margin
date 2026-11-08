@@ -29,6 +29,10 @@ struct DocumentListView: View {
         .toolbar { toolbar }
         // Files dropped on the list come into the folder shown (images as they are, Word and
         // other documents as Markdown).
+        #if os(iOS)
+        // A tap of the Taptic Engine when something goes to the Trash (swipe, menu).
+        .sensoryFeedback(trigger: library.trash.count) { old, new in new > old ? .impact(weight: .medium) : nil }
+        #endif
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
             guard !files.isEmpty, library.place != .trash else { return false }

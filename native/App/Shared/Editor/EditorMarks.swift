@@ -125,6 +125,12 @@ struct EditorMarks: Equatable {
     /// The attributes to lay over the styled text.
     func decorations(for text: String, authors: [AuthorSpan]) -> [(NSRange, [NSAttributedString.Key: Any])] {
         var out: [(NSRange, [NSAttributedString.Key: Any])] = []
+        // [[Wikilinks]]: a click opens the document (the Tauri app's), in the accent colour.
+        for match in text.matches(of: Wikilinks.pattern) {
+            if let url = WikilinkURL.make(String(match.1)) {
+                out.append((NSRange(match.range, in: text), [.link: url, .foregroundColor: PlatformColor.marginAccent]))
+            }
+        }
         for (range, kind) in PartOfSpeech.ranges(in: text, kinds: syntax) {
             out.append((range, [.foregroundColor: kind.color]))
         }

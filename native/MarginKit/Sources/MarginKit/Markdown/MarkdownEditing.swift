@@ -26,19 +26,20 @@ public enum MarkdownCommand: String, CaseIterable, Sendable {
     case bold, italic, strikethrough, code, link
     case heading, bulletList, numberedList, taskList, quote, codeBlock
 
+    /// In the writer's language (menus, the palette, the markup bar's VoiceOver labels).
     public var title: String {
         switch self {
-        case .bold: "Bold"
-        case .italic: "Italic"
-        case .strikethrough: "Strikethrough"
-        case .code: "Code"
-        case .link: "Link"
-        case .heading: "Heading"
-        case .bulletList: "Bulleted List"
-        case .numberedList: "Numbered List"
-        case .taskList: "Task List"
-        case .quote: "Quote"
-        case .codeBlock: "Code Block"
+        case .bold: .kit("Bold")
+        case .italic: .kit("Italic")
+        case .strikethrough: .kit("Strikethrough")
+        case .code: .kit("Inline Code")
+        case .link: .kit("Link")
+        case .heading: .kit("Heading")
+        case .bulletList: .kit("Bulleted List")
+        case .numberedList: .kit("Numbered List")
+        case .taskList: .kit("Task List")
+        case .quote: .kit("Quote")
+        case .codeBlock: .kit("Code Block")
         }
     }
 
