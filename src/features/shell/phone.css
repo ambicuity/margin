@@ -16,7 +16,8 @@
 .shell--stack .doc-header .doc-btn.icon-btn,
 .shell--stack .phone-toolbar__group,
 .shell--stack .phone-toolbar__more.icon-btn,
-.shell--stack .lib-new,
+.shell--stack .lib-more.icon-btn,
+.shell--stack .lib-compose.icon-btn,
 .shell--stack .lib-filter__field,
 .shell--stack .side__settings.icon-btn,
 .shell--stack .keyboard-bar__keys,
@@ -183,6 +184,7 @@
 
 .shell--stack .side__settings.icon-btn {
   width: var(--touch-min);
+  margin-left: auto;
   border-radius: var(--r-pill);
 }
 
@@ -214,4 +216,330 @@
   width: 46px;
   height: 46px;
   border-radius: var(--r-pill);
+}
+
+/* ── Lists: iOS inset grouped (Notes, Files) ──
+ * Places and Documents are lists of rounded section cards on a grouped
+ * background, under a navigation bar that floats over them: a large title that
+ * scrolls with the content, the small title in the bar once it has gone, and a
+ * scroll edge effect beneath the bar and the bottom controls. */
+.shell--stack .shell__sidebar,
+.shell--stack .shell__list {
+  background: var(--grouped-bg);
+}
+
+.shell--stack .side,
+.shell--stack .lib {
+  position: relative;
+}
+
+/* Navigation bar */
+.shell--stack .side__top,
+.shell--stack .lib-toolbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  height: 56px;
+  padding: 0 12px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nav-inline-title {
+  position: absolute;
+  left: 72px;
+  right: 72px;
+  text-align: center;
+  font-size: var(--fs-title2);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+
+[data-scrolled] .nav-inline-title {
+  opacity: 1;
+}
+
+.nav-spacer {
+  width: var(--touch-min);
+  flex: none;
+}
+
+.shell--stack .lib-more.icon-btn {
+  width: var(--touch-min);
+  border-radius: var(--r-pill);
+}
+
+/* Large titles, in the content */
+.shell--stack .side__large-title,
+.lib-large-title {
+  margin: 0;
+  padding: 2px 20px 6px;
+  font-size: var(--fs-large-title);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Scroll edge effect under the bar (and above the bottom controls of the list) */
+.shell--stack .side::before,
+.shell--stack .lib::before,
+.shell--stack .lib::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  pointer-events: none;
+  backdrop-filter: var(--scroll-edge-material);
+  -webkit-backdrop-filter: var(--scroll-edge-material);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.shell--stack .side::before,
+.shell--stack .lib::before {
+  top: 0;
+  height: 72px;
+  background: linear-gradient(to bottom, var(--grouped-bg) 20%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--grouped-bg) 50%, transparent);
+  mask-image: linear-gradient(to bottom, var(--grouped-bg) 50%, transparent);
+}
+
+.shell--stack [data-scrolled]::before {
+  opacity: 1;
+}
+
+.shell--stack .lib::after {
+  bottom: 0;
+  height: 84px;
+  background: linear-gradient(to top, var(--grouped-bg) 15%, transparent);
+  -webkit-mask-image: linear-gradient(to top, var(--grouped-bg) 50%, transparent);
+  mask-image: linear-gradient(to top, var(--grouped-bg) 50%, transparent);
+  opacity: 1;
+}
+
+/* Places: sections of cards */
+.shell--stack .side__scroll {
+  padding: 56px 16px 40px;
+}
+
+.shell--stack .side__large-title {
+  padding: 2px 4px 2px;
+}
+
+.shell--stack .side__title {
+  padding: 22px 4px 8px;
+  font-size: var(--fs-title3);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.shell--stack .side__favs {
+  margin-top: 0;
+}
+
+.shell--stack .side__group {
+  overflow: hidden;
+  border-radius: var(--r-group);
+  background: var(--grouped-cell);
+}
+
+.shell--stack .side-row {
+  position: relative;
+  height: 50px;
+  gap: 14px;
+  padding: 0 14px 0 16px;
+  border-radius: 0;
+}
+
+/* Separators start at the text, as in iOS lists. */
+.shell--stack .side__group > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 54px;
+  right: 0;
+  height: 0.5px;
+  background: var(--grouped-sep);
+}
+
+/* A phone keeps no selection in a list it has left: rows only show the press. */
+.shell--stack .side-row--active {
+  background: none;
+}
+
+.shell--stack .side-row:active {
+  background: var(--sel);
+}
+
+.shell--stack .side-row__icon {
+  width: 24px;
+  color: var(--accent);
+}
+
+.shell--stack .side-row--active .side-row__icon {
+  color: var(--accent);
+}
+
+.shell--stack .side-row__count {
+  font-size: var(--fs-title2);
+}
+
+.side-row__chevron {
+  flex: none;
+  color: var(--faint);
+}
+
+.shell--stack .side__hint {
+  padding: 14px 16px;
+  font-size: var(--fs-footnote);
+}
+
+/* Documents: one card of rows */
+.shell--stack .lib-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 56px 0 96px;
+}
+
+.shell--stack .lib-scroll .lib-list {
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  padding: 8px 16px 0;
+}
+
+.shell--stack .lib-list > * {
+  position: relative;
+  background: var(--grouped-cell);
+}
+
+.shell--stack .lib-list > :first-child {
+  border-top-left-radius: var(--r-group);
+  border-top-right-radius: var(--r-group);
+  overflow: hidden;
+}
+
+.shell--stack .lib-list > :last-child {
+  border-bottom-left-radius: var(--r-group);
+  border-bottom-right-radius: var(--r-group);
+  overflow: hidden;
+}
+
+.shell--stack .lib-list > .empty-state {
+  background: none;
+}
+
+.shell--stack .lib-list > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 48px;
+  right: 0;
+  z-index: 1;
+  height: 0.5px;
+  background: var(--grouped-sep);
+}
+
+.shell--stack .lib-row {
+  margin: 0;
+  border-radius: 0;
+}
+
+.shell--stack .lib-row--folder {
+  min-height: 50px;
+  gap: 14px;
+  padding: 0 14px 0 16px;
+}
+
+.shell--stack .lib-row--file {
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.shell--stack .lib-row--trash {
+  padding: 12px 16px;
+}
+
+.shell--stack .lib-row__name {
+  font-size: var(--fs-title2);
+  font-weight: 600;
+}
+
+.shell--stack .lib-row__folder-icon,
+.shell--stack .lib-row__file-icon {
+  color: var(--accent);
+}
+
+.shell--stack .lib-row__rule {
+  display: none;
+}
+
+.shell--stack .lib-row--active,
+.shell--stack .lib-list:focus .lib-row--active {
+  background: none;
+}
+
+.shell--stack .lib-row:active {
+  background: var(--sel);
+}
+
+.shell--stack .lib-row__chevron {
+  color: var(--faint);
+}
+
+.shell--stack .lib-swipe__trash {
+  right: 0;
+  border-radius: 0;
+  font-size: var(--fs-footnote);
+}
+
+/* Bottom: the search field and the compose button float over the list. */
+.shell--stack .lib-filter {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+
+.shell--stack .lib-filter__field {
+  flex: 1;
+  font-size: var(--fs-title2);
+}
+
+.shell--stack .lib-compose.icon-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: var(--r-pill);
+  color: var(--accent);
+}
+
+/* Menus on the phone: iOS's size — 17 pt rows at least 44 pt tall, rounder corners. */
+:root[data-layout="stack"] .lib-pop .menu-item,
+:root[data-layout="stack"] .ctx-menu .menu-item {
+  min-height: var(--touch-min);
+  font-size: var(--fs-title2);
+}
+
+:root[data-layout="stack"] .lib-pop--more {
+  width: 250px;
+  border-radius: var(--r-panel);
 }

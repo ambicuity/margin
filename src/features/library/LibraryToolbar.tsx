@@ -8,7 +8,7 @@ import { useSettings, type SortKey } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { MenuItem } from '../shared/MenuItem';
 import { Popover } from '../shared/Popover';
-import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, PlusIcon } from '../shared/icons';
+import { ChevronDownIcon, ChevronLeftIcon, ClockIcon, FolderIcon, MoreIcon, PlusIcon } from '../shared/icons';
 import './library.css';
 import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { anchorOf } from '../document/anchor';
@@ -120,19 +120,73 @@ function SortRow() {
   );
 }
 
+/**
+ * The phone layout's one menu for the list (iOS: a "…" button in the navigation bar):
+ * New Folder, the sort order and, in the Trash, Empty Trash. New Document is the
+ * compose button at the bottom, as in Notes.
+ */
+function PhoneMoreMenu() {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const pop = useTogglePop('libMore');
+  const sort = useSettings((s) => s.sort);
+  const cwd = useLibrary((s) => s.cwd);
+  const trashCount = useLibrary((s) => s.trash.length);
+  const isFolder = !isSmartCwd(cwd);
+  const isSortable = cwd !== 'trash' && cwd !== 'recents';
+  const run = (action: () => unknown) => (): void => {
+    pop.close();
+    void action();
+  };
+  if (!isFolder && !isSortable && !(cwd === 'trash' && trashCount > 0)) return <span className="nav-spacer" aria-hidden="true" />;
+  return (
+    <>
+      <button ref={triggerRef} type="button" className="icon-btn lib-more" aria-label={t('More')} title={t('More')}
+        aria-haspopup="menu" aria-expanded={pop.open} onClick={pop.toggle}>
+        <MoreIcon />
+      </button>
+      {pop.open && (
+        <Popover role="menu" label={t('More')} onClose={pop.close} ignoreRef={triggerRef} anchor={anchorOf(triggerRef)} align="right" className="lib-pop lib-pop--more">
+          {isFolder && <MenuItem label={t('New Folder')} onSelect={run(() => useLibrary.getState().newFolder())} />}
+          {isFolder && isSortable && <div className="ctx-menu__sep" role="separator" />}
+          {isSortable && SORT_KEYS.map((key) => (
+            <MenuItem key={key} label={SORT_LABELS[key]} checked={sort === key} onSelect={run(() => useSettings.getState().set({ sort: key }))} />
+          ))}
+          {cwd === 'trash' && trashCount > 0 && (
+            <MenuItem label={t('Empty Trash')} danger onSelect={run(emptyTrashAfterAsking)} />
+          )}
+        </Popover>
+      )}
+    </>
+  );
+}
+
+/** The phone layout's navigation bar: Back, the title in small type once the large one has scrolled away, More. */
+function PhoneNavBar({ root, title }: { root: string; title: string }) {
+  const parent = parentCwd(useLibrary((s) => s.cwd));
+  return (
+    <div className="lib-toolbar">
+      {parent === null ? (
+        <BackButton to={t('Locations')} onPress={() => useStack.getState().show('places')} />
+      ) : (
+        <BackButton to={listTitle(root, parent)} onPress={() => useLibrary.getState().setCwd(parent)} />
+      )}
+      <span className="nav-inline-title" aria-hidden="true">{title}</span>
+      <PhoneMoreMenu />
+    </div>
+  );
+}
+
 export function LibraryToolbar() {
   const root = useLibrary((s) => s.root);
   const cwd = useLibrary((s) => s.cwd);
   const parent = parentCwd(cwd);
   const isFolder = !isSmartCwd(cwd);
-  // The phone layout: at the top of a place, back goes to the places (the sidebar).
-  const toPlaces = useLayoutMode() === 'stack' && parent === null;
+  const isStack = useLayoutMode() === 'stack';
+  // The phone layout has its own bar; the large title is in the list (LibraryList).
+  if (isStack) return <PhoneNavBar root={root} title={listTitle(root, cwd)} />;
   return (
     <>
       <div className="lib-toolbar">
-        {toPlaces ? (
-          <BackButton to={t('Locations')} onPress={() => useStack.getState().show('places')} />
-        ) : (
         <button
           type="button"
           className="lib-glass-btn"
@@ -143,7 +197,6 @@ export function LibraryToolbar() {
         >
           <ChevronLeftIcon />
         </button>
-        )}
         <h2 className="lib-toolbar__title">
           {isFolder && <FolderIcon className="lib-toolbar__folder" />}
           {cwd === 'recents' && <ClockIcon className="lib-toolbar__recents" />}

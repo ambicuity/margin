@@ -34,6 +34,11 @@
   --r-xl: 18px;
   /* iOS sheets: rounded top corners, concentric with the device's. */
   --r-sheet: 28px;
+  /* iOS 26 inset grouped lists (Notes, Files): sections are rounded cards. */
+  --r-group: 26px;
+  --grouped-bg: var(--list);
+  --grouped-cell: var(--pop);
+  --grouped-sep: var(--line);
   --r-panel: 20px;
   --r-pill: 999px;
 
@@ -65,6 +70,17 @@
   --knob: #ffffff;
   --paper-bg: #ffffff;
   --focus-ring-width: 2px;
+}
+
+/* The phone layout uses iOS's type sizes (Dynamic Type, Large): body 17 pt,
+   footnote 13, large title 34. The Mac's denser sizes are for a pointer. */
+:root[data-layout="stack"] {
+  --fs-caption: 12px;
+  --fs-footnote: 13px;
+  --fs-body: 17px;
+  --fs-title3: 17px;
+  --fs-title1: 22px;
+  --fs-large-title: 34px;
 }
 
 /* Theme tokens. Values copied verbatim from the prototype's DARK, LIGHT, PAPER,

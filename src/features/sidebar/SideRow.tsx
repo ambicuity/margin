@@ -2,7 +2,8 @@
 // optional trailing count. Drop handling is layered on by the specific rows.
 
 import type { DragEvent, MouseEvent, ReactNode } from 'react';
-import { useStack } from '../shell/stack';
+import { useLayoutMode, useStack } from '../shell/stack';
+import { ChevronRightIcon } from '../shared/icons';
 import './sidebar.css';
 
 export interface SideRowProps {
@@ -21,6 +22,8 @@ export interface SideRowProps {
 
 export function SideRow(props: SideRowProps) {
   const { name, icon, iconTone = 'muted', count, active, isOver, onSelect, onContextMenu, onDragOver, onDragLeave, onDrop } = props;
+  // The phone layout: every row leads to a screen, so it ends in a disclosure chevron (iOS lists).
+  const isStack = useLayoutMode() === 'stack';
   const classes = ['side-row', active ? 'side-row--active' : '', isOver ? 'side-row--over' : ''].filter(Boolean).join(' ');
   return (
     <button
@@ -40,6 +43,7 @@ export function SideRow(props: SideRowProps) {
       <span className={`side-row__icon side-row__icon--${iconTone}`}>{icon}</span>
       <span className="side-row__name">{name}</span>
       {count !== undefined && count > 0 && <span className="side-row__count">{' '}{count}</span>}
+      {isStack && <ChevronRightIcon className="side-row__chevron" />}
     </button>
   );
 }

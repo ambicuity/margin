@@ -688,5 +688,6 @@
   "Can’t show Settings: {error}": "設定を表示できません：{error}",
   "Can’t open Settings: {error}": "設定を開けません：{error}",
   "Can’t share {name}: {error}": "{name} を共有できません：{error}",
-  "Sharing isn’t available on this device.": "このデバイスでは共有を使用できません。"
+  "Sharing isn’t available on this device.": "このデバイスでは共有を使用できません。",
+  "More": "その他"
 }

@@ -7,6 +7,8 @@ import { useLibrary } from '../../stores/library';
 import { t } from '../../i18n';
 import { useSwipeRow } from './swipe';
 import { confirmAction } from '../../lib/confirm';
+import { stripExt } from '../../lib/text/names';
+import { useLayoutMode } from '../shell/stack';
 import './rows.css';
 
 export interface FileRowProps {
@@ -35,6 +37,8 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
     return ok;
   }, [node.id, node.name]);
   const swipe = useSwipeRow(node.id, rowRef, trash);
+  // The phone shows a document's title, as Notes and Files do; the Mac shows the file name.
+  const name = useLayoutMode() === 'stack' ? stripExt(node.name) : node.name;
   const classes = ['lib-row', 'lib-row--file', active ? 'lib-row--active' : '', selected ? 'lib-row--selected' : '',
     cursor ? 'lib-row--cursor' : '', swipe.moving ? '' : 'lib-row--settling'].filter(Boolean).join(' ');
   const click = (e: MouseEvent<HTMLDivElement>): void => {
@@ -78,7 +82,7 @@ export function FileRow({ rowId, node, time, excerpt, active, selected, cursor, 
       <FileIcon className="lib-row__file-icon" />
       <div className="lib-row__body">
         <div className="lib-row__head">
-          <span className="lib-row__name">{node.name}</span>
+          <span className="lib-row__name">{name}</span>
           <span className="lib-row__time">{time}</span>
         </div>
         <div className="lib-row__excerpt">{excerpt}</div>

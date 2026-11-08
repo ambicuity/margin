@@ -688,5 +688,6 @@
   "Can’t show Settings: {error}": "Не удаётся показать настройки: {error}",
   "Can’t open Settings: {error}": "Не удаётся открыть настройки: {error}",
   "Can’t share {name}: {error}": "Не удаётся поделиться {name}: {error}",
-  "Sharing isn’t available on this device.": "Функция «Поделиться» недоступна на этом устройстве."
+  "Sharing isn’t available on this device.": "Функция «Поделиться» недоступна на этом устройстве.",
+  "More": "Ещё"
 }

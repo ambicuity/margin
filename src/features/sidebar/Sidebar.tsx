@@ -20,6 +20,7 @@ import { useLayoutMode } from '../shell/stack';
 import { TagRow } from './TagRow';
 import './sidebar.css';
 import { t } from '../../i18n';
+import { useScrolled } from '../shell/useScrolled';
 
 const CONVENTIONAL: Record<string, LocationKind> = { Documents: 'documents', Desktop: 'desktop' };
 
@@ -57,10 +58,12 @@ function FavoritesSection({ cwd, activeId }: { cwd: string; activeId: string | n
       onDrop={drop.onDrop}
     >
       <SectionTitle>{t('Favorites')}</SectionTitle>
-      {rows.map((n) => (
-        <FavoriteRow key={n.id} node={n} active={n.kind === 'file' ? n.id === activeId : n.id === cwd} />
-      ))}
-      {rows.length === 0 && <div className="side__hint">{t('Drag folders and files here for quick access')}</div>}
+      <div className="side__group">
+        {rows.map((n) => (
+          <FavoriteRow key={n.id} node={n} active={n.kind === 'file' ? n.id === activeId : n.id === cwd} />
+        ))}
+        {rows.length === 0 && <div className="side__hint">{t('Drag folders and files here for quick access')}</div>}
+      </div>
     </div>
   );
 }
@@ -84,6 +87,7 @@ function SmartFolders({ cwd }: { cwd: string }) {
   return (
     <div role="group" aria-label={t('Smart Folders')}>
       <SectionTitle>{t('Smart Folders')}</SectionTitle>
+      <div className="side__group">
       <SideRow name={t('Recents')} icon={<ClockIcon />} iconTone="recents" active={cwd === 'recents'} onSelect={() => setCwd('recents')} />
       <SideRow
         name={t('Trash')}
@@ -97,6 +101,7 @@ function SmartFolders({ cwd }: { cwd: string }) {
         onDrop={drop.onDrop}
       />
       {saved.map((f) => <SavedSearchRow key={f.name} name={f.name} active={cwd === smartCwd(f.name)} />)}
+      </div>
     </div>
   );
 }
@@ -109,10 +114,12 @@ function Hashtags({ cwd }: { cwd: string }) {
   return (
     <div role="group" aria-label={t('Hashtags')}>
       <SectionTitle>{t('Hashtags')}</SectionTitle>
-      {tags.map(([tag, count]) => (
-        <TagRow key={tag} tag={tag} count={count} active={cwd === `tag:${tag}`} />
-      ))}
-      {tags.length === 0 && <div className="side__hint">{t('Write #tags to group files')}</div>}
+      <div className="side__group">
+        {tags.map(([tag, count]) => (
+          <TagRow key={tag} tag={tag} count={count} active={cwd === `tag:${tag}`} />
+        ))}
+        {tags.length === 0 && <div className="side__hint">{t('Write #tags to group files')}</div>}
+      </div>
     </div>
   );
 }
@@ -125,14 +132,16 @@ export function Sidebar() {
   const toggle = useView((s) => s.toggle);
   const isStack = useLayoutMode() === 'stack';
   const locations = useMemo(() => locationsOf(root, nodes), [root, nodes]);
+  const nav = useScrolled();
 
   return (
-    <nav className="side" aria-label={t('Sidebar')}>
+    <nav className="side" aria-label={t('Sidebar')} data-scrolled={(isStack && nav.scrolled) || undefined}>
       <div className="side__top">
         {isStack ? (
-          // The phone layout: the first screen, with a large title and Settings (iOS navigation bar).
+          // The phone layout: the first screen. The bar holds Settings, and the title in small
+          // type once the large title (below, in the content) has scrolled away — iOS navigation.
           <>
-            <h1 className="side__large-title">Margin</h1>
+            <span className="nav-inline-title" aria-hidden="true">Margin</span>
             <IconButton className="side__settings" label={t('Settings')} onClick={openSettings}>
               <GearIcon />
             </IconButton>
@@ -147,12 +156,15 @@ export function Sidebar() {
           </IconButton>
         )}
       </div>
-      <div className="side__scroll">
+      <div className="side__scroll" onScroll={nav.onScroll}>
+        {isStack && <h1 className="side__large-title">Margin</h1>}
         <div role="group" aria-label={t('Locations')}>
           <SectionTitle>{t('Locations')}</SectionTitle>
-          {locations.map((l) => (
-            <LocationRow key={l.id || 'root'} id={l.id} name={l.name} kind={l.kind} active={cwd === l.id} />
-          ))}
+          <div className="side__group">
+            {locations.map((l) => (
+              <LocationRow key={l.id || 'root'} id={l.id} name={l.name} kind={l.kind} active={cwd === l.id} />
+            ))}
+          </div>
         </div>
         <FavoritesSection cwd={cwd} activeId={activeId} />
         <SmartFolders cwd={cwd} />

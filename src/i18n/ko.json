@@ -688,5 +688,6 @@
   "Can’t show Settings: {error}": "설정을 보여 줄 수 없습니다: {error}",
   "Can’t open Settings: {error}": "설정을 열 수 없습니다: {error}",
   "Can’t share {name}: {error}": "{name}을(를) 공유할 수 없습니다: {error}",
-  "Sharing isn’t available on this device.": "이 기기에서는 공유를 사용할 수 없습니다."
+  "Sharing isn’t available on this device.": "이 기기에서는 공유를 사용할 수 없습니다.",
+  "More": "더 보기"
 }

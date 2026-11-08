@@ -41,10 +41,10 @@ test('iPhone: tapping the document that is already open shows it too', async ({ 
   test.skip(browserName !== 'webkit', 'iOS is WebKit');
   await page.goto('/');
   const list = page.getByTestId('list');
-  await list.getByText('Welcome.md').tap();
+  await list.locator('[data-row="Welcome.md"]').tap();
   await expect(page.getByTestId('main')).toBeVisible();
   await page.getByTestId('main').getByRole('button', { name: /^Back to / }).tap();
-  await list.getByText('Welcome.md').tap();
+  await list.locator('[data-row="Welcome.md"]').tap();
   await expect(page.getByTestId('main')).toBeVisible();
 });
 
@@ -54,7 +54,8 @@ test('iPhone: inside a folder, back climbs to the enclosing folder first', async
   const list = page.getByTestId('list');
   await list.getByText('Research', { exact: true }).tap();
   await expect(list.getByRole('heading', { name: 'Research' })).toBeVisible();
-  await list.getByRole('button', { name: 'Enclosing folder' }).tap();
+  // Back names the folder it climbs to, as in Files.
+  await list.getByRole('button', { name: 'Back to mock' }).tap();
   await expect(list.getByRole('button', { name: 'Back to Locations' })).toBeVisible();
 });
 
@@ -79,7 +80,7 @@ test.describe('iPhone: touch and keyboard', () => {
 
   test('with the keyboard up, the markup bar replaces the toolbar and formats without taking focus', async ({ page }) => {
     await page.goto('/');
-    await page.getByTestId('list').getByText('Welcome.md').tap();
+    await page.getByTestId('list').locator('[data-row="Welcome.md"]').tap();
     await page.locator('.cm-content').tap();
     await page.evaluate(async () => {
       const { useKeyboard } = await import('/src/features/shell/keyboard.ts');
@@ -137,7 +138,7 @@ test.describe('iPhone: touch and keyboard', () => {
 
   test('the toolbar’s menus open fully on screen (Export sits near the left edge)', async ({ page }) => {
     await page.goto('/');
-    await page.getByTestId('list').getByText('Welcome.md').tap();
+    await page.getByTestId('list').locator('[data-row="Welcome.md"]').tap();
     await page.getByRole('toolbar', { name: 'Document' }).getByRole('button', { name: 'Export' }).tap();
     const menu = page.locator('.popover').filter({ hasText: 'Markdown' });
     await expect(menu).toBeVisible();
@@ -175,23 +176,36 @@ test.describe('iPhone: touch and keyboard', () => {
 
   test('Find and Replace are a tap away in the toolbar', async ({ page }) => {
     await page.goto('/');
-    await page.getByTestId('list').getByText('Welcome.md').tap();
+    await page.getByTestId('list').locator('[data-row="Welcome.md"]').tap();
     await page.getByRole('toolbar', { name: 'Document' }).getByRole('button', { name: 'Search' }).tap();
     const find = page.getByRole('dialog', { name: 'Find' });
     await expect(find).toBeVisible();
     await expect(find.getByRole('button', { name: /Replace/ }).first()).toBeAttached();
   });
 
-  test('hashtag and Smart Folder lists keep their sort options on the phone; Recents stays newest first', async ({ page }) => {
+  test('hashtag and Smart Folder lists keep their sort options (in the More menu) on the phone; Recents stays newest first', async ({ page }) => {
     await page.goto('/');
     const list = page.getByTestId('list');
     await list.getByRole('button', { name: 'Back to Locations' }).tap();
     await page.getByTestId('sidebar').getByRole('button', { name: /^draft/ }).tap();
-    await expect(list.getByRole('button', { name: /^Sort by/ })).toBeVisible();
+    await list.getByRole('button', { name: 'More' }).tap();
+    await expect(page.getByRole('menuitem', { name: 'Date Modified' })).toBeVisible();
+    await page.keyboard.press('Escape');
     await list.getByRole('button', { name: 'Back to Locations' }).tap();
     await page.getByTestId('sidebar').getByRole('button', { name: 'Recents' }).tap();
     // Recents means "most recently edited": there is nothing else to sort it by.
     await expect(list.getByRole('heading', { name: 'Recents' })).toBeVisible();
-    await expect(list.getByRole('button', { name: /^Sort by/ })).toHaveCount(0);
+    await expect(list.getByRole('button', { name: 'More' })).toHaveCount(0);
   });
+});
+
+test('iPhone lists look like iOS: large title, compose button, titles without .md', async ({ page, browserName }) => {
+  test.skip(browserName !== 'webkit', 'iOS is WebKit');
+  await page.goto('/');
+  const list = page.getByTestId('list');
+  await expect(list.getByRole('heading', { name: 'mock', level: 2 })).toBeVisible();
+  await expect(list.locator('[data-row="Welcome.md"] .lib-row__name')).toHaveText('Welcome');
+  // New Document is the compose button at the bottom; it opens a new document.
+  await list.getByRole('button', { name: 'New Document' }).tap();
+  await expect(page.getByTestId('main')).toBeVisible();
 });

@@ -249,8 +249,9 @@ html[data-layout="stack"] .prefs {
   width: 100%;
   max-height: none;
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  /* A sheet is content, not glass: opaque, so the screen behind doesn't show through its text. */
-  background: var(--bg);
+  /* A sheet is content, not glass: opaque, so the screen behind doesn't show through its text.
+     Its form is iOS's inset grouped list: rounded cards on the grouped background. */
+  background: var(--grouped-bg);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -272,4 +273,64 @@ html[data-layout="stack"] .prefs__row > .segmented {
   overflow-x: auto;
   scrollbar-width: none;
   margin-bottom: var(--sp-2);
+}
+
+html[data-layout="stack"] .prefs__head {
+  height: 60px;
+  border-bottom: none;
+  background: var(--grouped-bg);
+}
+
+html[data-layout="stack"] .prefs__title {
+  font-size: var(--fs-title2);
+}
+
+html[data-layout="stack"] .prefs__done {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-title2);
+}
+
+html[data-layout="stack"] .prefs__body {
+  padding: var(--sp-2) var(--sp-4) var(--sp-6);
+}
+
+html[data-layout="stack"] .prefs__section-title {
+  margin: 0 0 var(--sp-2) var(--sp-4);
+  font-size: var(--fs-footnote);
+  font-weight: 400;
+}
+
+html[data-layout="stack"] .prefs__group {
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-group);
+  background: var(--grouped-cell);
+  box-shadow: none;
+}
+
+html[data-layout="stack"] .prefs__row {
+  min-height: 50px;
+  padding: 11px 0;
+  row-gap: 10px;
+}
+
+html[data-layout="stack"] .prefs__row + .prefs__row {
+  border-top: 0.5px solid var(--grouped-sep);
+}
+
+/* iOS segmented controls: full width, equal segments, a capsule. */
+html[data-layout="stack"] .prefs__row > .segmented {
+  flex: 1 1 100%;
+  display: flex;
+  height: 34px;
+  margin-bottom: 0;
+  border-radius: var(--r-pill);
+}
+
+html[data-layout="stack"] .prefs__row > .segmented .segmented__seg {
+  flex: 1 0 auto;
+  height: 30px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-footnote);
 }

@@ -93,6 +93,16 @@ export const ChevronDownIcon = (props: IconProps) => (
   </svg>
 );
 
+/** New document on the phone (iOS's compose symbol: a pencil over a square). */
+export const ComposeIcon = (props: IconProps) => (
+  <svg width="21" height="21" viewBox="0 0 24 24" {...base(props)}>
+    <path d="M11 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V13"
+      fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <path d="M18.4 3.6a1.9 1.9 0 0 1 2.7 2.7L12.6 14.8 9 15.6l.8-3.6z"
+      fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+  </svg>
+);
+
 export const PlusIcon = (props: IconProps) => (
   <svg width="12.9" height="12.9" viewBox="0 0 14 14" {...base(props)}>
     <line x1="7" y1="1.2" x2="7" y2="12.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />

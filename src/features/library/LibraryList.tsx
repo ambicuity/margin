@@ -12,12 +12,15 @@ import { filesIn, foldersIn, pathOf, useLibrary } from '../../stores/library';
 import { useSettings } from '../../stores/settings';
 import { useView } from '../../stores/view';
 import { EmptyState } from '../shared/EmptyState';
-import { FilterIcon, FolderIcon, TrashIcon } from '../shared/icons';
+import { ComposeIcon, FilterIcon, FolderIcon, TrashIcon } from '../shared/icons';
 import { BulkBar } from './BulkBar';
 import { FileRow } from './FileRow';
 import { FolderRow } from './FolderRow';
 import { fmtTime } from './fmtTime';
-import { LibraryToolbar } from './LibraryToolbar';
+import { LibraryToolbar, listTitle } from './LibraryToolbar';
+import { useLayoutMode } from '../shell/stack';
+import { useScrolled } from '../shell/useScrolled';
+import { newDocumentAndFocus } from '../palette/goToWhenReady';
 import { TrashRow } from './TrashRow';
 import { useTextIndex } from './textIndex';
 import { useListKeys, type ListItem } from './useListKeys';
@@ -87,6 +90,7 @@ function useListData() {
 }
 
 function FilterField() {
+  const isStack = useLayoutMode() === 'stack';
   const filter = useLibrary((s) => s.filter);
   const setFilter = useLibrary((s) => s.setFilter);
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>): void => {
@@ -106,6 +110,13 @@ function FilterField() {
         />
         <SaveSearchButton />
       </label>
+      {/* The phone layout: New Document is the compose button beside the search field, as in Notes. */}
+      {isStack && (
+        <button type="button" className="icon-btn lib-compose" aria-label={t('New Document')} title={t('New Document')}
+          onClick={() => void newDocumentAndFocus()}>
+          <ComposeIcon />
+        </button>
+      )}
     </div>
   );
 }
@@ -172,9 +183,28 @@ export function LibraryList() {
   const cwd = useLibrary((s) => s.cwd);
   const filter = useLibrary((s) => s.filter);
   const isEmpty = model.order.length === 0 && model.trashRows.length === 0;
+  const root = useLibrary((s) => s.root);
+  const isStack = useLayoutMode() === 'stack';
+  const nav = useScrolled();
+  const listbox = <DocumentsListbox model={model} cwd={cwd} filter={filter} isEmpty={isEmpty} />;
   return (
-    <div className="lib">
+    <div className="lib" data-scrolled={(isStack && nav.scrolled) || undefined}>
       <LibraryToolbar />
+      {isStack ? (
+        // The phone layout: the large title scrolls with the documents (iOS navigation).
+        <div className="lib-scroll" onScroll={nav.onScroll}>
+          <h2 className="lib-large-title">{listTitle(root, cwd)}</h2>
+          {listbox}
+        </div>
+      ) : listbox}
+      <FilterField />
+      <BulkBar />
+    </div>
+  );
+}
+
+function DocumentsListbox({ model, cwd, filter, isEmpty }: { model: ListModel; cwd: string; filter: string; isEmpty: boolean }) {
+  return (
       <div
         role="listbox"
         aria-label={t('Documents')}
@@ -189,8 +219,5 @@ export function LibraryList() {
         <ListRows model={model} />
         {isEmpty && <ListEmpty cwd={cwd} filter={filter} />}
       </div>
-      <FilterField />
-      <BulkBar />
-    </div>
   );
 }
