@@ -29,6 +29,13 @@ targets:
   MarginMac:
     type: application
     platform: macOS
+    # Plain http only to this device (Ollama, LM Studio, the UI tests' stand-in service); every
+    # other address must be https (App Transport Security, and Margin's own check).
+    info:
+      path: App/macOS/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     sources:
       - App/Shared
       - App/macOS
@@ -53,6 +60,13 @@ targets:
   MarginiOS:
     type: application
     platform: iOS
+    # Plain http only to this device (Ollama, LM Studio, the UI tests' stand-in service); every
+    # other address must be https (App Transport Security, and Margin's own check).
+    info:
+      path: App/iOS/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     sources:
       - App/Shared
       - App/iOS

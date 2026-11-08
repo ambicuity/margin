@@ -100,13 +100,17 @@ struct EditorStyle: Equatable {
 /// Styles Markdown source in a text storage, iA Writer-style: every character stays, headings
 /// and emphasis show as such, the markup is faint.
 enum MarkdownStyler {
-    /// Styles the whole text; `dimmed` ranges (focus mode) are drawn faint over the styling.
-    static func apply(to storage: NSTextStorage, style: EditorStyle, dimmed: [NSRange] = []) {
+    /// Styles the whole text; `extras` (Style Check, parts of speech, authors) go over the styling,
+    /// and `dimmed` ranges (focus mode) are drawn faint over everything.
+    static func apply(to storage: NSTextStorage, style: EditorStyle, extras: [(NSRange, [NSAttributedString.Key: Any])] = [], dimmed: [NSRange] = []) {
         let full = NSRange(location: 0, length: storage.length)
         storage.beginEditing()
         storage.setAttributes(style.baseAttributes, range: full)
         for span in MarkdownHighlighter.spans(in: storage.string) where NSMaxRange(span.range) <= storage.length {
             storage.addAttributes(attributes(span.style, style), range: span.range)
+        }
+        for (range, attributes) in extras where NSMaxRange(range) <= storage.length {
+            storage.addAttributes(attributes, range: range)
         }
         for range in dimmed where NSMaxRange(range) <= storage.length {
             storage.addAttribute(.foregroundColor, value: PlatformColor.editorMarkup, range: range)
@@ -149,6 +153,34 @@ final class EditorController {
         apply(MarkdownEditing.edit(command, text: text, selection: textView.selectedRange))
     }
 
+    /// Who the next change is by (the editor's authorship tracking reads it once).
+    var pendingAuthor: Author?
+    /// iOS: a programmatic replace doesn't ask the delegate first, so the editor is told of the
+    /// controller's own edits here (range, inserted UTF-16 length, author).
+    var willEdit: ((NSRange, Int, Author) -> Void)?
+
+    /// The selection, or the whole text when nothing is selected (what the assistant works on).
+    func target() -> (range: NSRange, text: String)? {
+        guard let textView else { return nil }
+        #if os(macOS)
+        let text = textView.string
+        let selection = textView.selectedRange()
+        #else
+        let text = textView.text ?? ""
+        let selection = textView.selectedRange
+        #endif
+        let ns = text as NSString
+        let range = selection.length > 0 ? selection : NSRange(location: 0, length: ns.length)
+        return (range, ns.substring(with: range))
+    }
+
+    /// Makes the change through the text view (so it can be undone), as written by `author`.
+    func apply(_ edit: TextEdit, author: Author) {
+        pendingAuthor = author
+        apply(edit)
+        pendingAuthor = nil
+    }
+
     /// Makes the change through the text view, so it can be undone.
     func apply(_ edit: TextEdit) {
         guard let textView else { return }
@@ -162,6 +194,7 @@ final class EditorController {
         guard let start = textView.position(from: textView.beginningOfDocument, offset: edit.range.location),
               let end = textView.position(from: start, offset: edit.range.length),
               let range = textView.textRange(from: start, to: end) else { return }
+        willEdit?(edit.range, edit.replacement.utf16.count, pendingAuthor ?? .human)
         textView.replace(range, withText: edit.replacement)
         textView.selectedRange = edit.selection
         #endif

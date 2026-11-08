@@ -6,6 +6,11 @@ import SwiftUI
 /// the line-width setting, undo, and the system's spelling, Writing Tools and text services.
 struct MarkdownEditorView: NSViewRepresentable {
     @Binding var text: String
+    /// Who wrote what (AI, Reference); kept as the text changes.
+    @Binding var authors: [AuthorSpan]
+    var marks = EditorMarks()
+    var spelling = true
+    var grammar = true
     var style: EditorStyle
     var lineWidth: Int
     var behavior = EditorBehavior()
@@ -21,7 +26,9 @@ struct MarkdownEditorView: NSViewRepresentable {
         textView.importsGraphics = false
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
-        textView.isContinuousSpellCheckingEnabled = true
+        textView.isContinuousSpellCheckingEnabled = spelling
+        textView.isGrammarCheckingEnabled = grammar
+        textView.controller = controller
         // The system's Find and Replace bar (⌘F, ⌥⌘F), searching as you type.
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
@@ -35,7 +42,6 @@ struct MarkdownEditorView: NSViewRepresentable {
         textView.string = text
         textView.columnWidth = style.characterWidth * CGFloat(lineWidth)
         textView.typingAttributes = style.baseAttributes
-        if let storage = textView.textStorage { MarkdownStyler.apply(to: storage, style: style) }
 
         let scroll = NSScrollView()
         scroll.documentView = textView
@@ -45,6 +51,8 @@ struct MarkdownEditorView: NSViewRepresentable {
         controller.textView = textView
         context.coordinator.style = style
         context.coordinator.behavior = behavior
+        // The first styling goes the same way as every later one: with Style Check, syntax and authors.
+        context.coordinator.restyle(textView)
         textView.typewriter = behavior.typewriter
         DispatchQueue.main.async {
             textView.window?.makeFirstResponder(textView)
@@ -55,9 +63,14 @@ struct MarkdownEditorView: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let textView = scroll.documentView as? ColumnTextView else { return }
+        let marksChanged = context.coordinator.parent.marks != marks
+            || (!marks.hiddenAuthors.isEmpty && context.coordinator.parent.authors != authors)
         context.coordinator.parent = self
         controller.textView = textView
-        let styleChanged = context.coordinator.style != style
+        textView.controller = controller
+        if textView.isContinuousSpellCheckingEnabled != spelling { textView.isContinuousSpellCheckingEnabled = spelling }
+        if textView.isGrammarCheckingEnabled != grammar { textView.isGrammarCheckingEnabled = grammar }
+        let styleChanged = context.coordinator.style != style || marksChanged
         context.coordinator.style = style
         textView.columnWidth = style.characterWidth * CGFloat(lineWidth)
         let behaviorChanged = context.coordinator.behavior != behavior
@@ -79,14 +92,26 @@ struct MarkdownEditorView: NSViewRepresentable {
         var style: EditorStyle
         var behavior = EditorBehavior()
         let focus = FocusHighlight()
+        /// The change about to happen, and who it is by (authorship).
+        var pendingEdit: (range: NSRange, inserted: Int, author: Author)?
 
         init(_ parent: MarkdownEditorView) {
             self.parent = parent
             self.style = parent.style
         }
 
+        func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool {
+            pendingEdit = (range, (text ?? "" as String).utf16.count, parent.controller.pendingAuthor ?? .human)
+            return true
+        }
+
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
+            if let edit = pendingEdit {
+                parent.authors = Authorship.edit(parent.authors, range: edit.range, inserted: edit.inserted, author: edit.author,
+                                                 newLength: (textView.string as NSString).length)
+                pendingEdit = nil
+            }
             parent.text = textView.string
             restyle(textView)
         }
@@ -108,7 +133,8 @@ struct MarkdownEditorView: NSViewRepresentable {
             guard !textView.hasMarkedText(), let storage = textView.textStorage else { return }
             let selection = textView.selectedRanges
             _ = focus.update(text: textView.string, selection: selection.first?.rangeValue ?? NSRange(), unit: behavior.focus.unit)
-            MarkdownStyler.apply(to: storage, style: style, dimmed: focus.dimmed)
+            let extras = parent.marks.decorations(for: textView.string, authors: parent.authors)
+            MarkdownStyler.apply(to: storage, style: style, extras: extras, dimmed: focus.dimmed)
             textView.typingAttributes = style.baseAttributes
             textView.selectedRanges = selection
             refreshFocus(textView)
@@ -119,6 +145,23 @@ struct MarkdownEditorView: NSViewRepresentable {
 /// Centres a column of text no wider than `columnWidth`, however wide the window.
 final class ColumnTextView: NSTextView {
     static let minimumMargin: CGFloat = 32
+    weak var controller: EditorController?
+
+    /// Pasted or dropped text is Reference (authorship).
+    override func paste(_ sender: Any?) { asReference { super.paste(sender) } }
+    override func pasteAsPlainText(_ sender: Any?) { asReference { super.pasteAsPlainText(sender) } }
+    override func pasteAsRichText(_ sender: Any?) { asReference { super.pasteAsRichText(sender) } }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        var done = false
+        asReference { done = super.performDragOperation(sender) }
+        return done
+    }
+
+    private func asReference(_ body: () -> Void) {
+        controller?.pendingAuthor = .reference
+        body()
+        controller?.pendingAuthor = nil
+    }
     static let verticalInset: CGFloat = 28
 
     var columnWidth: CGFloat = 600 {

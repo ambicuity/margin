@@ -13,6 +13,17 @@ struct EditorScreen: View {
     @AppStorage(SettingsKey.focus) private var focus = FocusMode.off
     @AppStorage(SettingsKey.typewriter) private var typewriter = false
     @AppStorage(SettingsKey.template) private var template = Template.modern
+    @AppStorage(SettingsKey.spelling) private var spelling = true
+    @AppStorage(SettingsKey.grammar) private var grammar = true
+    @AppStorage(SettingsKey.styleCheck) private var styleCheck = false
+    @AppStorage(SettingsKey.styleKinds) private var styleKinds = "filler,cliche,redundant,custom"
+    @AppStorage(SettingsKey.styleWords) private var styleWords = ""
+    @AppStorage(SettingsKey.syntaxOn) private var syntaxOn = false
+    @AppStorage(SettingsKey.syntaxKinds) private var syntaxKinds = "adjective,noun,adverb,verb,conjunction"
+    @AppStorage(SettingsKey.hiddenAuthors) private var hiddenAuthors = ""
+    @State private var assistant = AssistantModel()
+    @State private var showingAssistant = false
+    @State private var inspectorTab = InspectorTab.outline
     @State private var exporting: ExportFormat?
     @State private var exportFile: ExportFile?
     @State private var document: DocumentModel
@@ -28,6 +39,14 @@ struct EditorScreen: View {
         _document = State(initialValue: DocumentModel(id: id, library: library))
     }
 
+    enum InspectorTab: String, CaseIterable { case outline, assistant }
+
+    /// What the editor marks, from Settings (re-read whenever one of them changes).
+    var marks: EditorMarks {
+        _ = (styleCheck, styleKinds, styleWords, syntaxOn, syntaxKinds, hiddenAuthors)
+        return EditorMarks.fromSettings()
+    }
+
     var countLabel: String { TextStats.label(words: document.words, goal: library.goal(for: document.id)) }
 
     var body: some View {
@@ -39,7 +58,8 @@ struct EditorScreen: View {
                     document.toggleTask(onLine: $0)
                 }
             } else {
-                MarkdownEditorView(text: $document.text, style: EditorStyle(font: font, size: fontSize), lineWidth: lineWidth.rawValue,
+                MarkdownEditorView(text: $document.text, authors: $document.authors, marks: marks, spelling: spelling, grammar: grammar,
+                                   style: EditorStyle(font: font, size: fontSize), lineWidth: lineWidth.rawValue,
                                    behavior: EditorBehavior(focus: focus, typewriter: typewriter), controller: controller)
                     .ignoresSafeArea(.container, edges: .bottom)
             }
@@ -48,9 +68,22 @@ struct EditorScreen: View {
         // The Mac's window title shows the place; the count sits in a glass bar at the foot of the
         // page, which reserves its room and takes part in the scroll edge effect.
         .safeAreaBar(edge: .bottom, alignment: .trailing) { WordCount(label: countLabel) }
-        .inspector(isPresented: $showingOutline) {
-            OutlineView(text: document.text) { controller.reveal($0.location); isPreviewing = false }
-                .inspectorColumnWidth(min: 180, ideal: 240, max: 360)
+        .inspector(isPresented: Binding(get: { showingOutline || showingAssistant }, set: { if !$0 { showingOutline = false; showingAssistant = false } })) {
+            VStack(spacing: 0) {
+                Picker("Inspector", selection: $inspectorTab) {
+                    Text("Outline").tag(InspectorTab.outline)
+                    Text("Assistant").tag(InspectorTab.assistant)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(10)
+                if inspectorTab == .outline {
+                    OutlineView(text: document.text) { controller.reveal($0.location); isPreviewing = false }
+                } else {
+                    AssistantView(model: assistant, controller: controller, onSettings: openSettings)
+                }
+            }
+            .inspectorColumnWidth(min: 220, ideal: 300, max: 420)
         }
         #else
         .sheet(isPresented: $showingOutline) {
@@ -62,6 +95,18 @@ struct EditorScreen: View {
                 }
             }
             .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showingAssistant) {
+            NavigationStack {
+                AssistantView(model: assistant, controller: controller, onSettings: { showingAssistant = false })
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done", systemImage: "checkmark") { showingAssistant = false }
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
         #endif
         .navigationTitle(document.title)
@@ -88,7 +133,7 @@ struct EditorScreen: View {
             Text("The word count shows how far along you are.")
         }
         .focusedSceneValue(\.editor, EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
-                                                    toggleOutline: { showingOutline.toggle() }, showVersions: { document.save(); showingVersions = true },
+                                                    toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
                                                     export: { export($0) }, print: { printDocument() }))
         .onChange(of: document.savedText) { _, saved in library.saved(document.id, text: saved) }
         .onChange(of: library.nodes) { _, _ in document.reloadFromDisk() }
@@ -112,8 +157,70 @@ struct EditorScreen: View {
                 ForEach(Template.allCases) { Text($0.title).tag($0) }
             }
             Divider()
-            Button("Outline", systemImage: "list.bullet.indent") { showingOutline.toggle() }
+            Button("Outline", systemImage: "list.bullet.indent") { showOutline() }
+            Divider()
+            Menu("Style Check", systemImage: "text.badge.checkmark") {
+                Toggle("Style Check", isOn: $styleCheck)
+                ForEach(StyleKind.offered, id: \.self) { kind in
+                    Toggle(kind.label, isOn: setBinding($styleKinds, kind)).disabled(!styleCheck)
+                }
+            }
+            Menu("Syntax Highlight", systemImage: "paintpalette") {
+                Toggle("Syntax Highlight", isOn: $syntaxOn)
+                ForEach(PartOfSpeech.allCases, id: \.self) { kind in
+                    Toggle(kind.label, isOn: setBinding($syntaxKinds, kind)).disabled(!syntaxOn)
+                }
+            }
+            Menu("Hide Authors", systemImage: "person.2.slash") {
+                ForEach(Author.allCases, id: \.self) { author in
+                    Toggle(author.label, isOn: setBinding($hiddenAuthors, author))
+                }
+            }
         }
+    }
+
+    /// A toggle for one member of a set kept in a string setting.
+    func setBinding<E: RawRepresentable & Hashable & CaseIterable>(_ raw: Binding<String>, _ element: E) -> Binding<Bool> where E.RawValue == String {
+        Binding(get: { StoredSet<E>.decode(raw.wrappedValue).contains(element) },
+                set: { on in
+                    var set = StoredSet<E>.decode(raw.wrappedValue)
+                    if on { set.insert(element) } else { set.remove(element) }
+                    raw.wrappedValue = StoredSet<E>.encode(set)
+                })
+    }
+
+    func showOutline() {
+        #if os(macOS)
+        if showingOutline || showingAssistant, inspectorTab == .outline { showingOutline = false; showingAssistant = false; return }
+        inspectorTab = .outline
+        showingOutline = true
+        #else
+        showingOutline.toggle()
+        #endif
+    }
+
+    func showAssistant() {
+        isPreviewing = false
+        #if os(macOS)
+        if showingOutline || showingAssistant, inspectorTab == .assistant { showingOutline = false; showingAssistant = false; return }
+        inspectorTab = .assistant
+        showingAssistant = true
+        #else
+        showingAssistant = true
+        #endif
+    }
+
+    func openSettings() {
+        #if os(macOS)
+        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        #endif
+    }
+
+    /// Marks the selection as written by `author` (Human clears the mark).
+    func markSelection(_ author: Author) {
+        guard let target = controller.target() else { return }
+        document.authors = Authorship.mark(document.authors, from: target.range.location, to: NSMaxRange(target.range), author: author,
+                                           length: ((controller.fullText ?? "") as NSString).length)
     }
 
     var documentMenu: some View {
@@ -131,6 +238,12 @@ struct EditorScreen: View {
                 document.save()
                 showingVersions = true
             }
+            Menu("Mark Selection As", systemImage: "person.text.rectangle") {
+                ForEach(Author.allCases, id: \.self) { author in
+                    Button(author.label) { markSelection(author) }
+                }
+            }
+            .disabled(isPreviewing)
             Divider()
             Menu("Export", systemImage: "square.and.arrow.up.on.square") {
                 ForEach(ExportFormat.allCases) { format in
@@ -173,6 +286,7 @@ struct EditorScreen: View {
             viewMenu
             Button("Find", systemImage: "magnifyingglass") { controller.find(replacing: false) }
                 .disabled(isPreviewing)
+            Button("Assistant", systemImage: "sparkles") { showAssistant() }
             documentMenu
         }
         ToolbarItem(placement: .primaryAction) {
@@ -190,6 +304,7 @@ struct EditorScreen: View {
             viewMenu
             Button("Find", systemImage: "magnifyingglass") { controller.find(replacing: true) }
                 .disabled(isPreviewing)
+            Button("Assistant", systemImage: "sparkles") { showAssistant() }
         }
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) { documentMenu }
@@ -221,6 +336,7 @@ struct EditorActions {
     let togglePreview: () -> Void
     let isPreviewing: Bool
     var toggleOutline: () -> Void = {}
+    var toggleAssistant: () -> Void = {}
     var showVersions: () -> Void = {}
     var export: (ExportFormat) -> Void = { _ in }
     var print: () -> Void = {}

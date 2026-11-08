@@ -9,7 +9,9 @@ let package = Package(
     platforms: [.macOS(.v26), .iOS(.v26)],
     products: [.library(name: "MarginKit", targets: ["MarginKit"])],
     targets: [
-        .target(name: "MarginKit"),
+        // The Style Check lists are the Tauri app's own files (src/lib/style/rules*.json),
+        // copied; a test fails if they ever drift apart.
+        .target(name: "MarginKit", resources: [.copy("Style/Rules")]),
         .testTarget(name: "MarginKitTests", dependencies: ["MarginKit"]),
     ]
 )

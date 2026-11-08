@@ -7,6 +7,11 @@ import UIKit
 /// toolbar, so it is Liquid Glass. Spelling, the edit menu, Writing Tools and Scan Text are iOS's own.
 struct MarkdownEditorView: UIViewRepresentable {
     @Binding var text: String
+    /// Who wrote what (AI, Reference); kept as the text changes.
+    @Binding var authors: [AuthorSpan]
+    var marks = EditorMarks()
+    var spelling = true
+    var grammar = true
     var style: EditorStyle
     var lineWidth: Int
     var behavior = EditorBehavior()
@@ -24,25 +29,36 @@ struct MarkdownEditorView: UIViewRepresentable {
         textView.smartDashesType = .no
         textView.autocapitalizationType = .sentences
         textView.accessibilityIdentifier = "editor"
+        textView.spellCheckingType = spelling ? .yes : .no
+        textView.controller = controller
         // The system's Find and Replace (⌘F on a keyboard; the Find button in the toolbar).
         textView.isFindInteractionEnabled = true
         textView.text = text
         textView.columnWidth = style.characterWidth * CGFloat(lineWidth)
         textView.typingAttributes = style.baseAttributes
-        MarkdownStyler.apply(to: textView.textStorage, style: style)
         textView.inputAccessoryView = MarkupBar.make(controller: controller, textView: textView)
         controller.textView = textView
+        controller.willEdit = { [weak coordinator = context.coordinator] range, inserted, author in
+            coordinator?.pendingEdit = (range, inserted, author)
+        }
         context.coordinator.style = style
         context.coordinator.behavior = behavior
+        // The first styling goes the same way as every later one: with Style Check, syntax and authors.
+        context.coordinator.restyle(textView)
         textView.typewriter = behavior.typewriter
         DispatchQueue.main.async { context.coordinator.refreshFocus(textView) }
         return textView
     }
 
     func updateUIView(_ textView: ColumnTextView, context: Context) {
+        let marksChanged = context.coordinator.parent.marks != marks
+            || (!marks.hiddenAuthors.isEmpty && context.coordinator.parent.authors != authors)
         context.coordinator.parent = self
         controller.textView = textView
-        let styleChanged = context.coordinator.style != style
+        textView.controller = controller
+        let spell: UITextSpellCheckingType = spelling ? .yes : .no
+        if textView.spellCheckingType != spell { textView.spellCheckingType = spell }
+        let styleChanged = context.coordinator.style != style || marksChanged
         context.coordinator.style = style
         textView.columnWidth = style.characterWidth * CGFloat(lineWidth)
         let behaviorChanged = context.coordinator.behavior != behavior
@@ -62,13 +78,25 @@ struct MarkdownEditorView: UIViewRepresentable {
         var style: EditorStyle
         var behavior = EditorBehavior()
         let focus = FocusHighlight()
+        /// The change about to happen, and who it is by (authorship).
+        var pendingEdit: (range: NSRange, inserted: Int, author: Author)?
 
         init(_ parent: MarkdownEditorView) {
             self.parent = parent
             self.style = parent.style
         }
 
+        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+            pendingEdit = (range, text.utf16.count, parent.controller.pendingAuthor ?? .human)
+            return true
+        }
+
         func textViewDidChange(_ textView: UITextView) {
+            if let edit = pendingEdit {
+                parent.authors = Authorship.edit(parent.authors, range: edit.range, inserted: edit.inserted, author: edit.author,
+                                                 newLength: (textView.text as NSString).length)
+                pendingEdit = nil
+            }
             parent.text = textView.text
             restyle(textView)
         }
@@ -89,7 +117,8 @@ struct MarkdownEditorView: UIViewRepresentable {
             guard textView.markedTextRange == nil else { return }
             let selection = textView.selectedRange
             _ = focus.update(text: textView.text, selection: selection, unit: behavior.focus.unit)
-            MarkdownStyler.apply(to: textView.textStorage, style: style, dimmed: focus.dimmed)
+            let extras = parent.marks.decorations(for: textView.text, authors: parent.authors)
+            MarkdownStyler.apply(to: textView.textStorage, style: style, extras: extras, dimmed: focus.dimmed)
             textView.typingAttributes = style.baseAttributes
             textView.selectedRange = selection
             refreshFocus(textView)
@@ -100,6 +129,14 @@ struct MarkdownEditorView: UIViewRepresentable {
 /// Centres a column of text no wider than `columnWidth` (iPad), with comfortable margins.
 final class ColumnTextView: UITextView {
     static let minimumMargin: CGFloat = 20
+    weak var controller: EditorController?
+
+    /// Pasted text is Reference (authorship).
+    override func paste(_ sender: Any?) {
+        controller?.pendingAuthor = .reference
+        super.paste(sender)
+        controller?.pendingAuthor = nil
+    }
     static let verticalInset: CGFloat = 16
 
     var columnWidth: CGFloat = 600 {

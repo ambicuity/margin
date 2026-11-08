@@ -30,6 +30,8 @@ struct SettingsForm: View {
                     ForEach(LineWidth.allCases) { Text($0.label).tag($0) }
                 }
             }
+            WritingChecksSection()
+            AISettingsSection()
             Section {
                 Picker("Template", selection: $template) {
                     ForEach(Template.allCases) { Text($0.title).tag($0) }

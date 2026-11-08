@@ -60,11 +60,13 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   "n of N", nothing lost across pages), the .docx through `unzip` and an XML parser (every
   part well-formed; styles, links and images wired), the HTML's structure and escaping.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 8): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 11): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
-  system's Save sheet (9 in all). They run inside the
+  system's Save sheet; the assistant end to end against a stand-in service
+  (`scripts/mock-ai-server.py`, started by `--ui`): proofread, replace, and the answer saved and
+  marked AI. They run inside the
   Simulator. There are no Mac UI tests: they would take over the pointer of the Mac they run
   on; the Mac app is covered by the shared code's tests, its build, and screenshots.
 
@@ -104,5 +106,25 @@ tables, links and images · **HTML**, standalone, images inlined · Markdown · 
 the Mac's print panel and iOS's print sheet (the PDF's pages) · content blocks in every export
 (images, CSV tables, other documents). Exports go through the system's own Save dialog.
 
-Next phases (the assistant, style check, authorship, lock, 12 languages, Shortcuts…) are
-listed in the design document.
+## What phase 4 adds
+
+**The assistant** (✨, ⌃⌘J): Proofread, Shorten, Simplify, Rewrite, Improve Clarity, Make
+Concise, Make Formal, Paraphrase, Change Tone, Translate, Continue Writing, Summarize and Ask, on
+the selection or the whole document; the answer streams in at the top of the panel (an
+inspector on the Mac and iPad, a sheet on iPhone) and goes in only when the writer chooses
+Replace or Insert After — never over text that changed meanwhile — marked AI. The services,
+request shapes, prompts and safety rules are the Tauri app's (Anthropic's Messages API with its
+pinned version, effort and refusal fallbacks; OpenAI-compatible services; Ollama), ported from
+its Rust and TypeScript and checked against them: no redirects, https only except to this
+device, keys in the Keychain under the same service and accounts as the Tauri app, error text
+scrubbed of anything key-like. Default model: Claude Opus 5.5. · **Style Check** (fillers,
+clichés, redundancies, your own words, /regular expressions/ and -exceptions; the Tauri app's
+own lists in five languages, the document's language detected) · **Syntax highlight** (parts
+of speech from Apple's NaturalLanguage, on the device; the Tauri app's colours) ·
+**Authorship**: pasted and dropped text is Reference, the assistant's is AI, typing is Human;
+Mark Selection As; View ▸ Hide Authors fades any of them; kept in the Tauri app's
+`.margin/authors/` sidecars, following renames · **the system's spelling**, and grammar on the
+Mac (Settings ▸ Writing).
+
+Next phases (lock, 12 languages, Shortcuts, quick actions, margin:// links) are listed in the
+design document.

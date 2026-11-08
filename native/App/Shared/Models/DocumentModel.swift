@@ -19,6 +19,11 @@ final class DocumentModel {
     }
     private(set) var problem: String?
     private(set) var versions: [DocumentVersion] = []
+    /// Who wrote what: `.margin/authors/…` beside the document (shared with the Tauri app).
+    var authors: [AuthorSpan] = [] {
+        didSet { if authors != oldValue { scheduleSave() } }
+    }
+    private var savedAuthors: [AuthorSpan] = []
     private var pendingSave: Task<Void, Never>?
     /// The text as it was opened: kept as a version before the first change, if there is none yet.
     private var baseline: String?
@@ -31,11 +36,13 @@ final class DocumentModel {
         text = loaded
         baseline = loaded
         versions = (try? library.versions(of: id)) ?? []
+        authors = library.authors(of: id, text: loaded)
+        savedAuthors = authors
     }
 
     var title: String { LibraryPath.title(of: LibraryPath.name(of: id)) }
     var words: Int { TextStats.words(text) }
-    var hasUnsavedChanges: Bool { text != savedText }
+    var hasUnsavedChanges: Bool { text != savedText || authors != savedAuthors }
 
     private func scheduleSave() {
         pendingSave?.cancel()
@@ -52,7 +59,10 @@ final class DocumentModel {
         guard hasUnsavedChanges else { return }
         do {
             try library.write(id, text)
+            // The marks are saved with the text they describe (their hash is of this text).
+            try library.writeAuthors(authors, of: id, text: text)
             savedText = text
+            savedAuthors = authors
             problem = nil
             keepVersionIfDue()
         } catch {
@@ -83,6 +93,8 @@ final class DocumentModel {
         let earlier = versionText(version)
         save()
         try? library.snapshot(id, text: text)
+        // Nobody knows who wrote an earlier version's text: its marks start empty.
+        authors = []
         text = earlier
         save()
         versions = (try? library.versions(of: id)) ?? []
@@ -93,6 +105,8 @@ final class DocumentModel {
         guard !hasUnsavedChanges, let disk = try? library.read(id), disk != savedText else { return }
         savedText = disk
         text = disk
+        authors = library.authors(of: id, text: disk)
+        savedAuthors = authors
     }
 
     /// Ticks or unticks the task on `line` (0-based), from the preview.

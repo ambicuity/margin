@@ -81,6 +81,9 @@ struct MarginCommands: Commands {
             Button("Outline") { editor?.toggleOutline() }
                 .keyboardShortcut("o", modifiers: [.command, .control])
                 .disabled(editor == nil)
+            Button("Assistant") { editor?.toggleAssistant() }
+                .keyboardShortcut("j", modifiers: [.command, .control])
+                .disabled(editor == nil)
             Divider()
         }
         CommandGroup(after: .saveItem) {

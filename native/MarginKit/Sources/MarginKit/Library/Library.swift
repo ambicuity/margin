@@ -142,6 +142,7 @@ public struct Library: Sendable {
     /// History and metadata follow a renamed or moved document (or folder).
     func followMove(from old: String, to new: String) {
         moveHistory(from: old, to: new)
+        moveAuthors(from: old, to: new)
         try? updateMeta { $0.remapped(from: old, to: new) }
     }
 
