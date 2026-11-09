@@ -44,6 +44,7 @@ struct MarkdownEditorView: UIViewRepresentable {
             coordinator?.pendingEdit = (range, inserted, author)
         }
         context.coordinator.style = style
+        context.coordinator.history.remember(text, authors)
         context.coordinator.behavior = behavior
         // The first styling goes the same way as every later one: with Style Check, syntax and authors.
         context.coordinator.restyle(textView)
@@ -56,6 +57,8 @@ struct MarkdownEditorView: UIViewRepresentable {
         let marksChanged = context.coordinator.parent.marks != marks
             || (!marks.hiddenAuthors.isEmpty && context.coordinator.parent.authors != authors)
         context.coordinator.parent = self
+        // Marks changed without an edit (Mark Selection As) are remembered for Undo too.
+        context.coordinator.history.remember(text, authors)
         controller.textView = textView
         textView.controller = controller
         let quotes: UITextSmartQuotesType = smartQuotes ? .yes : .no
@@ -78,12 +81,46 @@ struct MarkdownEditorView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
+        /// The markup keys, put back when no [[ is being typed.
+        private var markupItems: [UIBarButtonItem]?
+        private var suggesting: [String] = []
+
+        /// Inside an unclosed [[: the bar above the keyboard offers matching documents instead
+        /// of the markup keys (the Mac uses its completion list); one tap closes the link.
+        func suggestLinks(_ textView: UITextView) {
+            guard let bar = textView.inputAccessoryView as? UIToolbar else { return }
+            if markupItems == nil { markupItems = bar.items }
+            let caret = textView.selectedRange.location
+            let open = textView.selectedRange.length == 0 ? Wikilinks.openLink(in: textView.text ?? "", at: caret) : nil
+            let names = open.flatMap { link in parent.controller.wikilinkNames?(link.query) } ?? []
+            guard names != suggesting else { return }
+            suggesting = names
+            guard let open, !names.isEmpty else {
+                bar.setItems(markupItems, animated: true)
+                return
+            }
+            var items: [UIBarButtonItem] = [UIBarButtonItem(image: UIImage(systemName: "link"), style: .plain, target: nil, action: nil)]
+            for name in names.prefix(4) {
+                items.append(UIBarButtonItem(title: name, primaryAction: UIAction { [weak self, weak textView] _ in
+                    guard let self, let textView else { return }
+                    let range = NSRange(location: open.start, length: textView.selectedRange.location - open.start)
+                    self.parent.controller.apply(TextEdit(range: range, replacement: name + "]]",
+                                                          selection: NSRange(location: open.start + (name as NSString).length + 2, length: 0)))
+                }))
+            }
+            items[0].isEnabled = false
+            items.append(.flexibleSpace())
+            bar.setItems(items, animated: true)
+        }
+
         var parent: MarkdownEditorView
         var style: EditorStyle
         var behavior = EditorBehavior()
         let focus = FocusHighlight()
         /// The change about to happen, and who it is by (authorship).
         var pendingEdit: (range: NSRange, inserted: Int, author: Author)?
+        /// Marks by text, so Undo and Redo bring back the marks the text had.
+        let history = AuthorHistory()
 
         init(_ parent: MarkdownEditorView) {
             self.parent = parent
@@ -97,15 +134,23 @@ struct MarkdownEditorView: UIViewRepresentable {
                 return false
             }
             pendingEdit = (range, text.utf16.count, parent.controller.pendingAuthor ?? .human)
+            // One change per mark (a paste's): typing after it is the writer's.
+            parent.controller.pendingAuthor = nil
             return true
         }
 
         func textViewDidChange(_ textView: UITextView) {
-            if let edit = pendingEdit {
+            let undo = textView.undoManager
+            if undo?.isUndoing == true || undo?.isRedoing == true, let earlier = history.recall((textView.text ?? "")) {
+                // Undo and Redo: the marks the text had then.
+                parent.authors = earlier
+                pendingEdit = nil
+            } else if let edit = pendingEdit {
                 parent.authors = Authorship.edit(parent.authors, range: edit.range, inserted: edit.inserted, author: edit.author,
-                                                 newLength: (textView.text as NSString).length)
+                                                 newLength: ((textView.text ?? "") as NSString).length)
                 pendingEdit = nil
             }
+            history.remember((textView.text ?? ""), parent.authors)
             parent.text = textView.text
             restyle(textView)
         }
@@ -113,6 +158,7 @@ struct MarkdownEditorView: UIViewRepresentable {
         func textViewDidChangeSelection(_ textView: UITextView) {
             if parent.controller.selection != textView.selectedRange { parent.controller.selection = textView.selectedRange }
             refreshFocus(textView)
+            suggestLinks(textView)
         }
 
         /// Focus dimming follows the caret; typewriter mode keeps its line centred.
@@ -149,9 +195,13 @@ final class ColumnTextView: UITextView {
             receive(png)
             return
         }
+        // iOS pastes asynchronously (the text arrives after this returns), so the mark is taken by
+        // the next change itself; a paste that never comes doesn't leave it behind.
         controller?.pendingAuthor = .reference
         super.paste(sender)
-        controller?.pendingAuthor = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak controller] in
+            if controller?.pendingAuthor == .reference { controller?.pendingAuthor = nil }
+        }
     }
 
     /// Shift-Tab on a hardware keyboard: the previous table cell.
@@ -199,7 +249,11 @@ final class ColumnTextView: UITextView {
 /// The markup bar above the keyboard: a system toolbar (Liquid Glass on iOS 26) with the
 /// Markdown a phone keyboard makes awkward, plus undo and Hide Keyboard.
 enum MarkupBar {
-    static let commands: [MarkdownCommand] = [.heading, .bold, .italic, .bulletList, .taskList, .link, .quote, .code]
+    /// The keys on the bar; the rest are in More, so the bar fits an iPhone's width with Undo,
+    /// Undo and Hide Keyboard — iOS 26 spaces bar keys about 55 pt apart, so seven fit (eleven ran
+    /// off the screen). Redo is a touch-and-hold on Undo, and in More.
+    static let commands: [MarkdownCommand] = [.heading, .bold, .italic, .bulletList]
+    static let more: [MarkdownCommand] = [.link, .taskList, .numberedList, .quote, .code, .codeBlock, .strikethrough]
 
     static func make(controller: EditorController, textView: UITextView) -> UIToolbar {
         let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 50))
@@ -211,17 +265,26 @@ enum MarkupBar {
             item.accessibilityLabel = command.title
             return item
         }
+        let moreActions: [UIMenuElement] = more.map { command in
+            UIAction(title: command.title, image: UIImage(systemName: command.symbol)) { [weak controller] _ in controller?.perform(command) }
+        } + [UIAction(title: String(localized: "Insert Table"), image: UIImage(systemName: "tablecells")) { [weak controller] _ in
+            controller?.insertBlock(TableEditing.newTable)
+        }, UIAction(title: String(localized: "Redo"), image: UIImage(systemName: "arrow.uturn.forward")) { [weak textView] _ in
+            if let undo = textView?.undoManager, undo.canRedo { undo.redo() }
+        }]
+        let moreItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: moreActions))
+        moreItem.accessibilityLabel = String(localized: "More")
+        items.append(moreItem)
         items.append(.flexibleSpace())
-        // Undo and Redo, as the Tauri app's bar has them (no shake needed).
-        for (symbol, label, action) in [("arrow.uturn.backward", String(localized: "Undo"), #selector(UndoManager.undo)),
-                                        ("arrow.uturn.forward", String(localized: "Redo"), #selector(UndoManager.redo))] {
-            let item = UIBarButtonItem(image: UIImage(systemName: symbol), primaryAction: UIAction { [weak textView] _ in
-                guard let undo = textView?.undoManager else { return }
-                if action == #selector(UndoManager.undo) { if undo.canUndo { undo.undo() } } else if undo.canRedo { undo.redo() }
-            })
-            item.accessibilityLabel = label
-            items.append(item)
+        // Undo, and Redo by touching and holding it (no shake needed).
+        let redo = UIAction(title: String(localized: "Redo"), image: UIImage(systemName: "arrow.uturn.forward")) { [weak textView] _ in
+            if let undo = textView?.undoManager, undo.canRedo { undo.redo() }
         }
+        let undoItem = UIBarButtonItem(image: UIImage(systemName: "arrow.uturn.backward"), primaryAction: UIAction { [weak textView] _ in
+            if let undo = textView?.undoManager, undo.canUndo { undo.undo() }
+        }, menu: UIMenu(children: [redo]))
+        undoItem.accessibilityLabel = String(localized: "Undo")
+        items.append(undoItem)
         let hide = UIBarButtonItem(image: UIImage(systemName: "keyboard.chevron.compact.down"), primaryAction: UIAction { [weak textView] _ in
             textView?.resignFirstResponder()
         })

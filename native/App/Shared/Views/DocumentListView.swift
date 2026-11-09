@@ -58,7 +58,15 @@ struct DocumentListView: View {
                 documents
             }
         }
+        #if os(macOS)
+        // The window title is the open document (as in the Tauri app), the place beneath it; the
+        // title's menu renames, moves, tags and sets a goal.
+        .navigationTitle(library.selection.flatMap { library.node($0)?.title } ?? library.place.title(libraryName: library.name))
+        .navigationSubtitle(library.selection == nil ? "" : library.place.title(libraryName: library.name))
+        .toolbarTitleMenu { if let id = library.selection { TitleMenu(id: id) } }
+        #else
         .navigationTitle(library.place.title(libraryName: library.name))
+        #endif
         #if os(macOS)
         .navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 440)
         #endif
@@ -88,37 +96,7 @@ struct DocumentListView: View {
         @Bindable var library = library
         let folders = library.folders(in: library.place)
         let docs = library.documents(in: library.place, sort: sort)
-        return List(selection: $selected) {
-            // While searching: keep this search as a smart folder (it keeps finding new matches).
-            if !library.query.isEmpty, library.place != .trash {
-                Button {
-                    smartName = library.query
-                    savingSearch = true
-                } label: {
-                    Label("Save “\(library.query)” as a Smart Folder", systemImage: "folder.badge.gearshape")
-                        .foregroundStyle(Color.marginAccent)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("save-smart-folder")
-            }
-            ForEach(folders) { folder in
-                Button {
-                    library.place = .folder(folder.id)
-                } label: {
-                    Label(folder.name, systemImage: "folder")
-                        .badge(library.nodes.filter { $0.parent == folder.id }.count)
-                }
-                .buttonStyle(.plain)
-                .contextMenu { menu(for: folder) }
-                .swipeActions { trashButton(folder) }
-            }
-            ForEach(docs) { node in
-                DocumentRow(node: node, excerpt: library.excerpt(node))
-                    .tag(node.id)
-                    .contextMenu { menu(for: node) }
-                    .swipeActions { trashButton(node) }
-            }
-        }
+        return list(folders: folders, docs: docs)
         .overlay {
             if library.isLoaded && folders.isEmpty && docs.isEmpty {
                 if library.query.isEmpty {
@@ -137,6 +115,56 @@ struct DocumentListView: View {
             }
         }
         .accessibilityIdentifier("documents")
+    }
+
+    /// The list: one selected document is the open one. On iPhone and iPad the list keeps a single
+    /// selection — the collapsed split view pushes the document from it (with a set it didn't
+    /// reliably) — and takes several only in Select Documents; on the Mac, ⌘-click selects several.
+    @ViewBuilder
+    func list(folders: [Node], docs: [Node]) -> some View {
+        @Bindable var library = library
+        #if os(iOS)
+        if editMode.isEditing {
+            List(selection: $selected) { rows(folders: folders, docs: docs) }
+        } else {
+            List(selection: $library.selection) { rows(folders: folders, docs: docs) }
+        }
+        #else
+        List(selection: $selected) { rows(folders: folders, docs: docs) }
+        #endif
+    }
+
+    @ViewBuilder
+    func rows(folders: [Node], docs: [Node]) -> some View {
+        // While searching: keep this search as a smart folder (it keeps finding new matches).
+        if !library.query.isEmpty, library.place != .trash {
+            Button {
+                smartName = library.query
+                savingSearch = true
+            } label: {
+                Label("Save “\(library.query)” as a Smart Folder", systemImage: "folder.badge.gearshape")
+                    .foregroundStyle(Color.marginAccent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("save-smart-folder")
+        }
+        ForEach(folders) { folder in
+            Button {
+                library.place = .folder(folder.id)
+            } label: {
+                Label(folder.name, systemImage: "folder")
+                    .badge(library.nodes.filter { $0.parent == folder.id }.count)
+            }
+            .buttonStyle(.plain)
+            .contextMenu { menu(for: folder) }
+            .swipeActions { trashButton(folder) }
+        }
+        ForEach(docs) { node in
+            DocumentRow(node: node, excerpt: library.excerpt(node))
+                .tag(node.id)
+                .contextMenu { menu(for: node) }
+                .swipeActions { trashButton(node) }
+        }
     }
 
     @ToolbarContentBuilder

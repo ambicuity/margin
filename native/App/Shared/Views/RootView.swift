@@ -52,6 +52,7 @@ struct RootView: View {
             library.notice = nil
         }
         .libraryFilePanels($library.fileRequest, library: library)
+        .modifier(TitleEditPrompts(library: library))
         .onChange(of: library.distractionFree) { _, on in
             withAnimation { columns = on ? .detailOnly : .all }
             #if os(macOS)

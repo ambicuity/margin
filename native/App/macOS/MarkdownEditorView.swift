@@ -54,6 +54,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         scroll.automaticallyAdjustsContentInsets = true
         controller.textView = textView
         context.coordinator.style = style
+        context.coordinator.history.remember(text, authors)
         context.coordinator.behavior = behavior
         // The first styling goes the same way as every later one: with Style Check, syntax and authors.
         context.coordinator.restyle(textView)
@@ -70,6 +71,8 @@ struct MarkdownEditorView: NSViewRepresentable {
         let marksChanged = context.coordinator.parent.marks != marks
             || (!marks.hiddenAuthors.isEmpty && context.coordinator.parent.authors != authors)
         context.coordinator.parent = self
+        // Marks changed without an edit (Mark Selection As) are remembered for Undo too.
+        context.coordinator.history.remember(text, authors)
         controller.textView = textView
         textView.controller = controller
         if textView.isAutomaticQuoteSubstitutionEnabled != smartQuotes { textView.isAutomaticQuoteSubstitutionEnabled = smartQuotes }
@@ -116,6 +119,8 @@ struct MarkdownEditorView: NSViewRepresentable {
         let focus = FocusHighlight()
         /// The change about to happen, and who it is by (authorship).
         var pendingEdit: (range: NSRange, inserted: Int, author: Author)?
+        /// Marks by text, so Undo and Redo bring back the marks the text had.
+        let history = AuthorHistory()
 
         init(_ parent: MarkdownEditorView) {
             self.parent = parent
@@ -129,11 +134,17 @@ struct MarkdownEditorView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
-            if let edit = pendingEdit {
+            let undo = textView.undoManager
+            if undo?.isUndoing == true || undo?.isRedoing == true, let earlier = history.recall(textView.string) {
+                // Undo and Redo: the marks the text had then.
+                parent.authors = earlier
+                pendingEdit = nil
+            } else if let edit = pendingEdit {
                 parent.authors = Authorship.edit(parent.authors, range: edit.range, inserted: edit.inserted, author: edit.author,
                                                  newLength: (textView.string as NSString).length)
                 pendingEdit = nil
             }
+            history.remember(textView.string, parent.authors)
             parent.text = textView.string
             restyle(textView)
             // Typing [[ offers the library's documents (the system's completion list).

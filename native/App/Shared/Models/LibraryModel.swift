@@ -40,6 +40,8 @@ final class LibraryModel {
     /// The open document's actions, for the palette. Not observed: the editor rebuilds them on
     /// every render, and observing them made the window re-render itself without end.
     @ObservationIgnored var editorActions: (() -> EditorActions)?
+    /// A prompt the title menu asked for (rename, tags, word goal).
+    var titleEdit: TitleEdit?
     /// View ▸ Distraction Free (⇧⌘↩): only the page — the columns hidden, full screen on the Mac.
     var distractionFree = false
     var query = ""
@@ -186,6 +188,7 @@ final class LibraryModel {
     }
 
     func setGoal(_ words: Int, for id: String) async { await changeMeta { $0.settingGoal(UInt32(max(0, words)), for: id) } }
+    func setTags(_ tags: [String], for id: String) async { await changeMeta { $0.settingTags(tags, for: id) } }
 
     func saveSmartFolder(named name: String, query: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

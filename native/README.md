@@ -71,7 +71,7 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   String Catalog complete in all 11 languages, with each language's plural forms and the
   English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 29): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 32): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
@@ -226,6 +226,17 @@ moves a section with its subsections — drag a heading, its context menu, or �
 completion list) and closes the link · **Right-click ▸ AI** on the Mac: the assistant's actions on
 the selection; **Mark Selection As** in the right-click and Edit menus · **Several documents at
 once**: ⌘-click on the Mac, Select Documents on iOS; a glass bar favorites or trashes them all.
+
+## What phase 10 adds
+
+**The title menu** (click the window title on the Mac, tap the title on iPhone and iPad): Rename,
+Move To, Tags, Word Goal, Favorites — the Tauri app's title popover · on the Mac **the window
+title is the open document**, its folder beneath · **the Mac's accent colour**: with a chosen
+accent (System Settings ▸ Appearance) Margin takes its hue at Margin's own lightness, with
+Multicolor it keeps its amber, and it follows a change at once · **`[[` suggestions on iPhone and
+iPad**: the bar above the keyboard offers matching documents and closes the link ·
+**authorship through Undo and Redo**: undone and redone text keeps who wrote it (it used to come
+back as typing).
 
 ## Languages
 

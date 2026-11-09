@@ -39,6 +39,13 @@ extension Meta {
     }
 
     /// A word goal for a document; 0 removes it.
+    /// A document's own tags (the title menu); none removes the entry.
+    public func settingTags(_ tags: [String], for id: String) -> Meta {
+        var copy = self
+        copy.tags[id] = tags.isEmpty ? nil : tags
+        return copy
+    }
+
     public func settingGoal(_ words: UInt32, for id: String) -> Meta {
         var meta = self
         meta.goals[id] = words > 0 ? words : nil

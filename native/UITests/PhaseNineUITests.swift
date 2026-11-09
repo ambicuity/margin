@@ -30,10 +30,7 @@ final class PhaseNineUITests: XCTestCase {
         app.launch()
         let editor = app.textViews["editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: patience))
-        editor.tap()
-        // Typing needs the keyboard up (a tap on an empty document can come before it's ready).
-        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { editor.tap() }
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: patience))
+        editor.focusForTyping()
         return editor
     }
 

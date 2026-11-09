@@ -33,8 +33,6 @@ struct EditorScreen: View {
     @State private var isPreviewing = UserDefaults.standard.bool(forKey: "MarginPreview")
     @State private var showingOutline = false
     @State private var showingVersions = false
-    @State private var editingGoal = false
-    @State private var goalText = ""
     @State private var insertingImage = false
     @State private var showingStatistics = false
 
@@ -138,6 +136,9 @@ struct EditorScreen: View {
         }
         #endif
         .navigationTitle(document.title)
+        #if os(iOS)
+        .toolbarTitleMenu { TitleMenu(id: document.id) }
+        #endif
         .navigationSubtitle(countLabel)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -148,17 +149,6 @@ struct EditorScreen: View {
                       document: exportFile, contentType: exporting?.type ?? .data,
                       defaultFilename: "\(document.title).\(exporting?.fileExtension ?? "")") { result in
             if case .failure(let error) = result { library.problem = error.localizedDescription }
-        }
-        .alert("Word Goal", isPresented: $editingGoal) {
-            TextField("Words", text: $goalText)
-            #if os(iOS)
-                .keyboardType(.numberPad)
-            #endif
-            Button("Set") { Task { await library.setGoal(Int(goalText) ?? 0, for: document.id) } }
-            Button("Remove Goal", role: .destructive) { Task { await library.setGoal(0, for: document.id) } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The word count shows how far along you are.")
         }
         .focusedSceneValue(\.editor, actions)
         .onAppear { library.editorActions = { actions } }
@@ -347,11 +337,7 @@ struct EditorScreen: View {
                    systemImage: library.isFavorite(document.id) ? "star.slash" : "star") {
                 Task { await library.toggleFavorite(document.id) }
             }
-            Button("Word Goal…", systemImage: "target") {
-                let goal = library.goal(for: document.id)
-                goalText = goal > 0 ? String(goal) : ""
-                editingGoal = true
-            }
+            Button("Word Goal…", systemImage: "target") { library.titleEdit = .goal(document.id) }
             Button("Version History…", systemImage: "clock.arrow.circlepath") {
                 document.save()
                 showingVersions = true

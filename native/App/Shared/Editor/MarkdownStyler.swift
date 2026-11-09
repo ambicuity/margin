@@ -14,7 +14,12 @@ typealias PlatformColor = UIColor
 extension PlatformColor {
     static var marginAccent: PlatformColor {
         #if os(macOS)
-        PlatformColor(name: "MarginAccent") { appearance in
+        // A chosen system accent (not Multicolor): its hue and chroma at Margin's lightness, so
+        // contrast holds whatever colour it is (the Tauri app's systemAccent.ts).
+        if let system = SystemAccent.current {
+            return .oklch(lightLightness: 0.6, darkLightness: 0.74, chroma: system.c, hue: system.h)
+        }
+        return PlatformColor(name: "MarginAccent") { appearance in
             appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
                 ? PlatformColor(srgbRed: 0.92, green: 0.57, blue: 0.29, alpha: 1)
                 : PlatformColor(srgbRed: 0.80, green: 0.42, blue: 0.16, alpha: 1)
@@ -62,8 +67,34 @@ extension PlatformColor {
 }
 
 extension Color {
+    /// One value, not a new one per read: a `.tint` given a fresh dynamic colour on every render
+    /// looks changed every time and redraws the whole window. On the Mac it's refreshed when the
+    /// system accent colour changes (`refreshMarginAccent`).
+    #if os(macOS)
+    static private(set) var marginAccent = Color(PlatformColor.marginAccent)
+
+    @MainActor static func refreshMarginAccent() { marginAccent = Color(PlatformColor.marginAccent) }
+    #else
     static let marginAccent = Color(PlatformColor.marginAccent)
+    #endif
 }
+
+#if os(macOS)
+/// The Mac's accent colour when the writer chose one (System Settings ▸ Appearance); nil for
+/// Multicolor, which lets Margin keep its amber. Multicolor is the absence of a choice: the
+/// global `AppleAccentColor` key isn't set.
+enum SystemAccent {
+    static var current: (h: CGFloat, c: CGFloat)? {
+        guard UserDefaults.standard.object(forKey: "AppleAccentColor") != nil,
+              let rgb = NSColor.controlAccentColor.usingColorSpace(.sRGB) else { return nil }
+        let accent = Oklch.accent(srgbRed: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent)
+        return (CGFloat(accent.h), CGFloat(accent.c))
+    }
+
+    /// Posted when the writer changes the accent colour (or highlight colour) in System Settings.
+    static let changed = Notification.Name("AppleColorPreferencesChangedNotification")
+}
+#endif
 
 /// The editor's look: the chosen typeface at the chosen size.
 struct EditorStyle: Equatable {

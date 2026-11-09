@@ -7,6 +7,8 @@ struct MarginApp: App {
     @State private var lock: LockModel
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
     @State private var watcher: WatcherHolder
+    /// Margin's accent, read again when the system accent colour changes.
+    @State private var accent = Color.marginAccent
 
     init() {
         Fonts.register()
@@ -28,7 +30,11 @@ struct MarginApp: App {
             RootView()
                 .environment(library)
                 .environment(lock)
-                .tint(.marginAccent)
+                .tint(accent)
+                .onReceive(DistributedNotificationCenter.default().publisher(for: SystemAccent.changed)) { _ in
+                    Color.refreshMarginAccent()
+                    accent = .marginAccent
+                }
                 .preferredColorScheme(appearance.colorScheme)
                 .frame(minWidth: 760, minHeight: 480)
                 .onChange(of: library.library.root) { _, _ in watcher.watch(library) }
