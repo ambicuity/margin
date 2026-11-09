@@ -17,7 +17,8 @@ extension Library {
             let wanted = LibraryPath.name(of: name)
             let walk = fm.enumerator(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
             while let next = walk?.nextObject() as? URL {
-                if next.lastPathComponent == wanted { url = next; break }
+                // Only a file of the library itself: never through a link that leads out of it.
+                if next.lastPathComponent == wanted, !LibraryPath.escapesRoot(root, next) { url = next; break }
             }
         }
         guard let url, let data = try? Data(contentsOf: url) else { return .missing }

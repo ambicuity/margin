@@ -23,12 +23,19 @@ public enum AIKeychain {
     /// Stores the key, or removes it when `key` is empty.
     public static func store(_ key: String, account: String, service: String = service) throws(AIError) {
         let key = try clean(key)
-        SecItemDelete(query(account, service: service) as CFDictionary)
-        guard !key.isEmpty else { return }
-        var item = query(account, service: service)
-        item[kSecValueData as String] = Data(key.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        let status = SecItemAdd(item as CFDictionary, nil)
+        guard !key.isEmpty else {
+            SecItemDelete(query(account, service: service) as CFDictionary)
+            return
+        }
+        // Replaced in place: a key that can't be saved must not cost the one already there.
+        let data = Data(key.utf8)
+        var status = SecItemUpdate(query(account, service: service) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = query(account, service: service)
+            item[kSecValueData as String] = data
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            status = SecItemAdd(item as CFDictionary, nil)
+        }
         guard status == errSecSuccess else { throw .service(.kit("Couldn’t save the key in the Keychain (\(status)).")) }
     }
 

@@ -71,6 +71,8 @@ extension LibraryModel {
                 return String(localized: "To let other apps change documents, use the token in Settings ▸ Automation")
             }
             do {
+                // What is being written in the open document goes to its file first.
+                editorActions?().save()
                 let (id, created) = try library.write(path, text: text, mode: mode)
                 await reload()
                 if open {

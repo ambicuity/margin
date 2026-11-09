@@ -9,6 +9,8 @@ import MarginKit
 
 enum IntentLibrary {
     static var library: Library { Library(root: LibraryLocation.root()) }
+    /// Saves the document open in Margin's window, if any (set by the window).
+    @MainActor static var saveOpenDocument: (() -> Void)?
 
     /// A text document from a library path ("Research/Earth" or "Research/Earth.md").
     static func document(_ raw: String) throws -> String {
@@ -38,7 +40,11 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
 }
 
 /// Runs a library change, turning its error into a sentence Shortcuts shows.
+@MainActor
 func libraryStep<T>(_ body: () throws -> T) throws -> T {
+    // What is being written in the open document goes to its file first, so an action reads the
+    // latest text and a later autosave doesn't undo the action's change.
+    IntentLibrary.saveOpenDocument?()
     do { return try body() } catch let error as LibraryError { throw IntentFailure.failed(error.localizedDescription) }
 }
 

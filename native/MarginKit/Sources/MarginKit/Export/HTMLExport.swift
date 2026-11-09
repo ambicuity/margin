@@ -127,10 +127,18 @@ public enum HTMLExport {
         }
     }
 
-    /// No script links in an exported page.
+    /// No script links in an exported page: only web, mail and phone links and addresses within
+    /// the page or beside it. Browsers ignore spaces, tabs, line breaks and control characters in
+    /// a scheme, so they are ignored here too before deciding.
+    static let safeSchemes: Set<String> = ["http", "https", "mailto", "tel", "margin"]
+
     static func safeURL(_ url: String) -> String {
-        let lower = url.trimmingCharacters(in: .whitespaces).lowercased()
-        return lower.hasPrefix("javascript:") || lower.hasPrefix("vbscript:") || lower.hasPrefix("data:text") ? "#" : url
+        let bare = String(String.UnicodeScalarView(url.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) && !CharacterSet.controlCharacters.contains($0) }))
+        guard let colon = bare.firstIndex(of: ":") else { return url }
+        let scheme = bare[..<colon]
+        // A colon after a slash, ? or # is part of a relative address, not a scheme.
+        if scheme.contains(where: { "/?#".contains($0) }) { return url }
+        return safeSchemes.contains(scheme.lowercased()) ? url : "#"
     }
 
     public static func escape(_ s: String) -> String {

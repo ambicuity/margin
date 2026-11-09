@@ -234,6 +234,7 @@ struct DocumentListView: View {
             }
         }
         if node.isFile {
+            Button("Open in New Tab", systemImage: "plus.rectangle.on.rectangle") { library.openInTab(node.id) }
             ShareLink(item: library.url(node.id)) { Label("Share…", systemImage: "square.and.arrow.up") }
         }
         #if os(macOS)

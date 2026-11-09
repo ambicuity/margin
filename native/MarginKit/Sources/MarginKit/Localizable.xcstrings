@@ -983,6 +983,76 @@
         }
       }
     },
+    "Can’t read %@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann nicht gelesen werden: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer %@: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire %@ : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile leggere %@: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を読み込めません：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 읽을 수 없습니다: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível ler %@: %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível ler %@: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удаётся прочитать %@: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 %@：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 %@：%@"
+          }
+        }
+      }
+    },
     "Casual": {
       "localizations": {
         "de": {
@@ -5739,6 +5809,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」太大，無法輸入（上限為 50 MB）"
+          }
+        }
+      }
+    },
+    "“%@” isn’t UTF-8 text, so Margin won’t open it (to avoid damaging it)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist kein UTF-8-Text, daher öffnet Margin die Datei nicht (um sie nicht zu beschädigen)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” no es texto UTF-8, así que Margin no lo abrirá (para no dañarlo)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” n’est pas du texte UTF-8, Margin ne l’ouvrira donc pas (pour éviter de l’endommager)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” non è testo UTF-8, quindi Margin non lo aprirà (per evitare di danneggiarlo)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は UTF-8 テキストではないため、Margin では開きません（破損を防ぐため）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”은(는) UTF-8 텍스트가 아니므로 손상을 막기 위해 Margin에서 열지 않습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” não é texto UTF-8, então o Margin não vai abri-lo (para não danificá-lo)"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” não é texto UTF-8, por isso o Margin não o abre (para não o danificar)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» — не текст в UTF-8, поэтому Margin не откроет его (чтобы не повредить)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是 UTF-8 文本，因此 Margin 不会打开它（以免造成损坏）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」不是 UTF-8 文字，因此 Margin 不會打開它（以免造成損毀）"
           }
         }
       }

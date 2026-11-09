@@ -12,6 +12,8 @@ struct MarginApp: App {
 
     init() {
         Fonts.register()
+        // Margin has its own tabs (documents in one window); the system's window tabs would be a second kind.
+        NSWindow.allowsAutomaticWindowTabbing = false
         let root = LibraryLocation.root()
         LibraryLocation.prepare(root)
         let model = LibraryModel(root: root)
@@ -91,6 +93,12 @@ struct MoreCommands: Commands {
                 .keyboardShortcut("]")
                 .disabled(!library.history.canGoForward)
             Divider()
+            // Never disabled: with one tab they do nothing, and a key can't be lost to a stale menu.
+            Button("Next Tab") { library.cycleTab(1) }
+                .keyboardShortcut(.tab, modifiers: .control)
+            Button("Previous Tab") { library.cycleTab(-1) }
+                .keyboardShortcut(.tab, modifiers: [.control, .shift])
+            Divider()
             Button(library.name) { library.place = .library }
             Button("Recents") { library.place = .recents }
             Button("Trash") { library.place = .trash }
@@ -123,6 +131,8 @@ struct MarginCommands: Commands {
             Button("New Folder") { Task { await library.newFolder() } }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
             Divider()
+            Button("New Tab") { library.palette = .tab }
+                .keyboardShortcut("t")
             Button("Open Quickly…") { library.palette = .documents }
                 .keyboardShortcut("o")
             Button("Command Palette") { library.palette = .commands }
@@ -178,6 +188,11 @@ struct MarginCommands: Commands {
             Divider()
         }
         CommandGroup(replacing: .saveItem) {
+            // ⌘W closes the tab while there are several (the Tauri app's), the window otherwise.
+            Button(library.tabs.ids.count > 1 ? "Close Tab" : "Close") {
+                if library.tabs.ids.count > 1, let id = library.selection { library.closeTab(id) } else { NSApp.keyWindow?.performClose(nil) }
+            }
+            .keyboardShortcut("w")
             // Margin saves as you write; ⌘S saves now (the Tauri app's File ▸ Save).
             Button("Save") { editor?.save() }
                 .keyboardShortcut("s")
@@ -211,6 +226,12 @@ struct MarginCommands: Commands {
             Button("Distraction Free") { library.distractionFree.toggle() }
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
             Divider()
+            // Folding, with the Tauri app's keys.
+            fold(.fold, .leftArrow, [.command, .option])
+            fold(.unfold, .rightArrow, [.command, .option])
+            fold(.foldAll, .leftArrow, [.command, .option, .shift])
+            fold(.unfoldAll, .rightArrow, [.command, .option, .shift])
+            Divider()
         }
         CommandGroup(after: .appSettings) {
             Button("Lock Margin") { lock.lockNow() }
@@ -222,6 +243,12 @@ struct MarginCommands: Commands {
                 .keyboardShortcut("p")
                 .disabled(editor == nil)
         }
+    }
+
+    func fold(_ command: FoldCommand, _ key: KeyEquivalent, _ modifiers: EventModifiers) -> some View {
+        Button(command.title) { editor?.controller.perform(command) }
+            .keyboardShortcut(key, modifiers: modifiers)
+            .disabled(editor == nil || editor?.isPreviewing == true)
     }
 
     func command(_ command: MarkdownCommand, _ key: KeyEquivalent, _ modifiers: EventModifiers = .command) -> some View {

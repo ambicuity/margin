@@ -3,9 +3,9 @@ import SwiftUI
 
 /// ⇧⌘P: commands, documents and words in them, in one list; ⌘O (Open Quickly): documents only.
 /// Type to narrow, ↑ ↓ to choose, Return to go, Esc to close. The Tauri app's palette, ranked by
-/// MarginKit's `PaletteSearch`.
+/// MarginKit's `PaletteSearch`. ⌘T (New Tab): documents only, and the one chosen opens in a tab of its own.
 enum PaletteMode: Identifiable {
-    case commands, documents
+    case commands, documents, tab
     var id: Self { self }
 }
 
@@ -24,15 +24,16 @@ struct CommandPalette: View {
         }
         return PaletteSearch.rows(query: query, files: files, texts: library.texts,
                                   commands: commands.map { .init(id: $0.id, title: $0.title, group: $0.group, shortcut: $0.shortcut) },
-                                  documentsOnly: mode == .documents)
+                                  documentsOnly: mode != .commands)
     }
 
     var body: some View {
         let rows = rows
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: mode == .documents ? "doc.text.magnifyingglass" : "magnifyingglass").foregroundStyle(.secondary)
-                TextField(mode == .documents ? String(localized: "Open document…") : String(localized: "Search commands, documents and text…"), text: $query)
+                Image(systemName: mode == .commands ? "magnifyingglass" : "doc.text.magnifyingglass").foregroundStyle(.secondary)
+                TextField(mode == .commands ? String(localized: "Search commands, documents and text…")
+                          : mode == .tab ? String(localized: "Open in a new tab…") : String(localized: "Open document…"), text: $query)
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .focused($focused)
@@ -70,11 +71,11 @@ struct CommandPalette: View {
 
     private func activate(_ row: PaletteSearch.Row) {
         dismiss()
-        let (library, commands) = (library, commands)
+        let (library, commands, mode) = (library, commands, mode)
         // After the sheet has gone, so a command that opens a panel or sheet can.
         DispatchQueue.main.async {
             switch row.kind {
-            case .file: library.open(row.target)
+            case .file: if mode == .tab { library.openInTab(row.target) } else { library.open(row.target) }
             case .text: library.open(row.target, revealing: NSRange(location: row.offset ?? 0, length: row.length ?? 0))
             case .command: commands.first { $0.id == row.target }?.run()
             }

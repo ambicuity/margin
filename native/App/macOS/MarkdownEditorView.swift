@@ -56,6 +56,9 @@ struct MarkdownEditorView: NSViewRepresentable {
         context.coordinator.style = style
         context.coordinator.history.remember(text, authors)
         context.coordinator.behavior = behavior
+        controller.showFolds = { [weak coordinator = context.coordinator, weak textView] in
+            if let textView { coordinator?.restyle(textView) }
+        }
         // The first styling goes the same way as every later one: with Style Check, syntax and authors.
         context.coordinator.restyle(textView)
         textView.typewriter = behavior.typewriter
@@ -121,6 +124,10 @@ struct MarkdownEditorView: NSViewRepresentable {
         var pendingEdit: (range: NSRange, inserted: Int, author: Author)?
         /// Marks by text, so Undo and Redo bring back the marks the text had.
         let history = AuthorHistory()
+        /// The same change, for the folded sections (they follow the text).
+        var pendingFoldEdit: (range: NSRange, replacement: String)?
+        /// The selection before the last change of it, so a caret stepping into a fold steps over it.
+        var lastSelection = NSRange(location: 0, length: 0)
 
         init(_ parent: MarkdownEditorView) {
             self.parent = parent
@@ -129,6 +136,7 @@ struct MarkdownEditorView: NSViewRepresentable {
 
         func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool {
             pendingEdit = (range, (text ?? "" as String).utf16.count, parent.controller.pendingAuthor ?? .human)
+            pendingFoldEdit = (range, text ?? "")
             return true
         }
 
@@ -145,6 +153,12 @@ struct MarkdownEditorView: NSViewRepresentable {
                 pendingEdit = nil
             }
             history.remember(textView.string, parent.authors)
+            if let edit = pendingFoldEdit {
+                parent.controller.folds.edited(range: edit.range, replacement: edit.replacement, in: textView.string)
+            } else {
+                parent.controller.folds.validate(in: textView.string)
+            }
+            pendingFoldEdit = nil
             parent.text = textView.string
             restyle(textView)
             // Typing [[ offers the library's documents (the system's completion list).
@@ -166,6 +180,13 @@ struct MarkdownEditorView: NSViewRepresentable {
 
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
+            // A caret never rests in folded lines: an arrow key steps over them.
+            let old = lastSelection
+            lastSelection = textView.selectedRange()
+            if let moved = parent.controller.selectionMoved(from: old, to: textView.selectedRange(), in: textView.string) {
+                textView.setSelectedRange(moved)
+                return
+            }
             if parent.controller.selection != textView.selectedRange() { parent.controller.selection = textView.selectedRange() }
             refreshFocus(textView)
         }
@@ -183,9 +204,11 @@ struct MarkdownEditorView: NSViewRepresentable {
             let selection = textView.selectedRanges
             _ = focus.update(text: textView.string, selection: selection.first?.rangeValue ?? NSRange(), unit: behavior.focus.unit)
             let extras = parent.marks.decorations(for: textView.string, authors: parent.authors)
-            MarkdownStyler.apply(to: storage, style: style, extras: extras, dimmed: focus.dimmed)
+            let folds = parent.controller.folds.hidden(in: textView.string)
+            MarkdownStyler.apply(to: storage, style: style, extras: extras, dimmed: focus.dimmed, hidden: folds.map(\.range))
             textView.typingAttributes = style.baseAttributes
             textView.selectedRanges = selection
+            (textView as? ColumnTextView)?.show(folds)
             refreshFocus(textView)
         }
     }
@@ -223,6 +246,8 @@ final class ColumnTextView: NSTextView {
         let menu = super.menu(for: event) ?? NSMenu()
         guard let controller else { return menu }
         menu.addItem(.separator())
+        menu.addItem(menuItem(FoldCommand.fold.title) { controller.perform(.fold) })
+        menu.addItem(menuItem(FoldCommand.unfold.title) { controller.perform(.unfold) })
         if let run = controller.runAssistant {
             let ai = NSMenu()
             let actions: [AssistantAction] = [.proofread, .shorten, .simplify, .rewrite, .clarify, .concise, .formal, .paraphrase]
@@ -309,6 +334,50 @@ final class ColumnTextView: NSTextView {
         controller?.pendingAuthor = nil
     }
     static let verticalInset: CGFloat = 28
+
+    // MARK: Folded sections
+
+    private var folds: [Fold] = []
+    private var foldMarkers: [NSButton] = []
+
+    /// A "⋯ 12 lines" marker after each folded heading; a click opens the section.
+    func show(_ folds: [Fold]) {
+        self.folds = folds
+        while foldMarkers.count > folds.count { foldMarkers.removeLast().removeFromSuperview() }
+        while foldMarkers.count < folds.count {
+            let marker = NSButton(title: "", target: self, action: #selector(openFold(_:)))
+            marker.bezelStyle = .accessoryBar
+            marker.controlSize = .small
+            marker.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            marker.contentTintColor = .secondaryLabelColor
+            marker.toolTip = FoldMarker.hint
+            marker.setAccessibilityIdentifier("fold-marker")
+            addSubview(marker)
+            foldMarkers.append(marker)
+        }
+        for (marker, fold) in zip(foldMarkers, folds) {
+            marker.title = FoldMarker.title(fold)
+            marker.tag = fold.heading
+            marker.sizeToFit()
+        }
+        placeFoldMarkers()
+    }
+
+    private func placeFoldMarkers() {
+        guard let layout = textLayoutManager else { return }
+        for (marker, fold) in zip(foldMarkers, folds) {
+            guard let caret = layout.caretFrame(at: fold.headingEnd) else { continue }
+            marker.setFrameOrigin(NSPoint(x: caret.maxX + textContainerOrigin.x + 10,
+                                          y: caret.midY + textContainerOrigin.y - marker.frame.height / 2))
+        }
+    }
+
+    @objc private func openFold(_ sender: NSButton) { controller?.toggleFold(heading: sender.tag) }
+
+    override func layout() {
+        super.layout()
+        if !foldMarkers.isEmpty { placeFoldMarkers() }
+    }
 
     var columnWidth: CGFloat = 600 {
         didSet { if columnWidth != oldValue { updateInset() } }

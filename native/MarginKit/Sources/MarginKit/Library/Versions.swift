@@ -44,6 +44,11 @@ extension Library {
         return names.compactMap { $0.hasSuffix(".md") ? UInt64($0.dropLast(3)) : nil }.sorted(by: >)
     }
 
+    /// When each version was kept, newest first — without reading any of them.
+    public func versionStamps(of rel: String) -> [UInt64] {
+        (try? versionFolder(rel)).map(storedMs) ?? []
+    }
+
     /// Newest first.
     public func versions(of rel: String) throws(LibraryError) -> [DocumentVersion] {
         let folder = try versionFolder(rel)

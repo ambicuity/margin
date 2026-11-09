@@ -35,7 +35,19 @@ final class LockModel {
         isLocked = true
     }
 
+    /// Takes the keyboard away from the text behind the lock screen (typing must not reach it).
+    static func resignKeyboard() {
+        #if os(macOS)
+        for window in NSApp.windows { window.makeFirstResponder(nil) }
+        #else
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        #endif
+    }
+
     func scenePhaseChanged(_ phase: ScenePhase) {
+        // The system's own prompt (Face ID, the passcode) takes the scene inactive and back: that
+        // isn't the writer leaving, and must not lock again what they have just unlocked.
+        guard !unlocking else { return }
         switch phase {
         case .active:
             if let since = awayAt, setting.locksAfterAway(Date().timeIntervalSince(since)) { isLocked = true }
@@ -56,6 +68,7 @@ final class LockModel {
         do {
             if try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: String(localized: "unlock your writing")) {
                 isLocked = false
+                awayAt = nil
                 problem = nil
             }
         } catch let error as LAError where error.code == .userCancel || error.code == .appCancel || error.code == .systemCancel {

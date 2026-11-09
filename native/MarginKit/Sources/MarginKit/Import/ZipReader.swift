@@ -36,15 +36,16 @@ public struct ZipReader: @unchecked Sendable {
         var at = Int(b.u32(end + 16))
         // Zip64: the real count and offset are in the Zip64 end record.
         if (count == 0xFFFF || at == 0xFFFF_FFFF), end >= 20, b.u32(end - 20) == 0x0706_4B50 {
-            let record = Int(b.u64(end - 20 + 8))
-            guard b.u32(record) == 0x0606_4B50 else { throw .notValid("zip") }
-            count = Int(b.u64(record + 32))
-            at = Int(b.u64(record + 48))
+            // Numbers from the archive are checked before use: one past any file would trap as an Int.
+            guard let record = Int(exactly: b.u64(end - 20 + 8)), record <= b.count - 56, b.u32(record) == 0x0606_4B50,
+                  let entries = Int(exactly: b.u64(record + 32)), let directory = Int(exactly: b.u64(record + 48)) else { throw .notValid("zip") }
+            count = entries
+            at = directory
         }
         var items: [Item] = []
         items.reserveCapacity(min(count, 100_000))
         for _ in 0..<count {
-            guard at >= 0, at + 46 <= b.count, b.u32(at) == 0x0201_4B50 else { throw .notValid("zip") }
+            guard at >= 0, at <= b.count - 46, b.u32(at) == 0x0201_4B50 else { throw .notValid("zip") }
             let nameLength = Int(b.u16(at + 28)), extra = Int(b.u16(at + 30)), comment = Int(b.u16(at + 32))
             guard at + 46 + nameLength + extra <= b.count else { throw .notValid("zip") }
             let path = String(decoding: data[(data.startIndex + at + 46)..<(data.startIndex + at + 46 + nameLength)], as: UTF8.self)
@@ -82,21 +83,23 @@ public struct ZipReader: @unchecked Sendable {
     /// An entry's contents, or nil when it's damaged or too large.
     public func entry(_ item: Item) -> Data? {
         let b = Bytes(data: data)
-        guard item.size <= Self.maxEntrySize, item.offset + 30 <= b.count, b.u32(item.offset) == 0x0403_4B50 else { return nil }
+        guard item.size >= 0, item.size <= Self.maxEntrySize, item.compressed >= 0, item.offset >= 0, item.offset <= b.count - 30,
+              b.u32(item.offset) == 0x0403_4B50 else { return nil }
         let start = item.offset + 30 + Int(b.u16(item.offset + 26)) + Int(b.u16(item.offset + 28))
-        guard start + item.compressed <= b.count else { return nil }
+        guard start <= b.count, item.compressed <= b.count - start else { return nil }
         let packed = data[(data.startIndex + start)..<(data.startIndex + start + item.compressed)]
         switch item.method {
         case 0:
             return packed.count == item.size ? Data(packed) : nil
         case 8:
             if item.size == 0 { return Data() }
+            guard item.compressed > 0 else { return nil }
             var out = Data(count: item.size)
-            let written = packed.withUnsafeBytes { source in
-                out.withUnsafeMutableBytes { target in
+            let written = packed.withUnsafeBytes { source -> Int in
+                out.withUnsafeMutableBytes { target -> Int in
+                    guard let to = target.bindMemory(to: UInt8.self).baseAddress, let from = source.bindMemory(to: UInt8.self).baseAddress else { return -1 }
                     // COMPRESSION_ZLIB is raw DEFLATE (RFC 1951), as zip stores it.
-                    compression_decode_buffer(target.bindMemory(to: UInt8.self).baseAddress!, item.size,
-                                              source.bindMemory(to: UInt8.self).baseAddress!, item.compressed, nil, COMPRESSION_ZLIB)
+                    return compression_decode_buffer(to, item.size, from, item.compressed, nil, COMPRESSION_ZLIB)
                 }
             }
             return written == item.size ? out : nil

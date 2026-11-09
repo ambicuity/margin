@@ -27,12 +27,18 @@ final class LibraryModel {
     var selection: String? {
         didSet {
             guard selection != oldValue, let selection else { return }
-            if !isNavigatingHistory { history.opened(selection, from: oldValue) }
+            tabs.opened(selection, from: oldValue)
+            if !isNavigatingHistory && !isSwitchingTabs { history.opened(selection, from: oldValue) }
         }
     }
     /// Back and Forward through the documents opened.
     private(set) var history = NavigationHistory()
     @ObservationIgnored private var isNavigatingHistory = false
+    @ObservationIgnored private var reloads = 0
+    /// The changes run one after another (two never write `meta.json` or the Trash's index at once).
+    @ObservationIgnored private var lastChange: Task<Void, Never>?
+    /// The open tabs (the strip shows with two or more); see `TabList` for the rules.
+    private(set) var tabs = TabList()
     /// Where to put the caret once a document opens (a text hit in the palette, a backlink).
     var pendingReveal: (id: String, range: NSRange)?
     /// The palette asked for (⇧⌘P commands and documents, ⌘O documents only).
@@ -48,6 +54,33 @@ final class LibraryModel {
 
     init(root: URL) {
         library = Library(root: root)
+    }
+
+    // MARK: Tabs (⌘T, ⌘W, ⌃Tab — the Tauri app's)
+
+    @ObservationIgnored private var isSwitchingTabs = false
+
+    /// Opens a document in a tab of its own, beside the active one.
+    func openInTab(_ id: String) {
+        guard node(id)?.isFile == true else { return }
+        tabs.openInTab(id, after: selection)
+        open(id)
+    }
+
+    /// Shows a tab's document (not a step Back returns from, as in the Tauri app).
+    func showTab(_ id: String) {
+        guard node(id)?.isFile == true else { return }
+        isSwitchingTabs = true
+        open(id)
+        isSwitchingTabs = false
+    }
+
+    func closeTab(_ id: String) {
+        if let next = tabs.close(id, active: selection) { showTab(next) }
+    }
+
+    func cycleTab(_ delta: Int) {
+        if let next = tabs.cycled(from: selection, by: delta) { showTab(next) }
     }
 
     func goBack() { navigate { $0.back(from: selection) } }
@@ -73,6 +106,7 @@ final class LibraryModel {
     /// library it came from); places, search and selection start again.
     func switchRoot(to root: URL) async {
         selection = nil
+        tabs = TabList()
         history = NavigationHistory()
         place = .library
         query = ""
@@ -86,6 +120,8 @@ final class LibraryModel {
     // MARK: Loading
 
     func reload() async {
+        reloads += 1
+        let mine = reloads
         let library = self.library
         let loaded = await Task.detached(priority: .userInitiated) { () -> (nodes: [Node], texts: [String: String], trash: [TrashEntry], meta: Meta, error: String?) in
             do {
@@ -99,6 +135,8 @@ final class LibraryModel {
                 return ([], [:], [], Meta(), error.localizedDescription)
             }
         }.value
+        // A slower, earlier reload never replaces what a later one found.
+        guard mine == reloads else { return }
         nodes = loaded.nodes
         texts = loaded.texts
         trash = loaded.trash
@@ -106,6 +144,7 @@ final class LibraryModel {
         problem = loaded.error ?? problem
         isLoaded = true
         if let selection, !nodes.contains(where: { $0.id == selection }) { self.selection = nil }
+        tabs.forget { id in !nodes.contains { $0.id == id } }
         if case .folder(let rel) = place, !rel.isEmpty, !nodes.contains(where: { $0.id == rel }) { place = .library }
     }
 
@@ -180,8 +219,7 @@ final class LibraryModel {
 
     /// The bulk bar: all to the Trash, in one change.
     func trashAll(_ ids: [String]) async {
-        if let selection, ids.contains(selection) { self.selection = nil }
-        await change { lib in
+        await changeClosing(ids, deselect: true) { lib in
             for id in ids { _ = try lib.moveToTrash(id) }
             return nil
         }
@@ -240,7 +278,7 @@ final class LibraryModel {
         // A document keeps its extension when the writer types just a title.
         let newName = isFile && !LibraryPath.isText(name) && !ext.isEmpty ? name + ext : name
         let wasOpen = selection == id
-        await change { lib in
+        await changeClosing([id]) { lib in
             let node = try lib.rename(id, to: newName)
             return wasOpen ? node.id : nil
         }
@@ -248,15 +286,14 @@ final class LibraryModel {
 
     func move(_ id: String, toFolder folder: String) async {
         let wasOpen = selection == id
-        await change { lib in
+        await changeClosing([id]) { lib in
             let node = try lib.move(id, toFolder: folder)
             return wasOpen ? node.id : nil
         }
     }
 
     func moveToTrash(_ id: String) async {
-        if selection == id { selection = nil }
-        await change { _ = try $0.moveToTrash(id); return nil }
+        await changeClosing([id], deselect: true) { _ = try $0.moveToTrash(id); return nil }
     }
 
     func restore(_ tid: String) async {
@@ -271,8 +308,34 @@ final class LibraryModel {
         await change { try $0.emptyTrash(); return nil }
     }
 
+    /// A change that takes documents away from their paths (rename, move, Trash). If the open
+    /// document is one of them (or inside one), what is being written is saved first, and its
+    /// editor may not save again under the old path — that would bring the old file back.
+    func changeClosing(_ ids: [String], deselect: Bool = false, _ body: @escaping @Sendable (Library) throws -> String?) async {
+        let open = selection
+        let affected = open.map { open in ids.contains { open == $0 || open.hasPrefix($0 + "/") } } ?? false
+        let editor = affected ? editorActions?() : nil
+        editor?.save()
+        editor?.retire(true)
+        if affected && deselect { selection = nil }
+        await change(body)
+        // Still open under its old path: the change failed, and the editor saves as before.
+        if let open, selection == open { editor?.retire(false) }
+    }
+
     /// Runs one change off the main actor, then reloads; selects the returned id, if any.
+    /// Changes wait their turn.
     func change(_ body: @escaping @Sendable (Library) throws -> String?) async {
+        let earlier = lastChange
+        let mine = Task { [weak self] in
+            await earlier?.value
+            await self?.perform(body)
+        }
+        lastChange = mine
+        await mine.value
+    }
+
+    private func perform(_ body: @escaping @Sendable (Library) throws -> String?) async {
         let library = self.library
         let result = await Task.detached { () -> Result<String?, Error> in
             Result { try body(library) }

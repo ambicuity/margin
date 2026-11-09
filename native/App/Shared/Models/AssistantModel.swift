@@ -38,6 +38,8 @@ final class AssistantModel {
         return AssistantClient(provider: provider, baseURL: base, model: model, thinking: thinking)
     }
 
+    @ObservationIgnored private var runs = 0
+
     func run(_ action: AssistantAction, controller: EditorController) {
         guard let client = Self.client(), let target = controller.target(), !target.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             phase = .failed(String(localized: "Select some text, or write something first."))
@@ -48,10 +50,13 @@ final class AssistantModel {
         self.target = target
         answer = ""
         phase = .writing
+        runs += 1
+        let run = runs
         task = Task { [weak self] in
             do {
                 for try await event in client.run(action, on: target.text) {
-                    guard let self else { return }
+                    // A run that was replaced says nothing more (its last events may still arrive).
+                    guard let self, self.runs == run else { return }
                     switch event {
                     case .thinking: if self.answer.isEmpty { self.phase = .thinking }
                     case .text(let piece):
@@ -60,9 +65,9 @@ final class AssistantModel {
                     case .done(let refused, let truncated): self.phase = .done(refused: refused, truncated: truncated)
                     }
                 }
-                if let self, self.isRunning { self.phase = .done(refused: false, truncated: false) }
+                if let self, self.runs == run, self.isRunning { self.phase = .done(refused: false, truncated: false) }
             } catch {
-                self?.phase = .failed(error.localizedDescription)
+                if let self, self.runs == run { self.phase = .failed(error.localizedDescription) }
             }
         }
     }

@@ -6,6 +6,7 @@ import SwiftUI
 /// history), Share, and Preview — the one prominent (tinted) action while it is on.
 struct EditorScreen: View {
     @Environment(LibraryModel.self) private var library
+    @Environment(LockModel.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SettingsKey.editorFont) private var font = EditorFont.mono
     @AppStorage(SettingsKey.fontSize) private var fontSize = TextSize.standard
@@ -54,15 +55,25 @@ struct EditorScreen: View {
                       toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
                       export: { export($0) }, print: { printDocument() }, save: { document.save() }, insertImage: { insertingImage = true },
                       toggleStatistics: { showStatistics() }, copyAs: { copy($0) }, listen: { listen() },
-                      markSelection: { markSelection($0) })
+                      markSelection: { markSelection($0) }, retire: { document.isRetired = $0 })
     }
 
     var countLabel: String { TextStats.label(words: document.words, goal: library.goal(for: document.id)) }
 
     var body: some View {
         @Bindable var document = document
+        // Read here, not in `init`: SwiftUI builds (and throws away) an EditorScreen with every
+        // render of the window, and only the one on screen gets a body. Before anything is read
+        // from the model, so the first render already has the text.
+        let _: Void = document.load()
         Group {
-            if isPreviewing {
+            if let problem = document.loadProblem {
+                // Not opened, so nothing can be saved over it (a file that isn't UTF-8 text, or can't be read).
+                ContentUnavailableView("Couldn’t open “\(document.title)”", systemImage: "exclamationmark.triangle", description: Text(problem))
+                    .accessibilityIdentifier("load-problem")
+            } else if !document.isLoaded {
+                Color.clear
+            } else if isPreviewing {
                 PreviewView(text: document.text, template: template, folderURL: library.url(document.id).deletingLastPathComponent(), libraryURL: library.library.root,
                             maxWidth: EditorStyle(font: font, size: fontSize).characterWidth * CGFloat(lineWidth.rawValue)) {
                     document.toggleTask(onLine: $0)
@@ -78,6 +89,10 @@ struct EditorScreen: View {
                                    behavior: EditorBehavior(focus: focus, typewriter: typewriter), controller: controller)
                     .ignoresSafeArea(.container, edges: .bottom)
             }
+        }
+        // Two or more open documents: their tabs, above the page.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if library.tabs.ids.count > 1 { TabStrip() }
         }
         #if os(macOS)
         // The Mac's window title shows the place; the count sits in a glass bar at the foot of the
@@ -143,14 +158,16 @@ struct EditorScreen: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar { toolbar }
+        // A document that couldn't be opened has nothing to preview, export or share.
+        .toolbar { if document.isLoaded { toolbar } }
         .sheet(isPresented: $showingVersions) { VersionHistoryView(document: document) }
         .fileExporter(isPresented: Binding(get: { exportFile != nil }, set: { if !$0 { exportFile = nil; exporting = nil } }),
                       document: exportFile, contentType: exporting?.type ?? .data,
                       defaultFilename: "\(document.title).\(exporting?.fileExtension ?? "")") { result in
             if case .failure(let error) = result { library.problem = error.localizedDescription }
         }
-        .focusedSceneValue(\.editor, actions)
+        // A locked Margin has no document for the menus to act on (Export, Print, Copy as…).
+        .focusedSceneValue(\.editor, lock.isLocked || !document.isLoaded ? nil : actions)
         .onAppear { library.editorActions = { actions } }
         .onDisappear { if library.selection != document.id { library.editorActions = nil } }
         .onChange(of: document.savedText) { _, saved in library.saved(document.id, text: saved) }
@@ -183,6 +200,12 @@ struct EditorScreen: View {
             }
             Divider()
             Button("Outline", systemImage: "list.bullet.indent") { showOutline() }
+            Menu("Sections", systemImage: "rectangle.compress.vertical") {
+                ForEach(FoldCommand.allCases) { command in
+                    Button(command.title, systemImage: command.symbol) { controller.perform(command) }
+                }
+            }
+            .disabled(isPreviewing)
             Divider()
             Menu("Style Check", systemImage: "text.badge.checkmark") {
                 Toggle("Style Check", isOn: $styleCheck)
@@ -248,6 +271,10 @@ struct EditorScreen: View {
         controller.wikilinkNames = { query in
             let files = library.nodes.filter { $0.isFile && LibraryPath.isText($0.name) }.map { (id: $0.id, name: $0.name) }
             return Wikilinks.suggestions(query, in: files, excluding: id).map { LibraryPath.title(of: $0.name) }
+        }
+        // `-MarginFoldAll YES` (development, screenshots): opens with every section folded.
+        if UserDefaults.standard.bool(forKey: "MarginFoldAll") {
+            DispatchQueue.main.async { controller.perform(.foldAll) }
         }
         if let reveal = library.pendingReveal, reveal.id == document.id {
             library.pendingReveal = nil
@@ -463,6 +490,8 @@ struct EditorActions {
     var copyAs: (CopyAs.Kind) -> Void = { _ in }
     var listen: () -> Void = {}
     var markSelection: (Author) -> Void = { _ in }
+    /// The library is renaming, moving or trashing this document (or has finished, without success).
+    var retire: (Bool) -> Void = { _ in }
 }
 
 extension FocusedValues {

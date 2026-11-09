@@ -6,43 +6,68 @@ import SwiftUI
 /// document opens, and when the app goes to the background.
 @Observable
 final class DocumentModel {
-    static let autosaveDelay: Duration = .milliseconds(800)
+    /// `-MarginAutosaveSeconds <n>` (development): UI tests hold the autosave back to check that
+    /// a rename or a move saves what is being written first.
+    static let autosaveDelay: Duration = {
+        let seconds = UserDefaults.standard.double(forKey: "MarginAutosaveSeconds")
+        return seconds > 0 ? .seconds(seconds) : .milliseconds(800)
+    }()
 
     let id: String
     private let library: Library
-    private(set) var savedText: String
-    var text: String {
+    private(set) var savedText = ""
+    var text = "" {
         didSet {
-            guard text != oldValue else { return }
+            guard isLoaded, text != oldValue else { return }
             scheduleSave()
         }
     }
+    /// Whether the file's text is here to edit. Nothing is ever saved before it is: a document
+    /// that couldn't be read must not be written over.
+    private(set) var isLoaded = false
+    /// Why the document couldn't be opened (missing, unreadable, or not UTF-8 text).
+    private(set) var loadProblem: String?
     private(set) var problem: String?
+    /// The saved versions, newest first — read when Version History asks (`refreshVersions`).
     private(set) var versions: [DocumentVersion] = []
     /// Who wrote what: `.margin/authors/…` beside the document (shared with the Tauri app).
     var authors: [AuthorSpan] = [] {
-        didSet { if authors != oldValue { scheduleSave() } }
+        didSet { if isLoaded, authors != oldValue { scheduleSave() } }
     }
     private var savedAuthors: [AuthorSpan] = []
     private var pendingSave: Task<Void, Never>?
     /// The text as it was opened: kept as a version before the first change, if there is none yet.
     private var baseline: String?
+    /// Set while the library renames, moves or trashes this document: the file at `id` is going
+    /// away, and a late save must not bring it back under its old name.
+    @ObservationIgnored var isRetired = false
 
+    /// Reads nothing: SwiftUI builds this with every render of the window. `load()` reads the file.
     init(id: String, library: Library) {
         self.id = id
         self.library = library
-        let loaded = (try? library.read(id)) ?? ""
-        savedText = loaded
-        text = loaded
-        baseline = loaded
-        versions = (try? library.versions(of: id)) ?? []
-        authors = library.authors(of: id, text: loaded)
-        savedAuthors = authors
+    }
+
+    /// Reads the document, once. A file that can't be read as UTF-8 text stays closed.
+    func load() {
+        guard !isLoaded else { return }
+        do {
+            let loaded = try library.readForEditing(id)
+            savedText = loaded
+            text = loaded
+            baseline = loaded
+            authors = library.authors(of: id, text: loaded)
+            savedAuthors = authors
+            loadProblem = nil
+            isLoaded = true
+        } catch {
+            loadProblem = error.localizedDescription
+        }
     }
 
     var title: String { LibraryPath.title(of: LibraryPath.name(of: id)) }
     var words: Int { TextStats.words(text) }
-    var hasUnsavedChanges: Bool { text != savedText || authors != savedAuthors }
+    var hasUnsavedChanges: Bool { isLoaded && (text != savedText || authors != savedAuthors) }
 
     private func scheduleSave() {
         pendingSave?.cancel()
@@ -56,8 +81,9 @@ final class DocumentModel {
     /// Writes the text now, if it changed.
     func save() {
         pendingSave?.cancel()
-        guard hasUnsavedChanges else { return }
+        guard hasUnsavedChanges, !isRetired else { return }
         do {
+            keepOutsideChange()
             try library.write(id, text)
             // The marks are saved with the text they describe (their hash is of this text).
             try library.writeAuthors(authors, of: id, text: text)
@@ -70,39 +96,54 @@ final class DocumentModel {
         }
     }
 
+    /// Another app (or another device, through a synced folder) changed the file while there
+    /// were unsaved changes here: what it wrote is kept as a version before this save replaces it.
+    private func keepOutsideChange() {
+        guard let disk = try? library.readForEditing(id), disk != savedText, disk != text else { return }
+        _ = try? library.snapshot(id, text: disk)
+    }
+
     /// The Tauri app's rule: the text as it was before the first change, then the current text at
     /// most every two minutes (`VersionPolicy`).
-    private func keepVersionIfDue(force: Bool = false) {
-        if versions.isEmpty, let baseline, baseline != text {
+    private func keepVersionIfDue() {
+        let stamps = library.versionStamps(of: id)
+        if stamps.isEmpty, let baseline, baseline != text {
             _ = try? library.snapshot(id, text: baseline)
         }
         baseline = nil
-        let latest = (try? library.versions(of: id))?.first?.ms
-        if force || VersionPolicy.isDue(latestMs: latest) {
+        if VersionPolicy.isDue(latestMs: library.versionStamps(of: id).first) {
             _ = try? library.snapshot(id, text: text)
         }
+    }
+
+    /// Reads the versions (and counts their words) for Version History.
+    func refreshVersions() {
         versions = (try? library.versions(of: id)) ?? []
     }
 
-    func versionText(_ version: DocumentVersion) -> String {
-        (try? library.version(of: id, ms: version.ms)) ?? ""
+    func versionText(_ version: DocumentVersion) -> String? {
+        try? library.version(of: id, ms: version.ms)
     }
 
     /// Brings an earlier version back; what was there is kept as a version first.
     func restore(_ version: DocumentVersion) {
-        let earlier = versionText(version)
+        // A version that can't be read restores nothing (never an empty document).
+        guard isLoaded, let earlier = versionText(version) else {
+            problem = String(localized: "This version could not be read.")
+            return
+        }
         save()
         _ = try? library.snapshot(id, text: text)
         // Nobody knows who wrote an earlier version's text: its marks start empty.
         authors = []
         text = earlier
         save()
-        versions = (try? library.versions(of: id)) ?? []
+        refreshVersions()
     }
 
     /// Takes the file's text when another app changed it and nothing here is unsaved.
     func reloadFromDisk() {
-        guard !hasUnsavedChanges, let disk = try? library.read(id), disk != savedText else { return }
+        guard isLoaded, !hasUnsavedChanges, let disk = try? library.readForEditing(id), disk != savedText else { return }
         savedText = disk
         text = disk
         authors = library.authors(of: id, text: disk)

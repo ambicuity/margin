@@ -89,12 +89,13 @@ struct VersionHistoryView: View {
                 }
             }
             .navigationTitle("Version History")
+            .onAppear { document.refreshVersions() }
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .navigationDestination(item: $chosen) { version in
                 ScrollView {
-                    Text(document.versionText(version))
+                    Text(document.versionText(version) ?? String(localized: "This version could not be read."))
                         .font(.custom(EditorFont.mono.faces.regular, size: 15))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)

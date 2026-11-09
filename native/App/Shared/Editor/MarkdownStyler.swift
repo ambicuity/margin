@@ -132,8 +132,10 @@ struct EditorStyle: Equatable {
 /// and emphasis show as such, the markup is faint.
 enum MarkdownStyler {
     /// Styles the whole text; `extras` (Style Check, parts of speech, authors) go over the styling,
-    /// and `dimmed` ranges (focus mode) are drawn faint over everything.
-    static func apply(to storage: NSTextStorage, style: EditorStyle, extras: [(NSRange, [NSAttributedString.Key: Any])] = [], dimmed: [NSRange] = []) {
+    /// `dimmed` ranges (focus mode) are drawn faint over everything, and `hidden` ranges (folded
+    /// sections) take no room at all.
+    static func apply(to storage: NSTextStorage, style: EditorStyle, extras: [(NSRange, [NSAttributedString.Key: Any])] = [], dimmed: [NSRange] = [],
+                      hidden: [NSRange] = []) {
         let full = NSRange(location: 0, length: storage.length)
         storage.beginEditing()
         storage.setAttributes(style.baseAttributes, range: full)
@@ -146,7 +148,19 @@ enum MarkdownStyler {
         for range in dimmed where NSMaxRange(range) <= storage.length {
             storage.addAttribute(.foregroundColor, value: PlatformColor.editorMarkup, range: range)
         }
+        for range in hidden where NSMaxRange(range) <= storage.length {
+            storage.setAttributes(foldedAttributes, range: range)
+        }
         storage.endEditing()
+    }
+
+    /// Folded lines stay in the text and are laid out with no height: nothing of them shows.
+    static let foldedLineHeight: CGFloat = 0.01
+    static var foldedAttributes: [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.minimumLineHeight = foldedLineHeight
+        paragraph.maximumLineHeight = foldedLineHeight
+        return [.font: PlatformFont.systemFont(ofSize: foldedLineHeight), .foregroundColor: PlatformColor.clear, .paragraphStyle: paragraph]
     }
 
     static func attributes(_ kind: MarkdownStyle, _ style: EditorStyle) -> [NSAttributedString.Key: Any] {
@@ -213,11 +227,15 @@ final class EditorController {
         return range.length > 0 ? (text as NSString).substring(with: range) : nil
     }
 
+    /// The folded sections (View ▸ Fold Section), and the editor's way to draw them again.
+    @ObservationIgnored var folds = Folds()
+    @ObservationIgnored var showFolds: (() -> Void)?
+
     /// Who the next change is by (the editor's authorship tracking reads it once).
     @ObservationIgnored var pendingAuthor: Author?
     /// iOS: a programmatic replace doesn't ask the delegate first, so the editor is told of the
-    /// controller's own edits here (range, inserted UTF-16 length, author).
-    @ObservationIgnored var willEdit: ((NSRange, Int, Author) -> Void)?
+    /// controller's own edits here (range, replacement, author).
+    @ObservationIgnored var willEdit: ((NSRange, String, Author) -> Void)?
 
     /// The selection, or the whole text when nothing is selected (what the assistant works on).
     func target() -> (range: NSRange, text: String)? {
@@ -245,24 +263,37 @@ final class EditorController {
     func apply(_ edit: TextEdit) {
         guard let textView else { return }
         #if os(macOS)
+        guard edit.range.location >= 0, edit.range.length >= 0, NSMaxRange(edit.range) <= (textView.string as NSString).length else { return }
         guard textView.shouldChangeText(in: edit.range, replacementString: edit.replacement) else { return }
         textView.textStorage?.replaceCharacters(in: edit.range, with: edit.replacement)
         textView.didChangeText()
         textView.setSelectedRange(edit.selection)
         textView.window?.makeFirstResponder(textView)
         #else
+        let length = (textView.text as NSString?)?.length ?? 0
+        guard edit.range.location >= 0, edit.range.length >= 0, NSMaxRange(edit.range) <= length else { return }
         guard let start = textView.position(from: textView.beginningOfDocument, offset: edit.range.location),
               let end = textView.position(from: start, offset: edit.range.length),
               let range = textView.textRange(from: start, to: end) else { return }
-        willEdit?(edit.range, edit.replacement.utf16.count, pendingAuthor ?? .human)
+        willEdit?(edit.range, edit.replacement, pendingAuthor ?? .human)
         textView.replace(range, withText: edit.replacement)
         textView.selectedRange = edit.selection
         #endif
     }
 
+    /// A range from elsewhere (the library's copy of the text, an outline made a moment ago) may
+    /// reach past the text on screen; a text view raises an exception for one that does.
+    func clamped(_ range: NSRange) -> NSRange {
+        let length = ((textAndSelection?.0 ?? "") as NSString).length
+        let location = min(max(0, range.location), length)
+        return NSRange(location: location, length: min(max(0, range.length), length - location))
+    }
+
     /// Selects `range` and scrolls it into view (a palette hit).
     func select(_ range: NSRange) {
         guard let textView else { return }
+        let range = clamped(range)
+        open(foldsTouching: range)
         #if os(macOS)
         textView.setSelectedRange(range)
         textView.scrollRangeToVisible(range)
@@ -277,7 +308,8 @@ final class EditorController {
     /// Puts the caret at `location` and scrolls it into view (the outline).
     func reveal(_ location: Int) {
         guard let textView else { return }
-        let range = NSRange(location: location, length: 0)
+        let range = clamped(NSRange(location: location, length: 0))
+        open(foldsTouching: range)
         #if os(macOS)
         textView.setSelectedRange(range)
         textView.scrollRangeToVisible(range)

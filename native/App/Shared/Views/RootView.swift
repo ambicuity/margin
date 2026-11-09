@@ -30,12 +30,18 @@ struct RootView: View {
                 ContentUnavailableView("No Document", systemImage: "doc.text", description: Text("Choose a document, or start a new one."))
             }
         }
+        // Behind the lock screen nothing can be reached: not by the pointer, the keyboard or VoiceOver.
+        .disabled(lock.isLocked)
+        .accessibilityHidden(lock.isLocked)
         .task {
+            IntentLibrary.saveOpenDocument = { [library] in library.editorActions?().save() }
             await library.reload()
             if let open = LibraryLocation.documentToOpen(), library.node(open) != nil {
                 library.place = .folder(LibraryPath.parent(of: open))
                 library.selection = open
             }
+            // `-MarginOpenInTab <path>` (development, screenshots): a second document, in a tab.
+            if let tab = UserDefaults.standard.string(forKey: "MarginOpenInTab") { library.openInTab(tab) }
             if let link = LibraryLocation.linkAtLaunch() { router.receive(link) }
             // `-MarginImport <file>` (development): File ▸ Import… without the panel.
             if let file = UserDefaults.standard.string(forKey: "MarginImport") {
@@ -73,7 +79,10 @@ struct RootView: View {
                 #endif
         }
         .onChange(of: router.refused) { _, _ in Task { await handleLinks() } }
-        .onChange(of: lock.isLocked) { _, _ in Task { await handleLinks() } }
+        .onChange(of: lock.isLocked, initial: true) { _, locked in
+            if locked { LockModel.resignKeyboard() }
+            Task { await handleLinks() }
+        }
         .onChange(of: scenePhase) { _, phase in lock.scenePhaseChanged(phase) }
         .overlay(alignment: .top) {
             if let notice { Notice(text: notice) }

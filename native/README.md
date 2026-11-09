@@ -50,6 +50,8 @@ a team).
 | `-MarginImport <file>` | Import that file at launch, through File ▸ Import…'s own path (UI tests; the Files panel can't be driven). |
 | `-MarginNoticeSeconds <n>` | Keep notices ("Added to …") up for n seconds instead of 3 (UI tests). |
 | `-MarginScriptTest <file>` | Debug builds, Mac: run that AppleScript inside Margin once the library has loaded and write the result (or error) to `<file>.result` — no Automation permission needed. |
+| `-MarginAutosaveSeconds <n>` | Hold the autosave back n seconds (UI tests: a rename must save what is being written first). |
+| `-MarginFoldAll YES`, `-MarginOpenInTab <path>` | Open with every section folded; open a second document in a tab (screenshots). |
 | `-ApplePersistenceIgnoreState YES` | Mac: open a window even if the last run was killed with none (the system's own argument; screenshots use it). |
 
 ## Tests
@@ -71,7 +73,7 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   String Catalog complete in all 11 languages, with each language's plural forms and the
   English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 32): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 36): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
@@ -237,6 +239,17 @@ Multicolor it keeps its amber, and it follows a change at once · **`[[` suggest
 iPad**: the bar above the keyboard offers matching documents and closes the link ·
 **authorship through Undo and Redo**: undone and redone text keeps who wrote it (it used to come
 back as typing).
+
+## What phase 11 adds
+
+**Tabs**, the Tauri app's: opening a document takes the active tab's place; New Tab (⌘T, the + on
+the strip, or Open in New Tab on a document) adds one; ⌘W closes a tab, ⌃Tab and ⌃⇧Tab go round;
+the strip shows with two or more · **Section folding**: View ▸ Fold Section, Unfold Section, Fold
+All Sections, Unfold All Sections (⌥⌘← →, ⌥⇧⌘← →; View ▸ Sections on iPhone and iPad), a
+"⋯ 12 lines" marker that opens the section, and a caret that steps over what is folded · **safer
+files**: a document that isn't UTF-8 text (or can't be read) is not opened, so it can't be saved
+over; a rename, move or Trash saves what is being written first; another app's change to a
+document with unsaved edits is kept as a version; damaged zips are refused, not crashed on.
 
 ## Languages
 

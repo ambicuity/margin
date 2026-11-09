@@ -22,7 +22,10 @@ struct MarkdownEditorView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> ColumnTextView {
-        let textView = ColumnTextView(usingTextLayoutManager: true)
+        // The designated initializer (TextKit 2 is its default): `init(usingTextLayoutManager:)` is a
+        // class factory that skips a Swift subclass's property initializers — its arrays started as
+        // null and crashed on first use.
+        let textView = ColumnTextView(frame: .zero, textContainer: nil)
         textView.delegate = context.coordinator
         textView.backgroundColor = .clear
         textView.alwaysBounceVertical = true
@@ -40,12 +43,16 @@ struct MarkdownEditorView: UIViewRepresentable {
         textView.typingAttributes = style.baseAttributes
         textView.inputAccessoryView = MarkupBar.make(controller: controller, textView: textView)
         controller.textView = textView
-        controller.willEdit = { [weak coordinator = context.coordinator] range, inserted, author in
-            coordinator?.pendingEdit = (range, inserted, author)
+        controller.willEdit = { [weak coordinator = context.coordinator] range, replacement, author in
+            coordinator?.pendingEdit = (range, replacement.utf16.count, author)
+            coordinator?.pendingFoldEdit = (range, replacement)
         }
         context.coordinator.style = style
         context.coordinator.history.remember(text, authors)
         context.coordinator.behavior = behavior
+        controller.showFolds = { [weak coordinator = context.coordinator, weak textView] in
+            if let textView { coordinator?.restyle(textView) }
+        }
         // The first styling goes the same way as every later one: with Style Check, syntax and authors.
         context.coordinator.restyle(textView)
         textView.typewriter = behavior.typewriter
@@ -84,6 +91,7 @@ struct MarkdownEditorView: UIViewRepresentable {
         /// The markup keys, put back when no [[ is being typed.
         private var markupItems: [UIBarButtonItem]?
         private var suggesting: [String] = []
+        private var suggestingAt: Int?
 
         /// Inside an unclosed [[: the bar above the keyboard offers matching documents instead
         /// of the markup keys (the Mac uses its completion list); one tap closes the link.
@@ -93,16 +101,20 @@ struct MarkdownEditorView: UIViewRepresentable {
             let caret = textView.selectedRange.location
             let open = textView.selectedRange.length == 0 ? Wikilinks.openLink(in: textView.text ?? "", at: caret) : nil
             let names = open.flatMap { link in parent.controller.wikilinkNames?(link.query) } ?? []
-            guard names != suggesting else { return }
+            // The same names for another [[ are other suggestions: each replaces from its own start.
+            guard names != suggesting || open?.start != suggestingAt else { return }
             suggesting = names
-            guard let open, !names.isEmpty else {
+            suggestingAt = open?.start
+            guard open != nil, !names.isEmpty else {
                 bar.setItems(markupItems, animated: true)
                 return
             }
             var items: [UIBarButtonItem] = [UIBarButtonItem(image: UIImage(systemName: "link"), style: .plain, target: nil, action: nil)]
             for name in names.prefix(4) {
                 items.append(UIBarButtonItem(title: name, primaryAction: UIAction { [weak self, weak textView] _ in
-                    guard let self, let textView else { return }
+                    // The link being typed now, wherever the caret has gone since the bar was built.
+                    guard let self, let textView, textView.selectedRange.length == 0,
+                          let open = Wikilinks.openLink(in: textView.text ?? "", at: textView.selectedRange.location) else { return }
                     let range = NSRange(location: open.start, length: textView.selectedRange.location - open.start)
                     self.parent.controller.apply(TextEdit(range: range, replacement: name + "]]",
                                                           selection: NSRange(location: open.start + (name as NSString).length + 2, length: 0)))
@@ -121,6 +133,10 @@ struct MarkdownEditorView: UIViewRepresentable {
         var pendingEdit: (range: NSRange, inserted: Int, author: Author)?
         /// Marks by text, so Undo and Redo bring back the marks the text had.
         let history = AuthorHistory()
+        /// The same change, for the folded sections (they follow the text).
+        var pendingFoldEdit: (range: NSRange, replacement: String)?
+        /// The selection before the last change of it, so a caret stepping into a fold steps over it.
+        var lastSelection = NSRange(location: 0, length: 0)
 
         init(_ parent: MarkdownEditorView) {
             self.parent = parent
@@ -134,6 +150,7 @@ struct MarkdownEditorView: UIViewRepresentable {
                 return false
             }
             pendingEdit = (range, text.utf16.count, parent.controller.pendingAuthor ?? .human)
+            pendingFoldEdit = (range, text)
             // One change per mark (a paste's): typing after it is the writer's.
             parent.controller.pendingAuthor = nil
             return true
@@ -151,11 +168,24 @@ struct MarkdownEditorView: UIViewRepresentable {
                 pendingEdit = nil
             }
             history.remember((textView.text ?? ""), parent.authors)
+            if let edit = pendingFoldEdit {
+                parent.controller.folds.edited(range: edit.range, replacement: edit.replacement, in: textView.text ?? "")
+            } else {
+                parent.controller.folds.validate(in: textView.text ?? "")
+            }
+            pendingFoldEdit = nil
             parent.text = textView.text
             restyle(textView)
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
+            // A caret never rests in folded lines: an arrow key steps over them.
+            let old = lastSelection
+            lastSelection = textView.selectedRange
+            if let moved = parent.controller.selectionMoved(from: old, to: textView.selectedRange, in: textView.text ?? "") {
+                textView.selectedRange = moved
+                return
+            }
             if parent.controller.selection != textView.selectedRange { parent.controller.selection = textView.selectedRange }
             refreshFocus(textView)
             suggestLinks(textView)
@@ -174,9 +204,11 @@ struct MarkdownEditorView: UIViewRepresentable {
             let selection = textView.selectedRange
             _ = focus.update(text: textView.text, selection: selection, unit: behavior.focus.unit)
             let extras = parent.marks.decorations(for: textView.text, authors: parent.authors)
-            MarkdownStyler.apply(to: textView.textStorage, style: style, extras: extras, dimmed: focus.dimmed)
+            let folds = parent.controller.folds.hidden(in: textView.text ?? "")
+            MarkdownStyler.apply(to: textView.textStorage, style: style, extras: extras, dimmed: focus.dimmed, hidden: folds.map(\.range))
             textView.typingAttributes = style.baseAttributes
             textView.selectedRange = selection
+            (textView as? ColumnTextView)?.show(folds)
             refreshFocus(textView)
         }
     }
@@ -219,6 +251,45 @@ final class ColumnTextView: UITextView {
     }
     static let verticalInset: CGFloat = 16
 
+    // MARK: Folded sections
+
+    private var folds: [Fold] = []
+    private var foldMarkers: [UIButton] = []
+
+    /// A "⋯ 12 lines" marker after each folded heading; a tap opens the section.
+    func show(_ folds: [Fold]) {
+        self.folds = folds
+        while foldMarkers.count > folds.count { foldMarkers.removeLast().removeFromSuperview() }
+        while foldMarkers.count < folds.count {
+            var look = UIButton.Configuration.gray()
+            look.buttonSize = .mini
+            look.cornerStyle = .capsule
+            let marker = UIButton(configuration: look, primaryAction: UIAction { [weak self] action in
+                guard let button = action.sender as? UIButton else { return }
+                self?.controller?.toggleFold(heading: button.tag)
+            })
+            marker.accessibilityIdentifier = "fold-marker"
+            marker.accessibilityHint = FoldMarker.hint
+            addSubview(marker)
+            foldMarkers.append(marker)
+        }
+        for (marker, fold) in zip(foldMarkers, folds) {
+            marker.configuration?.title = FoldMarker.title(fold)
+            marker.tag = fold.heading
+            marker.sizeToFit()
+        }
+        placeFoldMarkers()
+    }
+
+    private func placeFoldMarkers() {
+        guard let layout = textLayoutManager else { return }
+        for (marker, fold) in zip(foldMarkers, folds) {
+            guard let caret = layout.caretFrame(at: fold.headingEnd) else { continue }
+            marker.frame.origin = CGPoint(x: caret.maxX + textContainerInset.left + 10,
+                                          y: caret.midY + textContainerInset.top - marker.frame.height / 2)
+        }
+    }
+
     var columnWidth: CGFloat = 600 {
         didSet { if columnWidth != oldValue { setNeedsLayout() } }
     }
@@ -234,6 +305,7 @@ final class ColumnTextView: UITextView {
         let vertical = typewriter ? max(Self.verticalInset, bounds.height / 2) : Self.verticalInset
         let inset = UIEdgeInsets(top: vertical, left: margin, bottom: vertical, right: margin)
         if textContainerInset != inset { textContainerInset = inset }
+        if !foldMarkers.isEmpty { placeFoldMarkers() }
     }
 
     /// Scrolls so the caret's line sits in the middle of the screen.

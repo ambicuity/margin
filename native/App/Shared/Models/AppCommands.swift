@@ -21,6 +21,7 @@ enum AppCommands {
         var list: [AppCommand] = [
             AppCommand(id: "newDocument", title: String(localized: "New Document"), group: file, shortcut: "⌘N") { Task { await library.newDocument() } },
             AppCommand(id: "newFolder", title: String(localized: "New Folder"), group: file, shortcut: "⇧⌘N") { Task { await library.newFolder() } },
+            AppCommand(id: "newTab", title: String(localized: "New Tab"), group: file, shortcut: "⌘T") { library.palette = .tab },
             AppCommand(id: "import", title: String(localized: "Import…"), group: file) { library.fileRequest = .importFiles },
             AppCommand(id: "exportArchive", title: String(localized: "Export Library Archive…"), group: file) { library.fileRequest = .exportArchive },
             AppCommand(id: "restoreArchive", title: String(localized: "Restore Library Archive…"), group: file) { library.fileRequest = .restoreArchive },
@@ -33,6 +34,13 @@ enum AppCommands {
             AppCommand(id: "goRecents", title: String(localized: "Recents"), group: go) { library.place = .recents },
             AppCommand(id: "goTrash", title: String(localized: "Trash"), group: go) { library.place = .trash },
         ]
+        if library.tabs.ids.count > 1 {
+            list += [
+                AppCommand(id: "closeTab", title: String(localized: "Close Tab"), group: file, shortcut: "⌘W") { if let id = library.selection { library.closeTab(id) } },
+                AppCommand(id: "nextTab", title: String(localized: "Next Tab"), group: go, shortcut: "⌃⇥") { library.cycleTab(1) },
+                AppCommand(id: "previousTab", title: String(localized: "Previous Tab"), group: go, shortcut: "⌃⇧⇥") { library.cycleTab(-1) },
+            ]
+        }
         if lock.setting != .off {
             list.append(AppCommand(id: "lock", title: String(localized: "Lock Margin"), group: file, shortcut: "⌃⌘L") { lock.lockNow() })
         }
@@ -80,6 +88,10 @@ enum AppCommands {
                 AppCommand(id: "formatTable", title: String(localized: "Format Table"), group: format) { editor.controller.formatTable() },
                 AppCommand(id: "divider", title: String(localized: "Divider"), group: format) { editor.controller.insertBlock("---") },
             ]
+            let shortcuts: [FoldCommand: String] = [.fold: "⌥⌘←", .unfold: "⌥⌘→", .foldAll: "⌥⇧⌘←", .unfoldAll: "⌥⇧⌘→"]
+            list += FoldCommand.allCases.map { command in
+                AppCommand(id: "fold-\(command.rawValue)", title: command.title, group: view, shortcut: shortcuts[command] ?? "") { editor.controller.perform(command) }
+            }
             // The writer's snippets (Settings ▸ Snippets), by abbreviation and first line.
             let snippetsGroup = String(localized: "Snippets")
             list += SnippetStore.load().map { snippet in

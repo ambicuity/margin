@@ -60,6 +60,25 @@ public struct Library: Sendable {
         }
     }
 
+    /// Reads a document to edit it: as UTF-8, or not at all. Other encodings are refused rather
+    /// than decoded lossily (saving a lossy decode would destroy the original), and a file that
+    /// can't be read is an error, never an empty document. The Tauri app's `read_file`.
+    public func readForEditing(_ rel: String) throws(LibraryError) -> String {
+        let url = try LibraryPath.resolve(rel, in: root)
+        guard fm.fileExists(atPath: url.path) else { throw .missing(rel) }
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch {
+            throw .io(.kit("Can’t read \(rel): \(error.localizedDescription)"))
+        }
+        guard let text = String(data: data, encoding: .utf8) else { throw .notUTF8(LibraryPath.name(of: rel)) }
+        return text
+    }
+
+    public func exists(_ rel: String) -> Bool {
+        guard let url = try? LibraryPath.resolve(rel, in: root) else { return false }
+        return fm.fileExists(atPath: url.path)
+    }
+
     // MARK: Writing
 
     /// Saves `text` crash-safely (a sibling temp file renamed over the original), keeping
@@ -71,7 +90,7 @@ public struct Library: Sendable {
 
     func writeAtomic(_ url: URL, _ data: Data) throws(LibraryError) {
         let created = (try? fm.attributesOfItem(atPath: url.path))?[.creationDate] as? Date
-        let temp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).margin-saving")
+        let temp = temporaryURL(for: url)
         do {
             try data.write(to: temp)
             if let created { try? fm.setAttributes([.creationDate: created], ofItemAtPath: temp.path) }
@@ -84,6 +103,11 @@ public struct Library: Sendable {
             try? fm.removeItem(at: temp)
             throw .io("Can’t save \(url.lastPathComponent): \(error.localizedDescription)")
         }
+    }
+
+    /// A hidden sibling to write into, its own for every save (two saves never share one).
+    func temporaryURL(for url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString.prefix(8)).margin-saving")
     }
 
     /// A new document in `folder` with a free name based on `name`; returns its node.

@@ -65,6 +65,8 @@ extension Library {
                 try data.write(to: dest, options: .withoutOverwriting)
             }
         } catch {
+            // Nothing half-restored is left behind (the folder was made here, a moment ago).
+            try? fm.removeItem(at: target)
             throw failed(error.localizedDescription)
         }
         return folder
