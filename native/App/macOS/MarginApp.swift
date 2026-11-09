@@ -70,6 +70,12 @@ struct MoreCommands: Commands {
             Button("Listen") { editor?.listen() }
                 .disabled(editor == nil)
             Toggle("Smart Quotes", isOn: $smartQuotes)
+            Menu("Mark Selection As") {
+                ForEach(Author.allCases, id: \.self) { author in
+                    Button(author.label) { editor?.markSelection(author) }
+                }
+            }
+            .disabled(editor == nil || editor?.isPreviewing == true)
         }
         CommandMenu("Go") {
             Button("Back") { library.goBack() }
@@ -136,6 +142,14 @@ struct MarginCommands: Commands {
             command(.codeBlock, "c", [.command, .option])
             Divider()
             Button("Insert Image…") { editor?.insertImage() }
+                .disabled(editor == nil || editor?.isPreviewing == true)
+            Divider()
+            Button("Insert Table") { editor?.controller.insertBlock(TableEditing.newTable) }
+                .disabled(editor == nil || editor?.isPreviewing == true)
+            // ⌥⌘T is Task List here (Format Table's key in the Tauri app).
+            Button("Format Table") { editor?.controller.formatTable() }
+                .disabled(editor == nil || editor?.isPreviewing == true)
+            Button("Divider") { editor?.controller.insertBlock("---") }
                 .disabled(editor == nil || editor?.isPreviewing == true)
         }
         CommandGroup(after: .toolbar) {

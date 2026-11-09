@@ -11,10 +11,47 @@ struct DocumentListView: View {
     @State private var confirmEmpty = false
     @State private var savingSearch = false
     @State private var smartName = ""
+    /// The list's selection: one document is the open one; several are for the bulk bar.
+    @State private var selected: Set<String> = []
+    #if os(iOS)
+    @State private var editMode = EditMode.inactive
+    #endif
 
     var body: some View {
+        selectable
+            #if os(iOS)
+            // A tap of the Taptic Engine when something goes to the Trash (swipe, menu).
+            .sensoryFeedback(trigger: library.trash.count) { old, new in new > old ? .impact(weight: .medium) : nil }
+            #endif
+            // Files dropped on the list come into the folder shown (images as they are, Word and
+            // other documents as Markdown).
+            .dropDestination(for: URL.self) { urls, _ in
+                let files = urls.filter(\.isFileURL)
+                guard !files.isEmpty, library.place != .trash else { return false }
+                Task { await library.importFiles(files) }
+                return true
+            }
+            .alert("Save as Smart Folder", isPresented: $savingSearch) {
+                TextField("Name", text: $smartName)
+                Button("Save") { Task { await library.saveSmartFolder(named: smartName, query: library.query) } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("“\(library.query)” — it keeps finding new matches as you write.")
+            }
+            .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Name", text: $newName)
+                Button("Rename") {
+                    if let node = renaming { Task { await library.rename(node.id, to: newName) } }
+                    renaming = nil
+                }
+                Button("Cancel", role: .cancel) { renaming = nil }
+            }
+    }
+
+    /// The list, its title, search and toolbar. (Split from `body` so Swift type-checks it in time.)
+    var base: some View {
         @Bindable var library = library
-        Group {
+        return Group {
             if library.place == .trash {
                 TrashListView(confirmEmpty: $confirmEmpty)
             } else {
@@ -27,40 +64,31 @@ struct DocumentListView: View {
         #endif
         .searchable(text: $library.query, prompt: Text("Search"))
         .toolbar { toolbar }
-        // Files dropped on the list come into the folder shown (images as they are, Word and
-        // other documents as Markdown).
-        #if os(iOS)
-        // A tap of the Taptic Engine when something goes to the Trash (swipe, menu).
-        .sensoryFeedback(trigger: library.trash.count) { old, new in new > old ? .impact(weight: .medium) : nil }
-        #endif
-        .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
-            guard !files.isEmpty, library.place != .trash else { return false }
-            Task { await library.importFiles(files) }
-            return true
-        }
-        .alert("Save as Smart Folder", isPresented: $savingSearch) {
-            TextField("Name", text: $smartName)
-            Button("Save") { Task { await library.saveSmartFolder(named: smartName, query: library.query) } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("“\(library.query)” — it keeps finding new matches as you write.")
-        }
-        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Name", text: $newName)
-            Button("Rename") {
-                if let node = renaming { Task { await library.rename(node.id, to: newName) } }
-                renaming = nil
+    }
+
+    /// One selected document is the open one; several show the bulk bar.
+    var selectable: some View {
+        base
+            .onChange(of: selected) { _, now in
+                if now.count == 1, let only = now.first, library.selection != only { library.selection = only }
             }
-            Button("Cancel", role: .cancel) { renaming = nil }
-        }
+            .onChange(of: library.selection, initial: true) { _, open in
+                if let open, selected != [open] { selected = [open] }
+                if open == nil, selected.count == 1 { selected = [] }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if selected.count > 1 { BulkBar(ids: Array(selected)) { selected = [] } }
+            }
+            #if os(iOS)
+            .environment(\.editMode, $editMode)
+            #endif
     }
 
     var documents: some View {
         @Bindable var library = library
         let folders = library.folders(in: library.place)
         let docs = library.documents(in: library.place, sort: sort)
-        return List(selection: $library.selection) {
+        return List(selection: $selected) {
             // While searching: keep this search as a smart folder (it keeps finding new matches).
             if !library.query.isEmpty, library.place != .trash {
                 Button {
@@ -132,6 +160,10 @@ struct DocumentListView: View {
                         }
                     }
                     #if os(iOS)
+                    Button(editMode.isEditing ? "Done Selecting" : "Select Documents", systemImage: "checkmark.circle") {
+                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                        if !editMode.isEditing { selected = library.selection.map { [$0] } ?? [] }
+                    }
                     // The Mac has these in its File menu.
                     Divider()
                     Button("Import…", systemImage: "square.and.arrow.down") { library.fileRequest = .importFiles }
@@ -264,5 +296,40 @@ struct TrashListView: View {
         } message: { _ in
             Text("You can’t undo this.")
         }
+    }
+}
+
+/// Several documents selected: Favorite, Trash, or clear the selection (the Tauri app's bulk bar),
+/// floating in glass at the foot of the list.
+struct BulkBar: View {
+    @Environment(LibraryModel.self) private var library
+    let ids: [String]
+    let clear: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("\(ids.count) selected").font(.callout.weight(.medium)).monospacedDigit()
+            Spacer(minLength: 8)
+            Button("Favorite", systemImage: "star") {
+                let ids = ids
+                clear()
+                Task { await library.favoriteAll(ids) }
+            }
+            Button("Trash", systemImage: "trash", role: .destructive) {
+                let ids = ids
+                clear()
+                Task { await library.trashAll(ids) }
+            }
+            Button("Clear selection", systemImage: "xmark", action: clear)
+                .labelStyle(.iconOnly)
+        }
+        .buttonStyle(.glass)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bulk-bar")
     }
 }

@@ -137,10 +137,14 @@ enum MarkdownStyler {
 /// What the editor's buttons and menus act on: the text view on screen.
 @Observable
 final class EditorController {
+    /// The selection in the editor (UTF-16), kept by the text view's delegate: the one observed
+    /// thing here, so the outline and Statistics follow the caret without polling.
+    var selection = NSRange(location: 0, length: 0)
+
     #if os(macOS)
-    weak var textView: NSTextView?
+    @ObservationIgnored weak var textView: NSTextView?
     #else
-    weak var textView: UITextView?
+    @ObservationIgnored weak var textView: UITextView?
     #endif
 
     func perform(_ command: MarkdownCommand) {
@@ -155,11 +159,17 @@ final class EditorController {
 
     /// Files dropped or pasted on the text (the drop point, if known): images become content
     /// blocks there, documents come into the library. Set by the screen that shows the editor.
-    var receiveFiles: (([URL], Int?) -> Void)?
+    @ObservationIgnored var receiveFiles: (([URL], Int?) -> Void)?
     /// An image pasted as data (a screenshot, a copied picture), as PNG.
-    var receiveImage: ((Data) -> Void)?
+    @ObservationIgnored var receiveImage: ((Data) -> Void)?
     /// A [[wikilink]] clicked in the text: its name.
-    var openWikilink: ((String) -> Void)?
+    @ObservationIgnored var openWikilink: ((String) -> Void)?
+    /// Runs an assistant action on the selection (the editor's right-click ▸ AI), in the panel.
+    @ObservationIgnored var runAssistant: ((AssistantAction) -> Void)?
+    /// Marks the selection as written by someone (right-click and Edit ▸ Mark Selection As).
+    @ObservationIgnored var markSelection: ((Author) -> Void)?
+    /// Document names for a [[ being typed, best first.
+    @ObservationIgnored var wikilinkNames: ((String) -> [String])?
 
     /// The selected text, or nil when nothing is selected.
     var selectedText: String? {
@@ -173,10 +183,10 @@ final class EditorController {
     }
 
     /// Who the next change is by (the editor's authorship tracking reads it once).
-    var pendingAuthor: Author?
+    @ObservationIgnored var pendingAuthor: Author?
     /// iOS: a programmatic replace doesn't ask the delegate first, so the editor is told of the
     /// controller's own edits here (range, inserted UTF-16 length, author).
-    var willEdit: ((NSRange, Int, Author) -> Void)?
+    @ObservationIgnored var willEdit: ((NSRange, Int, Author) -> Void)?
 
     /// The selection, or the whole text when nothing is selected (what the assistant works on).
     func target() -> (range: NSRange, text: String)? {

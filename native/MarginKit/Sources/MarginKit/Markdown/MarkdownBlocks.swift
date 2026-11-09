@@ -187,6 +187,8 @@ struct BlockParser {
             rows.append(Array(row.prefix(header.count)))
             index += 1
         }
-        blocks.append(.table(header: header, alignments: alignments, rows: rows))
+        // Formula cells (=SUM(above)…) show their results wherever the table is shown.
+        let evaluated = TableFormulas.evaluate([header] + rows)
+        blocks.append(.table(header: header, alignments: alignments, rows: Array(evaluated.dropFirst())))
     }
 }

@@ -55,7 +55,8 @@ struct EditorScreen: View {
         EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
                       toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
                       export: { export($0) }, print: { printDocument() }, save: { document.save() }, insertImage: { insertingImage = true },
-                      toggleStatistics: { showStatistics() }, copyAs: { copy($0) }, listen: { listen() })
+                      toggleStatistics: { showStatistics() }, copyAs: { copy($0) }, listen: { listen() },
+                      markSelection: { markSelection($0) })
     }
 
     var countLabel: String { TextStats.label(words: document.words, goal: library.goal(for: document.id)) }
@@ -102,7 +103,8 @@ struct EditorScreen: View {
                 .labelsHidden()
                 .padding(10)
                 switch inspectorTab {
-                case .outline: OutlineView(text: document.text) { controller.reveal($0.location); isPreviewing = false }
+                case .outline: OutlineView(text: document.text, controller: controller, onSelect: { controller.reveal($0.location); isPreviewing = false },
+                                           onMove: moveSection)
                 case .assistant: AssistantView(model: assistant, controller: controller, onSettings: openSettings)
                 case .statistics: StatisticsView(text: document.text, controller: controller)
                 }
@@ -110,16 +112,7 @@ struct EditorScreen: View {
             .inspectorColumnWidth(min: 220, ideal: 300, max: 420)
         }
         #else
-        .sheet(isPresented: $showingOutline) {
-            NavigationStack {
-                OutlineView(text: document.text) { item in
-                    isPreviewing = false
-                    showingOutline = false
-                    DispatchQueue.main.async { controller.reveal(item.location) }
-                }
-            }
-            .presentationDetents([.medium, .large])
-        }
+        .sheet(isPresented: $showingOutline) { outlineSheet }
         .sheet(isPresented: $showingStatistics) {
             NavigationStack {
                 StatisticsView(text: document.text, controller: controller)
@@ -252,10 +245,50 @@ struct EditorScreen: View {
                 library.notice = String(localized: "No document named “\(name)”")
             }
         }
+        controller.markSelection = { markSelection($0) }
+        controller.runAssistant = { action in
+            isPreviewing = false
+            #if os(macOS)
+            inspectorTab = .assistant
+            #endif
+            showingAssistant = true
+            assistant.run(action, controller: controller)
+        }
+        let id = document.id
+        controller.wikilinkNames = { query in
+            let files = library.nodes.filter { $0.isFile && LibraryPath.isText($0.name) }.map { (id: $0.id, name: $0.name) }
+            return Wikilinks.suggestions(query, in: files, excluding: id).map { LibraryPath.title(of: $0.name) }
+        }
         if let reveal = library.pendingReveal, reveal.id == document.id {
             library.pendingReveal = nil
             isPreviewing = false
             DispatchQueue.main.async { controller.select(reveal.range) }
+        }
+    }
+
+    #if os(iOS)
+    var outlineSheet: some View {
+        NavigationStack {
+            OutlineView(text: document.text, controller: controller, onSelect: { item in
+                isPreviewing = false
+                showingOutline = false
+                DispatchQueue.main.async { controller.reveal(item.location) }
+            }, onMove: moveSection)
+        }
+        .presentationDetents([.medium, .large])
+    }
+    #endif
+
+    /// A section moved in the outline: through the editor (one Undo puts it back), or straight into
+    /// the text while the preview is showing.
+    func moveSection(_ moved: Sections.Moved) {
+        if !isPreviewing, controller.textView != nil {
+            let length = ((controller.textAndSelection?.0 ?? document.text) as NSString).length
+            controller.apply(TextEdit(range: NSRange(location: 0, length: length), replacement: moved.text,
+                                      selection: NSRange(location: moved.offset, length: 0)))
+            controller.reveal(moved.offset)
+        } else {
+            document.text = moved.text
         }
     }
 
@@ -443,6 +476,7 @@ struct EditorActions {
     var toggleStatistics: () -> Void = {}
     var copyAs: (CopyAs.Kind) -> Void = { _ in }
     var listen: () -> Void = {}
+    var markSelection: (Author) -> Void = { _ in }
 }
 
 extension FocusedValues {

@@ -46,6 +46,7 @@ struct SettingsForm: View {
             } footer: {
                 Text("The template sets the type of the preview and of every export. The PDF and print options add a title page, the title at the top of each page, and “3 of 12” at the foot.")
             }
+            SnippetsSection()
             PrivacySection(lock: lock)
             AutomationSection()
             Section {

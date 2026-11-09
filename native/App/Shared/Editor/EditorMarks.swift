@@ -63,6 +63,15 @@ extension PartOfSpeech {
 }
 
 extension Author {
+    /// For AppKit menus, which take a String.
+    var name: String {
+        switch self {
+        case .human: String(localized: "Human")
+        case .ai: String(localized: "AI")
+        case .reference: String(localized: "Reference")
+        }
+    }
+
     var label: LocalizedStringKey {
         switch self {
         case .human: "Human"

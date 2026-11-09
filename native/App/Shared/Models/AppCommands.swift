@@ -75,6 +75,19 @@ enum AppCommands {
                 AppCommand(id: "format-\(command)", title: command.title, group: format) { editor.controller.perform(command) }
             }
             list.append(AppCommand(id: "insertImage", title: String(localized: "Insert Image…"), group: format) { editor.insertImage() })
+            list += [
+                AppCommand(id: "insertTable", title: String(localized: "Insert Table"), group: format) { editor.controller.insertBlock(TableEditing.newTable) },
+                AppCommand(id: "formatTable", title: String(localized: "Format Table"), group: format) { editor.controller.formatTable() },
+                AppCommand(id: "divider", title: String(localized: "Divider"), group: format) { editor.controller.insertBlock("---") },
+            ]
+            // The writer's snippets (Settings ▸ Snippets), by abbreviation and first line.
+            let snippetsGroup = String(localized: "Snippets")
+            list += SnippetStore.load().map { snippet in
+                let first = snippet.text.split(separator: "\n").first.map { String($0.prefix(40)) } ?? ""
+                return AppCommand(id: "snippet-\(snippet.abbr)", title: "\(snippet.abbr) — \(first)", group: snippetsGroup, shortcut: "⇥") {
+                    editor.controller.insert(snippet)
+                }
+            }
         }
         return list
     }

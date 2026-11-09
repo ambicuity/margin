@@ -91,6 +91,11 @@ struct MarkdownEditorView: UIViewRepresentable {
         }
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+            // Tab (a hardware keyboard) and Return: snippets, tables and lists first (EditorKeys).
+            if range.length == 0, text == "\t" || text == "\n", textView.markedTextRange == nil,
+               parent.controller.handle(text == "\t" ? .tab : .newline) {
+                return false
+            }
             pendingEdit = (range, text.utf16.count, parent.controller.pendingAuthor ?? .human)
             return true
         }
@@ -106,6 +111,7 @@ struct MarkdownEditorView: UIViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
+            if parent.controller.selection != textView.selectedRange { parent.controller.selection = textView.selectedRange }
             refreshFocus(textView)
         }
 
@@ -147,6 +153,15 @@ final class ColumnTextView: UITextView {
         super.paste(sender)
         controller?.pendingAuthor = nil
     }
+
+    /// Shift-Tab on a hardware keyboard: the previous table cell.
+    override var keyCommands: [UIKeyCommand]? {
+        let back = UIKeyCommand(input: "\t", modifierFlags: .shift, action: #selector(previousCell))
+        back.wantsPriorityOverSystemBehavior = true
+        return (super.keyCommands ?? []) + [back]
+    }
+
+    @objc private func previousCell() { _ = controller?.handle(.backtab) }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if action == #selector(paste(_:)), UIPasteboard.general.hasImages, controller?.receiveImage != nil { return true }

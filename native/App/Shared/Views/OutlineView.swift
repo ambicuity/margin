@@ -1,26 +1,55 @@
 import MarginKit
 import SwiftUI
 
-/// The document's headings; choosing one puts the caret there. An inspector on the Mac and
-/// iPad, a sheet on iPhone.
+/// The document's headings; choosing one puts the caret there. The section the caret is in is
+/// marked; a section moves — with its subsections — by dragging its heading before another, from
+/// its context menu, or with ⌥↑ ⌥↓ (the Tauri app's outline). An inspector on the Mac and iPad, a
+/// sheet on iPhone.
 struct OutlineView: View {
     let text: String
+    var controller: EditorController?
     var onSelect: (OutlineItem) -> Void
+    /// Puts the moved text in (through the editor, so it can be undone).
+    var onMove: (Sections.Moved) -> Void = { _ in }
 
     var body: some View {
         let items = Outline.items(text)
-        List(items) { item in
-            Button {
-                onSelect(item)
-            } label: {
-                Text(item.title)
-                    .font(item.level == 1 ? .headline : .body)
-                    .foregroundStyle(item.level > 2 ? .secondary : .primary)
-                    .padding(.leading, CGFloat(item.level - 1) * 14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
+        // The editor publishes its selection, so the mark follows the caret.
+        let current = controller.map { Sections.current(items, caret: $0.selection.location) } ?? -1
+        Group {
+            List(Array(items.enumerated()), id: \.element.id) { index, item in
+                Button {
+                    onSelect(item)
+                } label: {
+                    Text(item.title)
+                        .font(item.level == 1 ? .headline : .body)
+                        .foregroundStyle(item.level > 2 ? .secondary : .primary)
+                        .padding(.leading, CGFloat(item.level - 1) * 14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(index == current ? Color.marginAccent.opacity(0.15) : Color.clear)
+                .accessibilityAddTraits(index == current ? .isSelected : [])
+                .contextMenu {
+                    Button("Move Section Up", systemImage: "arrow.up") { step(items, index, down: false) }
+                        .disabled(Sections.step(text, items, index, down: false) == nil)
+                    Button("Move Section Down", systemImage: "arrow.down") { step(items, index, down: true) }
+                        .disabled(Sections.step(text, items, index, down: true) == nil)
+                }
+                .draggable(String(item.location))
+                .dropDestination(for: String.self) { dropped, _ in
+                    guard let from = dropped.first.flatMap(Int.init), let source = items.firstIndex(where: { $0.location == from }),
+                          let moved = Sections.move(text, items, source, before: item.location) else { return false }
+                    onMove(moved)
+                    return true
+                }
             }
-            .buttonStyle(.plain)
+            .onKeyPress(keys: [.upArrow, .downArrow], phases: .down) { press in
+                guard press.modifiers.contains(.option), current >= 0 else { return .ignored }
+                step(items, current, down: press.key == .downArrow)
+                return .handled
+            }
         }
         .overlay {
             if items.isEmpty {
@@ -29,6 +58,10 @@ struct OutlineView: View {
         }
         .navigationTitle("Outline")
         .accessibilityIdentifier("outline")
+    }
+
+    private func step(_ items: [OutlineItem], _ index: Int, down: Bool) {
+        if let moved = Sections.step(text, items, index, down: down) { onMove(moved) }
     }
 }
 

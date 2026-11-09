@@ -93,6 +93,16 @@ struct MarkdownEditorView: NSViewRepresentable {
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
+        /// Tab, Shift-Tab and Return: snippets, tables and lists first (EditorKeys).
+        func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            switch selector {
+            case #selector(NSResponder.insertTab(_:)): return parent.controller.handle(.tab)
+            case #selector(NSResponder.insertBacktab(_:)): return parent.controller.handle(.backtab)
+            case #selector(NSResponder.insertNewline(_:)): return parent.controller.handle(.newline)
+            default: return false
+            }
+        }
+
         /// A click on a [[wikilink]] opens its document; other links go to the system.
         func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
             guard let url = link as? URL, let name = WikilinkURL.name(url) else { return false }
@@ -126,10 +136,26 @@ struct MarkdownEditorView: NSViewRepresentable {
             }
             parent.text = textView.string
             restyle(textView)
+            // Typing [[ offers the library's documents (the system's completion list).
+            let caret = textView.selectedRange().location
+            if caret >= 2, (textView.string as NSString).substring(with: NSRange(location: caret - 2, length: 2)) == "[[" {
+                DispatchQueue.main.async { textView.complete(nil) }
+            }
+        }
+
+        /// Inside an unclosed [[: the documents whose names match what's typed (the Tauri app's ranking).
+        func textView(_ textView: NSTextView, completions words: [String], forPartialWordRange charRange: NSRange,
+                      indexOfSelectedItem index: UnsafeMutablePointer<Int>?) -> [String] {
+            guard Wikilinks.openLink(in: textView.string, at: textView.selectedRange().location) != nil,
+                  let names = parent.controller.wikilinkNames else { return words }
+            let query = (textView.string as NSString).substring(with: charRange)
+            index?.pointee = 0
+            return names(query)
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
+            if parent.controller.selection != textView.selectedRange() { parent.controller.selection = textView.selectedRange() }
             refreshFocus(textView)
         }
 
@@ -178,6 +204,54 @@ final class ColumnTextView: NSTextView {
         var done = false
         asReference { done = super.performDragOperation(sender) }
         return done
+    }
+
+    /// Right-click: the system's items, then AI › (the assistant's actions on the selection) and
+    /// Mark Selection As › — the Tauri app's editor menu.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        guard let controller else { return menu }
+        menu.addItem(.separator())
+        if let run = controller.runAssistant {
+            let ai = NSMenu()
+            let actions: [AssistantAction] = [.proofread, .shorten, .simplify, .rewrite, .clarify, .concise, .formal, .paraphrase]
+            for action in actions { ai.addItem(menuItem(action.title) { run(action) }) }
+            let tones = NSMenu()
+            for tone in AssistantAction.Tone.allCases { tones.addItem(menuItem(tone.title) { run(.tone(tone)) }) }
+            let toneItem = NSMenuItem(title: String(localized: "Change Tone"), action: nil, keyEquivalent: "")
+            toneItem.submenu = tones
+            ai.addItem(toneItem)
+            ai.addItem(.separator())
+            ai.addItem(menuItem(AssistantAction.continueWriting.title) { run(.continueWriting) })
+            ai.addItem(menuItem(AssistantAction.summarize.title) { run(.summarize) })
+            let aiItem = NSMenuItem(title: String(localized: "AI"), action: nil, keyEquivalent: "")
+            aiItem.submenu = ai
+            menu.addItem(aiItem)
+        }
+        if let mark = controller.markSelection, selectedRange().length > 0 {
+            let marks = NSMenu()
+            for author in Author.allCases { marks.addItem(menuItem(author.name) { mark(author) }) }
+            let markItem = NSMenuItem(title: String(localized: "Mark Selection As"), action: nil, keyEquivalent: "")
+            markItem.submenu = marks
+            menu.addItem(markItem)
+        }
+        return menu
+    }
+
+    /// In an unclosed [[, completion covers everything typed after it (spaces included).
+    override var rangeForUserCompletion: NSRange {
+        let caret = selectedRange().location
+        if let open = Wikilinks.openLink(in: string, at: caret) {
+            return NSRange(location: open.start, length: caret - open.start)
+        }
+        return super.rangeForUserCompletion
+    }
+
+    /// A chosen document name closes the link.
+    override func insertCompletion(_ word: String, forPartialWordRange charRange: NSRange, movement: Int, isFinal flag: Bool) {
+        let inLink = Wikilinks.openLink(in: string, at: selectedRange().location) != nil
+        let accepted = flag && movement != NSTextMovement.cancel.rawValue && inLink
+        super.insertCompletion(accepted ? word + "]]" : word, forPartialWordRange: charRange, movement: movement, isFinal: flag)
     }
 
     /// A click below the last line puts the caret at the very end (the Tauri app's), not on the
@@ -256,4 +330,20 @@ final class ColumnTextView: NSTextView {
         clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: max(0, y)))
         enclosingScrollView?.reflectScrolledClipView(clip)
     }
+}
+
+/// A menu item that runs a closure (its target, kept alive by the item).
+@MainActor
+func menuItem(_ title: String, _ block: @escaping () -> Void) -> NSMenuItem {
+    let target = MenuAction(block)
+    let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
+    item.target = target
+    item.representedObject = target
+    return item
+}
+
+final class MenuAction: NSObject {
+    private let block: () -> Void
+    init(_ block: @escaping () -> Void) { self.block = block }
+    @objc func run() { block() }
 }

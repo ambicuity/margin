@@ -8,17 +8,17 @@ struct StatisticsView: View {
     let controller: EditorController
 
     var body: some View {
-        // The selection isn't observable from the text view, so it's read twice a second.
-        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            let selection = controller.selectedText.map(DocumentStatistics.init)
-            Form {
-                Section("Document") { rows(DocumentStatistics(text)) }
-                if let selection {
-                    Section("Selection") { rows(selection) }
-                }
+        // The editor publishes its selection, so this follows the caret.
+        let range = controller.selection
+        let selection = range.length > 0 && NSMaxRange(range) <= (text as NSString).length
+            ? DocumentStatistics((text as NSString).substring(with: range)) : nil
+        Form {
+            Section("Document") { rows(DocumentStatistics(text)) }
+            if let selection {
+                Section("Selection") { rows(selection) }
             }
-            .formStyle(.grouped)
         }
+        .formStyle(.grouped)
         .navigationTitle("Statistics")
     }
 

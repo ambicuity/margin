@@ -71,7 +71,7 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   String Catalog complete in all 11 languages, with each language's plural forms and the
   English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 19): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 29): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
@@ -210,6 +210,22 @@ text's language · **Smart Quotes** (Edit menu and palette; on by default, as in
 markup bar, a tap of the Taptic Engine when something goes to the Trash, and on the Mac a click
 below the text puts the caret at its end. The Format menu, palette and markup bar's VoiceOver
 labels are now in the writer's language (they were English).
+
+## What phase 9 adds
+
+**Snippets** (Settings ▸ Snippets): type an abbreviation and press Tab for its text, or choose
+it in the palette; {date}, {time} and {cursor} are filled in · **Lists continue**: Return after
+`- item` starts the next one (numbers count up, a ticked task starts unticked, quotes carry on);
+Return on an empty item ends the list · **Smart tables**: Tab and Shift-Tab tidy a pipe table and
+select the next or previous cell (Tab in the last cell adds a row), Return adds a row (or leaves
+the table from an empty last row), Format ▸ Insert Table, Format Table, Divider ·
+**Table formulas**: `=SUM(above)`, AVERAGE, COUNT, MIN, MAX over `above` or `left` show their
+results in the preview and every export · **The outline** marks the section the caret is in and
+moves a section with its subsections — drag a heading, its context menu, or ⌥↑ ⌥↓ ·
+**[[ suggestions** on the Mac: typing `[[` offers the library's documents (the system's
+completion list) and closes the link · **Right-click ▸ AI** on the Mac: the assistant's actions on
+the selection; **Mark Selection As** in the right-click and Edit menus · **Several documents at
+once**: ⌘-click on the Mac, Select Documents on iOS; a glass bar favorites or trashes them all.
 
 ## Languages
 

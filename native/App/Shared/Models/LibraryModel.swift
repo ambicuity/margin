@@ -170,6 +170,21 @@ final class LibraryModel {
 
     func toggleFavorite(_ id: String) async { await changeMeta { $0.togglingFavorite(id) } }
 
+    /// The bulk bar: every one becomes a favorite (ones that are already stay).
+    func favoriteAll(_ ids: [String]) async {
+        let adding = ids.filter { !isFavorite($0) }
+        await changeMeta { meta in adding.reduce(meta) { $0.togglingFavorite($1) } }
+    }
+
+    /// The bulk bar: all to the Trash, in one change.
+    func trashAll(_ ids: [String]) async {
+        if let selection, ids.contains(selection) { self.selection = nil }
+        await change { lib in
+            for id in ids { _ = try lib.moveToTrash(id) }
+            return nil
+        }
+    }
+
     func setGoal(_ words: Int, for id: String) async { await changeMeta { $0.settingGoal(UInt32(max(0, words)), for: id) } }
 
     func saveSmartFolder(named name: String, query: String) async {
