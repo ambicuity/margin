@@ -227,6 +227,26 @@ final class EditorController {
         return range.length > 0 ? (text as NSString).substring(with: range) : nil
     }
 
+    /// The first line showing in the editor (0-based), for Split Preview; kept only while
+    /// `reportsScroll` is on.
+    var topLine = 0
+    @ObservationIgnored var reportsScroll = false
+
+    /// The editor scrolled: the character at the top of what shows.
+    func scrolled(toCharacter index: Int) {
+        guard reportsScroll, let (text, _) = textAndSelection else { return }
+        let ns = text as NSString
+        var line = 0, at = 0
+        let end = min(max(0, index), ns.length)
+        while at < end {
+            let found = ns.range(of: "\n", range: NSRange(location: at, length: end - at))
+            if found.location == NSNotFound { break }
+            line += 1
+            at = found.location + 1
+        }
+        if line != topLine { topLine = line }
+    }
+
     /// The folded sections (View ▸ Fold Section), and the editor's way to draw them again.
     @ObservationIgnored var folds = Folds()
     @ObservationIgnored var showFolds: (() -> Void)?

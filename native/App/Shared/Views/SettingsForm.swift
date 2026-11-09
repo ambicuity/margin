@@ -31,6 +31,7 @@ struct SettingsForm: View {
                 Picker("Line Width", selection: $lineWidth) {
                     ForEach(LineWidth.allCases) { Text($0.label).tag($0) }
                 }
+                InterfaceLanguageRow()
             }
             WritingChecksSection()
             AISettingsSection()
@@ -84,3 +85,57 @@ struct SettingsForm: View {
         .libraryFilePanels($folderRequest, library: library)
     }
 }
+
+/// Settings ▸ Appearance ▸ Interface language. Like other Apple apps, Margin speaks the language
+/// chosen for it by the system; this row says which, and opens the place to change it.
+struct InterfaceLanguageRow: View {
+    @Environment(\.openURL) private var openURL
+
+    var language: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return (Locale(identifier: code).localizedString(forIdentifier: code) ?? code).localizedCapitalized
+    }
+
+    var body: some View {
+        LabeledContent {
+            Button("Change…") { openURL(Self.settingsURL) }
+        } label: {
+            Text("Interface language")
+            #if os(macOS)
+            Text("\(language), as set for Margin on this Mac. A change applies when Margin opens again.")
+            #else
+            Text("\(language), as set for Margin in the Settings app. A change applies when Margin opens again.")
+            #endif
+        }
+    }
+
+    static var settingsURL: URL {
+        #if os(macOS)
+        URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")!
+        #else
+        URL(string: UIApplication.openSettingsURLString)!
+        #endif
+    }
+}
+
+#if os(macOS)
+/// The writer's settings in the Tauri app, brought over once: each choice they haven't made here
+/// yet (a setting already changed in this app is left alone). The Tauri app's file isn't touched.
+enum SettingsCarryOver {
+    static let doneKey = "tauriSettingsCarriedOver"
+    static var file: URL {
+        URL.applicationSupportDirectory.appendingPathComponent("engineer.riteshrana.margin/settings.json")
+    }
+
+    static func runOnce(defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: doneKey) else { return }
+        defaults.set(true, forKey: doneKey)
+        guard let data = try? Data(contentsOf: file) else { return }
+        // Only what is saved for this app counts as chosen (not launch arguments or defaults).
+        let chosen = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        for (key, value) in TauriSettings.native(from: data) where chosen[key] == nil {
+            defaults.set(value.propertyList, forKey: key)
+        }
+    }
+}
+#endif

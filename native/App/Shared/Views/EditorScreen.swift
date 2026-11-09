@@ -23,6 +23,10 @@ struct EditorScreen: View {
     @AppStorage(SettingsKey.syntaxOn) private var syntaxOn = false
     @AppStorage(SettingsKey.syntaxKinds) private var syntaxKinds = "adjective,noun,adverb,verb,conjunction"
     @AppStorage(SettingsKey.hiddenAuthors) private var hiddenAuthors = ""
+    @AppStorage(SettingsKey.styleLanguage) private var styleLanguage = "auto"
+    @AppStorage(SettingsKey.previewPaged) private var previewPaged = false
+    @AppStorage(SettingsKey.previewSplit) private var previewSplit = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var assistant = AssistantModel()
     @State private var showingAssistant = false
     @State private var inspectorTab = InspectorTab.outline
@@ -45,13 +49,13 @@ struct EditorScreen: View {
 
     /// What the editor marks, from Settings (re-read whenever one of them changes).
     var marks: EditorMarks {
-        _ = (styleCheck, styleKinds, styleWords, syntaxOn, syntaxKinds, hiddenAuthors)
+        _ = (styleCheck, styleKinds, styleWords, syntaxOn, syntaxKinds, hiddenAuthors, styleLanguage)
         return EditorMarks.fromSettings()
     }
 
     /// What the menus and the palette act on.
     var actions: EditorActions {
-        EditorActions(controller: controller, togglePreview: { isPreviewing.toggle() }, isPreviewing: isPreviewing,
+        EditorActions(controller: controller, togglePreview: { togglePreview() }, isPreviewing: editorHidden, isShowingPreview: isPreviewing,
                       toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
                       export: { export($0) }, print: { printDocument() }, save: { document.save() }, insertImage: { insertingImage = true },
                       toggleStatistics: { showStatistics() }, copyAs: { copy($0) }, listen: { listen() },
@@ -73,23 +77,20 @@ struct EditorScreen: View {
                     .accessibilityIdentifier("load-problem")
             } else if !document.isLoaded {
                 Color.clear
-            } else if isPreviewing {
-                PreviewView(text: document.text, template: template, folderURL: library.url(document.id).deletingLastPathComponent(), libraryURL: library.library.root,
-                            maxWidth: EditorStyle(font: font, size: fontSize).characterWidth * CGFloat(lineWidth.rawValue)) {
-                    document.toggleTask(onLine: $0)
+            } else if isSplit {
+                // Split Preview: write on the left, read on the right; the preview follows the editor.
+                HStack(spacing: 0) {
+                    editor
+                    Divider()
+                    preview(following: controller.topLine)
                 }
-                .environment(\.openURL, OpenURLAction { url in
-                    guard let name = WikilinkURL.name(url) else { return .systemAction }
-                    controller.openWikilink?(name)
-                    return .handled
-                })
+            } else if isPreviewing {
+                preview(following: nil)
             } else {
-                MarkdownEditorView(text: $document.text, authors: $document.authors, marks: marks, spelling: spelling, grammar: grammar, smartQuotes: smartQuotes,
-                                   style: EditorStyle(font: font, size: fontSize), lineWidth: lineWidth.rawValue,
-                                   behavior: EditorBehavior(focus: focus, typewriter: typewriter), controller: controller)
-                    .ignoresSafeArea(.container, edges: .bottom)
+                editor
             }
         }
+        .onChange(of: isSplit, initial: true) { _, split in controller.reportsScroll = split }
         // Two or more open documents: their tabs, above the page.
         .safeAreaInset(edge: .top, spacing: 0) {
             if library.tabs.ids.count > 1 { TabStrip() }
@@ -116,7 +117,7 @@ struct EditorScreen: View {
                 .labelsHidden()
                 .padding(10)
                 switch inspectorTab {
-                case .outline: OutlineView(text: document.text, controller: controller, onSelect: { controller.reveal($0.location); isPreviewing = false },
+                case .outline: OutlineView(text: document.text, controller: controller, onSelect: { controller.reveal($0.location); showEditor() },
                                            onMove: moveSection)
                 case .assistant: AssistantView(model: assistant, controller: controller, onSettings: openSettings)
                 case .statistics: StatisticsView(text: document.text, controller: controller)
@@ -188,6 +189,56 @@ struct EditorScreen: View {
         }
     }
 
+    /// Side by side needs room: always on the Mac, on iPad at full width, never on iPhone.
+    var isSplit: Bool {
+        #if os(macOS)
+        isPreviewing && previewSplit
+        #else
+        isPreviewing && previewSplit && sizeClass == .regular
+        #endif
+    }
+
+    /// The preview alone is showing: nothing to format, find in or insert into.
+    var editorHidden: Bool { isPreviewing && !isSplit }
+
+    /// A jump into the text (the outline, a link, the assistant) shows the editor.
+    func showEditor() {
+        if !isSplit { isPreviewing = false }
+    }
+
+    func togglePreview() {
+        if !isPreviewing { document.save() }
+        isPreviewing.toggle()
+    }
+
+    var editor: some View {
+        @Bindable var document = document
+        return MarkdownEditorView(text: $document.text, authors: $document.authors, marks: marks, spelling: spelling, grammar: grammar, smartQuotes: smartQuotes,
+                                  style: EditorStyle(font: font, size: fontSize), lineWidth: lineWidth.rawValue,
+                                  behavior: EditorBehavior(focus: focus, typewriter: typewriter), controller: controller)
+            .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    /// The preview: the typeset page, or the PDF's pages (View ▸ Preview as).
+    @ViewBuilder
+    func preview(following line: Int?) -> some View {
+        if previewPaged {
+            PDFPreview(text: document.text, template: template) {
+                Exporter.data(.pdf, title: document.title, text: document.text, id: document.id, library: library.library)
+            }
+        } else {
+            PreviewView(text: document.text, template: template, folderURL: library.url(document.id).deletingLastPathComponent(), libraryURL: library.library.root,
+                        maxWidth: EditorStyle(font: font, size: fontSize).characterWidth * CGFloat(lineWidth.rawValue), followLine: line) {
+                document.toggleTask(onLine: $0)
+            }
+            .environment(\.openURL, OpenURLAction { url in
+                guard let name = WikilinkURL.name(url) else { return .systemAction }
+                controller.openWikilink?(name)
+                return .handled
+            })
+        }
+    }
+
     var viewMenu: some View {
         Menu("View", systemImage: "eye") {
             Picker("Focus", selection: $focus) {
@@ -195,9 +246,21 @@ struct EditorScreen: View {
             }
             Toggle("Typewriter", systemImage: "character.cursor.ibeam", isOn: $typewriter)
             Divider()
-            Picker("Template", selection: $template) {
+            // Submenus, so the menu stays short enough for an iPhone's screen.
+            Picker("Template", systemImage: "textformat", selection: $template) {
                 ForEach(Template.allCases) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.menu)
+            Picker("Preview", systemImage: "doc.richtext", selection: $previewPaged) {
+                Text("Web").tag(false)
+                Text("PDF").tag(true)
+            }
+            .pickerStyle(.menu)
+            #if os(macOS)
+            Toggle("Split Preview", systemImage: "rectangle.split.2x1", isOn: $previewSplit)
+            #else
+            if sizeClass == .regular { Toggle("Split Preview", systemImage: "rectangle.split.2x1", isOn: $previewSplit) }
+            #endif
             Divider()
             Button("Outline", systemImage: "list.bullet.indent") { showOutline() }
             Menu("Sections", systemImage: "rectangle.compress.vertical") {
@@ -205,7 +268,7 @@ struct EditorScreen: View {
                     Button(command.title, systemImage: command.symbol) { controller.perform(command) }
                 }
             }
-            .disabled(isPreviewing)
+            .disabled(editorHidden)
             Divider()
             Menu("Style Check", systemImage: "text.badge.checkmark") {
                 Toggle("Style Check", isOn: $styleCheck)
@@ -260,7 +323,7 @@ struct EditorScreen: View {
         }
         controller.markSelection = { markSelection($0) }
         controller.runAssistant = { action in
-            isPreviewing = false
+            showEditor()
             #if os(macOS)
             inspectorTab = .assistant
             #endif
@@ -278,7 +341,7 @@ struct EditorScreen: View {
         }
         if let reveal = library.pendingReveal, reveal.id == document.id {
             library.pendingReveal = nil
-            isPreviewing = false
+            showEditor()
             DispatchQueue.main.async { controller.select(reveal.range) }
         }
     }
@@ -287,7 +350,7 @@ struct EditorScreen: View {
     var outlineSheet: some View {
         NavigationStack {
             OutlineView(text: document.text, controller: controller, onSelect: { item in
-                isPreviewing = false
+                showEditor()
                 showingOutline = false
                 DispatchQueue.main.async { controller.reveal(item.location) }
             }, onMove: moveSection)
@@ -299,7 +362,7 @@ struct EditorScreen: View {
     /// A section moved in the outline: through the editor (one Undo puts it back), or straight into
     /// the text while the preview is showing.
     func moveSection(_ moved: Sections.Moved) {
-        if !isPreviewing, controller.textView != nil {
+        if !editorHidden, controller.textView != nil {
             let length = ((controller.textAndSelection?.0 ?? document.text) as NSString).length
             controller.apply(TextEdit(range: NSRange(location: 0, length: length), replacement: moved.text,
                                       selection: NSRange(location: moved.offset, length: 0)))
@@ -323,19 +386,19 @@ struct EditorScreen: View {
 
     /// Edit ▸ Copy as HTML / Rich Text: the selection, or the whole document.
     func copy(_ kind: CopyAs.Kind) {
-        let selection = isPreviewing ? nil : controller.selectedText
+        let selection = editorHidden ? nil : controller.selectedText
         let lib = library.library, id = document.id
         library.notice = CopyAs.copy(kind, markdown: selection ?? document.text, isSelection: selection != nil) { lib.embed($0, from: id) }
     }
 
     /// Edit ▸ Listen: the selection, or the whole document, aloud; again to stop.
     func listen() {
-        let selection = isPreviewing ? nil : controller.selectedText
+        let selection = editorHidden ? nil : controller.selectedText
         Listener.shared.toggle(selection ?? document.text)
     }
 
     func showAssistant() {
-        isPreviewing = false
+        showEditor()
         #if os(macOS)
         if showingOutline || showingAssistant || showingStatistics, inspectorTab == .assistant { showingOutline = false; showingAssistant = false; showingStatistics = false; return }
         inspectorTab = .assistant
@@ -370,10 +433,10 @@ struct EditorScreen: View {
                 showingVersions = true
             }
             Button("Insert Image…", systemImage: "photo.badge.plus") { insertingImage = true }
-                .disabled(isPreviewing)
+                .disabled(editorHidden)
             #if os(iOS)
             PhotoInsertButton(document: document.id, controller: controller)
-                .disabled(isPreviewing)
+                .disabled(editorHidden)
             #endif
             Button("Statistics", systemImage: "chart.bar.xaxis") { showStatistics() }
             Button("Copy as HTML", systemImage: "chevron.left.forwardslash.chevron.right") { copy(.html) }
@@ -387,7 +450,7 @@ struct EditorScreen: View {
                     Button(author.label) { markSelection(author) }
                 }
             }
-            .disabled(isPreviewing)
+            .disabled(editorHidden)
             Divider()
             Menu("Export", systemImage: "square.and.arrow.up.on.square") {
                 ForEach(ExportFormat.allCases) { format in
@@ -417,7 +480,7 @@ struct EditorScreen: View {
                     .buttonStyle(.glassProminent)
                     .tint(.marginAccent)
             } else {
-                Button("Preview", systemImage: "play.fill") { document.save(); isPreviewing = true }
+                Button("Preview", systemImage: "play.fill") { togglePreview() }
             }
         }
         .accessibilityIdentifier("preview-toggle")
@@ -429,7 +492,7 @@ struct EditorScreen: View {
         ToolbarItemGroup(placement: .primaryAction) {
             viewMenu
             Button("Find", systemImage: "magnifyingglass") { controller.find(replacing: false) }
-                .disabled(isPreviewing)
+                .disabled(editorHidden)
             Button("Assistant", systemImage: "sparkles") { showAssistant() }
             documentMenu
         }
@@ -447,7 +510,7 @@ struct EditorScreen: View {
         ToolbarItemGroup(placement: .bottomBar) {
             viewMenu
             Button("Find", systemImage: "magnifyingglass") { controller.find(replacing: true) }
-                .disabled(isPreviewing)
+                .disabled(editorHidden)
             Button("Assistant", systemImage: "sparkles") { showAssistant() }
         }
         ToolbarSpacer(.flexible, placement: .bottomBar)
@@ -478,7 +541,10 @@ struct WordCount: View {
 struct EditorActions {
     let controller: EditorController
     let togglePreview: () -> Void
+    /// The preview is showing instead of the editor (Split Preview keeps the editor).
     let isPreviewing: Bool
+    /// The preview is showing, alone or beside the editor.
+    var isShowingPreview = false
     var toggleOutline: () -> Void = {}
     var toggleAssistant: () -> Void = {}
     var showVersions: () -> Void = {}

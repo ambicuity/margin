@@ -41,7 +41,15 @@ public enum HTMLExport {
     }
 
     public static func blocks(_ blocks: [MarkdownBlock], embed: (String) -> EmbedContent) -> String {
-        blocks.map { block(for: $0, embed: embed) }.joined(separator: "\n")
+        // Headings carry their anchors, so `[up](#the-title)` works in the exported page.
+        let titles = blocks.compactMap { block -> String? in if case .heading(_, let text) = block { text } else { nil } }
+        var anchors = HeadingAnchor.slugs(titles).makeIterator()
+        return blocks.map { item -> String in
+            if case .heading(let level, let text) = item, let anchor = anchors.next(), !anchor.isEmpty {
+                return "<h\(level) id=\"\(escape(anchor))\">\(inline(text))</h\(level)>"
+            }
+            return block(for: item, embed: embed)
+        }.joined(separator: "\n")
     }
 
     static func block(for block: MarkdownBlock, embed: (String) -> EmbedContent) -> String {
@@ -117,7 +125,7 @@ public enum HTMLExport {
 
     static func render(_ node: Inline) -> String {
         switch node {
-        case .text(let s): escape(s).replacingOccurrences(of: "\n", with: "\n")
+        case .text(let s): escape(s).replacingOccurrences(of: Footnotes.lineBreak, with: "<br>")
         case .code(let s): "<code>\(escape(s))</code>"
         case .strong(let c): "<strong>\(c.map(render).joined())</strong>"
         case .emphasis(let c): "<em>\(c.map(render).joined())</em>"

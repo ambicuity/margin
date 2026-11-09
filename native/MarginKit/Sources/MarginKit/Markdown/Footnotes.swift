@@ -1,0 +1,128 @@
+import Foundation
+
+/// What the block parser doesn't see as written: HTML comments (not shown), `<br>` (a line
+/// break), and footnotes — `[^label]` in the text and `[^label]: the note` on a line of its own.
+/// Notes are numbered in the order they are first used and listed at the end, under a rule
+/// (as the Tauri app's preview shows them). The line count never changes, so a task's line in
+/// the source stays its line here.
+enum Footnotes {
+    static let superscripts: [Character] = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
+    /// A line break inside a paragraph (`<br>`): every renderer breaks the line here.
+    static let lineBreak = "\u{2028}"
+
+    static func superscript(_ number: Int) -> String {
+        String(String(number).compactMap { $0.wholeNumberValue.map { superscripts[$0] } })
+    }
+
+    struct Prepared {
+        var lines: [String]
+        /// The notes that are used, in order: (number, text).
+        var notes: [(number: Int, text: String)]
+    }
+
+    static func isFence(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        return trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~")
+    }
+
+    /// Applies `change` to the parts of a line outside `code spans`.
+    static func outsideCode(_ line: String, _ change: (String) -> String) -> String {
+        guard line.contains("`") else { return change(line) }
+        let parts = line.split(separator: "`", omittingEmptySubsequences: false).map(String.init)
+        // An odd number of backticks leaves the last part unclosed: it is text.
+        let closed = parts.count % 2 == 1
+        return parts.enumerated().map { index, part in
+            index % 2 == 1 && (closed || index < parts.count - 1) ? part : change(part)
+        }.joined(separator: "`")
+    }
+
+    static func prepare(_ source: [String]) -> Prepared {
+        var lines = source
+        var definitions: [String: String] = [:]
+        var inFence = false, inComment = false
+        var defining: String?
+        for index in lines.indices {
+            let line = lines[index]
+            if !inComment, isFence(line) { inFence.toggle(); defining = nil; continue }
+            if inFence { continue }
+            // Comments: whatever is between <!-- and -->, across lines.
+            var kept = ""
+            var rest = Substring(line)
+            if inComment {
+                if let close = rest.range(of: "-->") { rest = rest[close.upperBound...]; inComment = false } else { rest = "" }
+            }
+            if !inComment {
+                kept = outsideCode(String(rest)) { part in
+                    var out = "", tail = Substring(part)
+                    while let open = tail.range(of: "<!--") {
+                        out += tail[..<open.lowerBound]
+                        if let close = tail[open.upperBound...].range(of: "-->") { tail = tail[close.upperBound...] } else { inComment = true; tail = ""; break }
+                    }
+                    out += tail
+                    return out.replacing(/<br\s*\/?>/.ignoresCase(), with: lineBreak)
+                }
+            }
+            if kept != line { kept = kept.replacing(/[ \t]{2,}/, with: " ") }
+            // A note's definition, and the indented lines that carry it on.
+            if let match = kept.wholeMatch(of: /\s{0,3}\[\^([^\]\s]+)\]:\s*(.*)/) {
+                let label = String(match.output.1)
+                definitions[label] = String(match.output.2).trimmingCharacters(in: .whitespaces)
+                defining = label
+                lines[index] = ""
+            } else if let label = defining, kept.first?.isWhitespace == true, !kept.trimmingCharacters(in: .whitespaces).isEmpty {
+                definitions[label, default: ""] += " " + kept.trimmingCharacters(in: .whitespaces)
+                lines[index] = ""
+            } else {
+                defining = nil
+                lines[index] = kept
+            }
+        }
+        guard !definitions.isEmpty else { return Prepared(lines: lines, notes: []) }
+        var numbers: [String: Int] = [:]
+        inFence = false
+        for index in lines.indices {
+            if isFence(lines[index]) { inFence.toggle(); continue }
+            if inFence || !lines[index].contains("[^") { continue }
+            lines[index] = outsideCode(lines[index]) { part in
+                part.replacing(/\[\^([^\]\s]+)\]/) { match in
+                    let label = String(match.output.1)
+                    guard definitions[label] != nil else { return String(match.output.0) }
+                    if numbers[label] == nil { numbers[label] = numbers.count + 1 }
+                    return superscript(numbers[label] ?? 0)
+                }
+            }
+        }
+        let notes = numbers.sorted { $0.value < $1.value }.map { (number: $0.value, text: definitions[$0.key] ?? "") }
+        return Prepared(lines: lines, notes: notes)
+    }
+}
+
+/// A heading's address within its document (`[up](#the-title)`), by GitHub's rule — the one the
+/// Tauri app's preview follows: lower case, punctuation dropped, spaces as hyphens; a repeated
+/// title gets -1, -2…
+public enum HeadingAnchor {
+    public static func slug(_ heading: String) -> String {
+        let plain = InlineMarkdown.parse(heading).map(\.plain).joined().trimmingCharacters(in: .whitespaces).lowercased()
+        return String(plain.compactMap { ch -> Character? in
+            if ch == " " { return "-" }
+            return ch.isLetter || ch.isNumber || ch == "-" || ch == "_" ? ch : nil
+        })
+    }
+
+    public static func slugs(_ headings: [String]) -> [String] {
+        var seen: [String: Int] = [:]
+        return headings.map { heading in
+            let base = slug(heading)
+            let count = seen[base, default: 0]
+            seen[base] = count + 1
+            return count == 0 ? base : "\(base)-\(count)"
+        }
+    }
+
+    /// The anchor a link within the page points at ("#the-title"), or nil for any other address.
+    public static func fragment(_ address: String) -> String? {
+        guard address.hasPrefix("#"), address.count > 1 else { return nil }
+        let raw = String(address.dropFirst())
+        return (raw.removingPercentEncoding ?? raw).lowercased()
+    }
+}

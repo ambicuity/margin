@@ -23,3 +23,17 @@ extension XCUIElement {
         XCTAssertTrue(focused.evaluate(with: self), "the editor has the keyboard focus")
     }
 }
+
+extension XCUIElement {
+    /// Taps until `result` appears: on a busy Simulator a tap made while the screen is still
+    /// settling can be lost. An upper bound on waiting, like `patience`.
+    @MainActor
+    func tap(until result: XCUIElement, timeout: TimeInterval = patience) {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if exists && isHittable { tap() }
+            if result.waitForExistence(timeout: 4) { return }
+        } while Date() < deadline
+        XCTFail("\(result) never appeared after tapping \(self)")
+    }
+}

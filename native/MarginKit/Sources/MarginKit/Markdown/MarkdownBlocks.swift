@@ -41,9 +41,47 @@ public enum MarkdownBlock: Equatable, Sendable {
 /// Margin's content blocks). Inline Markdown stays in the text; the preview renders it.
 public enum MarkdownParser {
     public static func blocks(_ text: String) -> [MarkdownBlock] {
+        blocksWithLines(text).blocks
+    }
+
+    /// The blocks, and the source line (0-based) each top-level block starts on — the split
+    /// preview follows the editor by these. The footnotes' rule and list count as the last line.
+    public static func blocksWithLines(_ text: String) -> (blocks: [MarkdownBlock], lines: [Int]) {
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        // Comments, <br> and footnotes first (Footnotes.prepare); the notes used are listed at the end.
+        let prepared = Footnotes.prepare(lines)
+        var parser = BlockParser(lines: prepared.lines)
+        var blocks = parser.parse()
+        var starts = parser.starts
+        if !prepared.notes.isEmpty {
+            blocks.append(.rule)
+            blocks.append(.list(prepared.notes.map { ListItem(depth: 0, number: $0.number, checked: nil, text: $0.text, line: -1) }))
+            starts += [lines.count, lines.count]
+        }
+        return (blocks, starts)
+    }
+
+    /// The block that shows `line`: the last one starting at or before it (the first, above them all).
+    public static func blockIndex(atLine line: Int, starts: [Int]) -> Int? {
+        guard !starts.isEmpty else { return nil }
+        return max(0, (starts.lastIndex { $0 <= line }) ?? 0)
+    }
+
+    /// The blocks of lines already prepared (a quote's lines, inside a document).
+    static func parse(_ lines: [String]) -> [MarkdownBlock] {
         var parser = BlockParser(lines: lines)
         return parser.parse()
+    }
+
+    static var imageLine: Regex<(Substring, Substring, Substring)> { /!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/ }
+
+    /// A picture in the library written as Markdown, alone on its line: its path (a content block).
+    static func localImage(_ paragraph: String) -> String? {
+        guard let match = paragraph.wholeMatch(of: imageLine) else { return nil }
+        let source = String(match.output.2)
+        guard source.wholeMatch(of: /[A-Za-z][A-Za-z0-9+.\-]*:.*/) == nil, !source.hasPrefix("//"), !source.hasPrefix("#") else { return nil }
+        let path = (source.removingPercentEncoding ?? source).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return path.isEmpty ? nil : path
     }
 }
 
@@ -52,11 +90,17 @@ struct BlockParser {
     var index = 0
     var blocks: [MarkdownBlock] = []
     var paragraph: [String] = []
+    /// The line each block starts on, and where the paragraph being gathered began.
+    var starts: [Int] = []
+    var paragraphStart = 0
 
     init(lines: [String]) { self.lines = lines }
 
     mutating func parse() -> [MarkdownBlock] {
         while index < lines.count {
+            // Whatever this turn adds (after a paragraph it may close) starts on this line.
+            let at = index
+            defer { while starts.count < blocks.count { starts.append(at) } }
             let line = lines[index]
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.isEmpty { flush(); index += 1; continue }
@@ -67,6 +111,7 @@ struct BlockParser {
             if Self.listMarker(line) != nil { flush(); readList(); continue }
             if isTableStart() { flush(); readTable(); continue }
             if trimmed.wholeMatch(of: /\/\S+/) != nil && paragraph.isEmpty { blocks.append(.embed(String(trimmed.dropFirst()))); index += 1; continue }
+            if paragraph.isEmpty { paragraphStart = index }
             paragraph.append(trimmed)
             index += 1
         }
@@ -76,6 +121,12 @@ struct BlockParser {
 
     mutating func flush() {
         guard !paragraph.isEmpty else { return }
+        defer { while starts.count < blocks.count { starts.append(paragraphStart) } }
+        if paragraph.count == 1, let image = MarkdownParser.localImage(paragraph[0]) {
+            blocks.append(.embed(image))
+            paragraph = []
+            return
+        }
         blocks.append(.paragraph(paragraph.joined(separator: "\n")))
         paragraph = []
     }
@@ -116,7 +167,7 @@ struct BlockParser {
             inner.append(String(rest))
             index += 1
         }
-        blocks.append(.quote(MarkdownParser.blocks(inner.joined(separator: "\n"))))
+        blocks.append(.quote(MarkdownParser.parse(inner)))
     }
 
     /// (indent, number or nil, rest after the marker) for a list line.

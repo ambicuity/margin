@@ -247,9 +247,18 @@ struct WritingChecksSection: View {
     @AppStorage(SettingsKey.styleCheck) private var styleCheck = false
     @AppStorage(SettingsKey.styleWords) private var styleWords = ""
     @AppStorage(SettingsKey.syntaxOn) private var syntaxOn = false
+    @AppStorage(SettingsKey.styleLanguage) private var language = "auto"
 
     var body: some View {
         Section {
+            // Style Check's rules (and the Mac's spelling): told from each document, or always one.
+            Picker("Language", selection: $language) {
+                Text("Auto").tag("auto")
+                ForEach(WritingLanguage.codes, id: \.self) { Text(WritingLanguage.name($0)).tag($0) }
+            }
+            #if os(macOS)
+            .onChange(of: language) { _, _ in WritingLanguage.applyToSpelling() }
+            #endif
             Toggle("Check Spelling", isOn: $spelling)
             #if os(macOS)
             Toggle("Check Grammar", isOn: $grammar)

@@ -29,8 +29,7 @@ extension Library {
         case "webp": return .image(data, mimeType: "image/webp")
         case "heic": return .image(data, mimeType: "image/heic")
         case "csv":
-            let rows = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
-                .map { $0.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) } }
+            let rows = CSV.rows(String(decoding: data, as: UTF8.self))
             guard let header = rows.first else { return .missing }
             return .table(header: header, rows: Array(rows.dropFirst()))
         case "md", "markdown", "txt":

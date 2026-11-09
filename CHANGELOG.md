@@ -7,6 +7,7 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Margin, native (phase 12)**: Split Preview that follows the editor, the preview as PDF pages, footnotes, links to headings, library pictures written as Markdown images, CSV blocks with quoted cells, clickable links in exported PDFs, a fixed language for Style Check and spelling, Hide Authors (⇧⌘A), and on the Mac this app's settings carried over once.
 - **Margin, native (phase 11)**: tabs (⌘T, ⌘W, ⌃Tab) and section folding (⌥⌘← →), and fixes from a review — a document that isn't UTF-8 text is no longer opened and damaged, renaming or trashing a document with unsaved writing no longer brings the old file back, a damaged zip no longer crashes an import, and a locked Margin no longer takes typing.
 - **Margin, native (phase 10)**: a title menu (rename, move, tags, word goal, favorite), the open document as the Mac window title, the Mac's accent colour (Multicolor keeps Margin's amber), `[[` suggestions on iPhone and iPad, and authorship marks that survive Undo and Redo.
 - **Margin, native (phase 9)**: snippets (Tab after an abbreviation), lists and quotes that continue on Return, smart tables (Tab between cells, Return adds a row, Format Table, Insert Table, Divider) and table formulas in the preview and exports, an outline that marks the current section and moves sections, `[[` document suggestions and a right-click AI menu on the Mac, Mark Selection As in the Edit menu, and a bar for favoriting or trashing several documents at once.

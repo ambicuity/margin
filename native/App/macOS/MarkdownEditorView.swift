@@ -53,6 +53,10 @@ struct MarkdownEditorView: NSViewRepresentable {
         scroll.drawsBackground = false
         scroll.automaticallyAdjustsContentInsets = true
         controller.textView = textView
+        // Split Preview follows the editor: the clip view says when it scrolls.
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.scrolled(_:)),
+                                               name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         context.coordinator.style = style
         context.coordinator.history.remember(text, authors)
         context.coordinator.behavior = behavior
@@ -108,6 +112,14 @@ struct MarkdownEditorView: NSViewRepresentable {
             default: return false
             }
         }
+
+        @objc func scrolled(_ notification: Notification) {
+            guard parent.controller.reportsScroll, let textView = parent.controller.textView else { return }
+            let top = NSPoint(x: textView.textContainerOrigin.x + 1, y: textView.visibleRect.minY + 1)
+            parent.controller.scrolled(toCharacter: top.y <= textView.textContainerOrigin.y ? 0 : textView.characterIndexForInsertion(at: top))
+        }
+
+        deinit { NotificationCenter.default.removeObserver(self) }
 
         /// A click on a [[wikilink]] opens its document; other links go to the system.
         func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {

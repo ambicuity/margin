@@ -73,7 +73,7 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   String Catalog complete in all 11 languages, with each language's plural forms and the
   English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 36): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 38): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the
@@ -250,6 +250,15 @@ All Sections, Unfold All Sections (⌥⌘← →, ⌥⇧⌘← →; View ▸ Sec
 files**: a document that isn't UTF-8 text (or can't be read) is not opened, so it can't be saved
 over; a rename, move or Trash saves what is being written first; another app's change to a
 document with unsaved edits is kept as a version; damaged zips are refused, not crashed on.
+
+## What phase 12 adds
+
+**Split Preview** (the Mac, iPad at full width): editor and preview side by side, the preview
+following the editor · **Preview ▸ PDF**: the pages of the export itself · **footnotes**
+(`[^note]`), **links to headings** (`[up](#the-title)`), library pictures as `![alt](path)`, HTML
+comments hidden, `<br>` · **CSV blocks** with quoted cells, `;` or tabs · **PDF links** can be
+clicked · Settings ▸ Writing ▸ **Language**, Appearance ▸ **Interface language**, View ▸ **Hide
+Authors** (⇧⌘A) · on the Mac, **the Tauri app's settings** are carried over once.
 
 ## Languages
 

@@ -10,20 +10,53 @@ struct PreviewView: View {
     let folderURL: URL
     let libraryURL: URL
     var maxWidth: CGFloat = 680
+    /// Split Preview: the editor's top line, which the preview follows (one way, as in the Tauri app).
+    var followLine: Int?
     var onToggleTask: (Int) -> Void = { _ in }
+    @Environment(\.openURL) private var openOutside
 
     var body: some View {
-        ScrollView {
-            BlocksView(blocks: MarkdownParser.blocks(text), folderURL: folderURL, libraryURL: libraryURL, onToggleTask: onToggleTask)
-                .environment(\.previewTemplate, template)
-                .frame(maxWidth: maxWidth, alignment: .leading)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 32)
-                .frame(maxWidth: .infinity)
+        let parsed = MarkdownParser.blocksWithLines(text)
+        ScrollViewReader { proxy in
+            ScrollView {
+                BlocksView(blocks: parsed.blocks, folderURL: folderURL, libraryURL: libraryURL, anchors: Self.anchors(parsed.blocks), onToggleTask: onToggleTask)
+                    .environment(\.previewTemplate, template)
+                    .frame(maxWidth: maxWidth, alignment: .leading)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 32)
+                    .frame(maxWidth: .infinity)
+            }
+            // A link to a heading of this document ("#the-title") scrolls to it; others go on.
+            .environment(\.openURL, OpenURLAction { url in
+                if url.scheme == nil, url.path.isEmpty, let anchor = url.fragment.flatMap({ HeadingAnchor.fragment("#" + $0) }) {
+                    withAnimation { proxy.scrollTo(PreviewID.anchor(anchor), anchor: .top) }
+                } else {
+                    openOutside(url)
+                }
+                return .handled
+            })
+            .onChange(of: followLine, initial: true) { _, line in
+                guard let line, let index = MarkdownParser.blockIndex(atLine: line, starts: parsed.lines) else { return }
+                proxy.scrollTo(PreviewID.block(index), anchor: .top)
+            }
         }
         .accessibilityIdentifier("preview")
         .textSelection(.enabled)
     }
+
+    /// Each heading's anchor, by its place among the blocks.
+    static func anchors(_ blocks: [MarkdownBlock]) -> [Int: String] {
+        let headings = blocks.enumerated().compactMap { index, block -> (Int, String)? in
+            if case .heading(_, let text) = block { (index, text) } else { nil }
+        }
+        return Dictionary(uniqueKeysWithValues: zip(headings.map(\.0), HeadingAnchor.slugs(headings.map(\.1))))
+    }
+}
+
+/// What the preview can scroll to: a block (by its place), a heading (by its anchor).
+enum PreviewID {
+    static func block(_ index: Int) -> String { "block-\(index)" }
+    static func anchor(_ slug: String) -> String { "anchor-\(slug)" }
 }
 
 /// The preview's typefaces: the template's (MarginKit's Template — the same as every export).
@@ -53,12 +86,20 @@ struct BlocksView: View {
     let folderURL: URL
     let libraryURL: URL
     var depth = 0
+    /// Top level only: the headings' anchors, by block.
+    var anchors: [Int: String] = [:]
     var onToggleTask: (Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-                view(for: block, after: index > 0 ? blocks[index - 1] : nil)
+                if depth == 0 {
+                    view(for: block, after: index > 0 ? blocks[index - 1] : nil)
+                        .id(anchors[index].map(PreviewID.anchor) ?? PreviewID.block(index))
+                        .background { if anchors[index] != nil { Color.clear.id(PreviewID.block(index)) } }
+                } else {
+                    view(for: block, after: index > 0 ? blocks[index - 1] : nil)
+                }
             }
         }
     }
@@ -224,7 +265,7 @@ struct EmbedBlock: View {
                     .accessibilityLabel(LibraryPath.title(of: name))
             }
         case "csv":
-            let lines = ((try? String(contentsOf: url, encoding: .utf8)) ?? "").split(separator: "\n").map { $0.split(separator: ",", omittingEmptySubsequences: false).map(String.init) }
+            let lines = CSV.rows((try? String(contentsOf: url, encoding: .utf8)) ?? "")
             if let header = lines.first {
                 TableBlock(header: header, alignments: [], rows: Array(lines.dropFirst()))
             }

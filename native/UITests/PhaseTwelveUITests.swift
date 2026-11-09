@@ -1,0 +1,50 @@
+import XCTest
+
+/// The preview's footnotes and heading links, and the preview as PDF pages.
+@MainActor
+final class PhaseTwelveUITests: XCTestCase {
+    var library: URL!
+    var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        library = FileManager.default.temporaryDirectory.appendingPathComponent("margin-ui12-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        let filler = (1...40).map { "Paragraph \($0) of filler." }.joined(separator: "\n\n")
+        try Data("[Go to the end](#the-end)\n\nA claim[^why]. <!-- not shown -->\n\n\(filler)\n\n## The End\n\nLast words.\n\n[^why]: Because of the note.\n".utf8)
+            .write(to: library.appendingPathComponent("Notes.md"))
+        app = XCUIApplication()
+        app.launchArguments = ["-MarginLibraryPath", library.path, "-MarginOpen", "Notes.md", "-MarginPreview", "YES"]
+    }
+
+    override func tearDown() async throws {
+        app.terminate()
+        try? FileManager.default.removeItem(at: library)
+    }
+
+    func testFootnotesAreNumberedAndALinkToAHeadingScrollsThere() {
+        app.launchArguments += ["-previewPaged", "NO"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["A claim¹."].waitForExistence(timeout: patience))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'not shown'")).firstMatch.exists)
+        // The heading is far below; its link brings it into view, with the note after it.
+        let end = app.staticTexts["The End"]
+        XCTAssertFalse(end.exists && end.isHittable)
+        let link = app.links["Go to the end"].firstMatch
+        let deadline = Date().addingTimeInterval(patience)
+        while !(end.exists && end.isHittable) && Date() < deadline {
+            if link.exists && link.isHittable { link.tap() }
+            Thread.sleep(forTimeInterval: 2)
+        }
+        XCTAssertTrue(end.exists && end.isHittable, "the link scrolls its heading into view")
+        XCTAssertTrue(app.staticTexts["Because of the note."].waitForExistence(timeout: patience))
+    }
+
+    func testThePreviewCanShowThePDFsPages() {
+        app.launchArguments += ["-previewPaged", "YES"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["preview-pdf"].waitForExistence(timeout: patience))
+        // The typeset page isn't there instead.
+        XCTAssertFalse(app.staticTexts["A claim¹."].exists)
+    }
+}

@@ -24,7 +24,7 @@ struct HTMLExportTests {
         let html = HTMLExport.page(title: "A <b> title", markdown: "# Hi\n\nSome *text* & more.\n\n- [x] done\n- [ ] todo\n  - nested\n\n| A | B |\n|:-:|--:|\n| 1 | 2 |\n\n```\n<tag>\n```\n\n[bad](javascript:alert(1))", template: .modern)
         #expect(html.hasPrefix("<!doctype html>"))
         #expect(html.contains("<title>A &lt;b&gt; title</title>"))
-        #expect(html.contains("<h1>Hi</h1>"))
+        #expect(html.contains("<h1 id=\"hi\">Hi</h1>"))
         #expect(html.contains("<p>Some <em>text</em> &amp; more.</p>"))
         #expect(html.contains("<li class=\"task-list-item\"><input type=\"checkbox\" disabled checked> done"))
         #expect(html.contains("<ul><li>nested</li></ul>"))

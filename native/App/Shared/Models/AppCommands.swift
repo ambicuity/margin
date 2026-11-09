@@ -65,7 +65,11 @@ enum AppCommands {
             AppCommand(id: "copyAsHtml", title: String(localized: "Copy as HTML"), group: edit) { editor.copyAs(.html) },
             AppCommand(id: "copyAsRichText", title: String(localized: "Copy as Rich Text"), group: edit, shortcut: "⌥⇧⌘C") { editor.copyAs(.rich) },
             AppCommand(id: "listen", title: String(localized: "Listen"), group: edit) { editor.listen() },
-            AppCommand(id: "preview", title: editor.isPreviewing ? String(localized: "Hide Preview") : String(localized: "Show Preview"), group: view, shortcut: "⌘R") { editor.togglePreview() },
+            AppCommand(id: "preview", title: editor.isShowingPreview ? String(localized: "Hide Preview") : String(localized: "Show Preview"), group: view, shortcut: "⌘R") { editor.togglePreview() },
+            AppCommand(id: "splitPreview", title: String(localized: "Split Preview"), group: view) {
+                defaults.set(!defaults.bool(forKey: SettingsKey.previewSplit), forKey: SettingsKey.previewSplit)
+            },
+            AppCommand(id: "hideAuthors", title: String(localized: "Hide Authors"), group: view, shortcut: "⇧⌘A") { HideAuthors.toggle() },
             AppCommand(id: "outline", title: String(localized: "Outline"), group: view) { editor.toggleOutline() },
             AppCommand(id: "assistant", title: String(localized: "Assistant"), group: view) { editor.toggleAssistant() },
             AppCommand(id: "statistics", title: String(localized: "Statistics"), group: view, shortcut: "⌘4") { editor.toggleStatistics() },

@@ -15,6 +15,10 @@ extension SettingsKey {
     static let syntaxOn = "syntaxOn"
     static let syntaxKinds = "syntaxKinds"
     static let hiddenAuthors = "hiddenAuthors"
+    /// The authors Hide Authors hides when it is switched on again (the last ones chosen).
+    static let hiddenAuthorsChoice = "hiddenAuthorsChoice"
+    /// "auto", or a language code: the Tauri app's `language` setting.
+    static let styleLanguage = "language"
 }
 
 /// A set stored in UserDefaults as a comma-separated string (AppStorage-friendly).
@@ -116,6 +120,8 @@ struct EditorMarks: Equatable {
     var customWords: [String] = []
     var syntax: Set<PartOfSpeech> = []
     var hiddenAuthors: Set<Author> = []
+    /// Settings ▸ Writing ▸ Language: a fixed language for Style Check, nil to tell from the text.
+    var language: String?
 
     static func fromSettings(_ defaults: UserDefaults = .standard) -> EditorMarks {
         var marks = EditorMarks()
@@ -128,6 +134,7 @@ struct EditorMarks: Equatable {
             marks.syntax = StoredSet<PartOfSpeech>.decode(defaults.string(forKey: SettingsKey.syntaxKinds) ?? "adjective,noun,adverb,verb,conjunction")
         }
         marks.hiddenAuthors = StoredSet<Author>.decode(defaults.string(forKey: SettingsKey.hiddenAuthors) ?? "")
+        marks.language = WritingLanguage.fixed
         return marks
     }
 
@@ -144,7 +151,7 @@ struct EditorMarks: Equatable {
             out.append((range, [.foregroundColor: kind.color]))
         }
         if !styleKinds.isEmpty {
-            let rules = StyleRules.forLanguage(StyleCheck.language(of: text))
+            let rules = StyleRules.forLanguage(language ?? StyleCheck.language(of: text))
             for issue in StyleCheck.issues(in: text, rules: rules, kinds: styleKinds, custom: customWords) {
                 out.append((issue.range, [.underlineStyle: NSUnderlineStyle.thick.rawValue | NSUnderlineStyle.patternDot.rawValue,
                                           .underlineColor: PlatformColor.marginAccent]))
@@ -166,5 +173,51 @@ struct EditorMarks: Equatable {
             for range in hidden { out.append((range, [.foregroundColor: PlatformColor.editorMarkup.withAlphaComponent(0.45)])) }
         }
         return out
+    }
+}
+
+/// Settings ▸ Writing ▸ Language (the Tauri app's): Style Check and the Mac's spelling tell the
+/// language from each document, or keep to one.
+enum WritingLanguage {
+    static let codes = ["en", "de", "fr", "es", "it"]
+
+    /// The fixed language, nil for Automatic.
+    static var fixed: String? {
+        let chosen = UserDefaults.standard.string(forKey: SettingsKey.styleLanguage) ?? "auto"
+        return codes.contains(chosen) ? chosen : nil
+    }
+
+    /// The language's own name ("Deutsch"), as the system writes it.
+    static func name(_ code: String) -> String {
+        (Locale(identifier: code).localizedString(forLanguageCode: code) ?? code).localizedCapitalized
+    }
+
+    #if os(macOS)
+    /// The Mac's spelling checker keeps to the fixed language, or tells it from the text.
+    static func applyToSpelling() {
+        let checker = NSSpellChecker.shared
+        if let fixed, checker.setLanguage(fixed) {
+            checker.automaticallyIdentifiesLanguages = false
+        } else {
+            checker.automaticallyIdentifiesLanguages = true
+        }
+    }
+    #endif
+}
+
+/// View ▸ Hide Authors (⇧⌘A, the Tauri app's): fades the text of the authors chosen, and shows
+/// it again; the choice of authors is kept while it is off.
+enum HideAuthors {
+    static var isOn: Bool { !(UserDefaults.standard.string(forKey: SettingsKey.hiddenAuthors) ?? "").isEmpty }
+
+    static func toggle() {
+        let defaults = UserDefaults.standard
+        let hidden = defaults.string(forKey: SettingsKey.hiddenAuthors) ?? ""
+        if hidden.isEmpty {
+            defaults.set(defaults.string(forKey: SettingsKey.hiddenAuthorsChoice) ?? "ai,reference", forKey: SettingsKey.hiddenAuthors)
+        } else {
+            defaults.set(hidden, forKey: SettingsKey.hiddenAuthorsChoice)
+            defaults.set("", forKey: SettingsKey.hiddenAuthors)
+        }
     }
 }

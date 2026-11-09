@@ -81,6 +81,35 @@ public enum PDFExport {
     }
 }
 
+/// Links in the PDF can be clicked: each run of a link's words gets a link area on its page.
+enum PDFLinks {
+    static let key = NSAttributedString.Key("MarginLinkURL")
+
+    /// An address a PDF may open: a whole web, mail, phone or margin:// address (never a script).
+    static func target(_ raw: String) -> NSURL? {
+        guard HTMLExport.safeURL(raw) == raw, let url = URL(string: raw.trimmingCharacters(in: .whitespaces)),
+              let scheme = url.scheme?.lowercased(), HTMLExport.safeSchemes.contains(scheme) else { return nil }
+        return url as NSURL
+    }
+
+    static func annotate(_ frame: CTFrame, in rect: CGRect, _ ctx: CGContext) {
+        let lines = CTFrameGetLines(frame) as? [CTLine] ?? []
+        var origins = [CGPoint](repeating: .zero, count: lines.count)
+        CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+        for (line, origin) in zip(lines, origins) {
+            for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
+                let attributes = CTRunGetAttributes(run) as NSDictionary
+                guard let url = attributes[key] as? NSURL else { continue }
+                var ascent: CGFloat = 0, descent: CGFloat = 0
+                let width = CGFloat(CTRunGetTypographicBounds(run, CFRange(location: 0, length: 0), &ascent, &descent, nil))
+                let x = CTLineGetOffsetForStringIndex(line, CTRunGetStringRange(run).location, nil)
+                let area = CGRect(x: rect.minX + origin.x + x, y: rect.minY + origin.y - descent, width: width, height: ascent + descent)
+                ctx.setURL(url as CFURL, for: area)
+            }
+        }
+    }
+}
+
 /// The template's type as Core Text attributes.
 struct TypeSet {
     let template: Template
@@ -181,7 +210,11 @@ struct TypeSet {
                 case .strong(let c): add(c, bold: true, italic: italic, color: color, underline: underline)
                 case .emphasis(let c): add(c, bold: bold, italic: true, color: color, underline: underline)
                 case .strikethrough(let c): add(c, bold: bold, italic: italic, color: muted, underline: underline)
-                case .link(_, let c): add(c, bold: bold, italic: italic, color: accent, underline: true)
+                case .link(let url, let c):
+                    let from = out.length
+                    add(c, bold: bold, italic: italic, color: accent, underline: true)
+                    // Remembered on the words, so the page can make them clickable where they land.
+                    if let target = PDFLinks.target(url) { out.addAttribute(PDFLinks.key, value: target, range: NSRange(location: from, length: out.length - from)) }
                 case .image(let alt, _): add([.text("[\(alt)]")], bold: bold, italic: true, color: muted, underline: false)
                 }
             }
@@ -333,7 +366,10 @@ struct PageLayout {
             case .none:
                 break
             }
-            pages[pages.count - 1].append { ctx in CTFrameDraw(frame, ctx) }
+            pages[pages.count - 1].append { ctx in
+                CTFrameDraw(frame, ctx)
+                PDFLinks.annotate(frame, in: rect, ctx)
+            }
             cursor = bottom
             atTop = false
             start += visible.length
@@ -383,7 +419,10 @@ struct PageLayout {
             for (i, text) in texts.enumerated() {
                 let rect = CGRect(x: content.minX + indent + CGFloat(i) * width, y: top - height, width: width - 10, height: height - 4)
                 let frame = CTFramesetterCreateFrame(CTFramesetterCreateWithAttributedString(text), CFRange(), CGPath(rect: rect, transform: nil), nil)
-                pages[pages.count - 1].append { ctx in CTFrameDraw(frame, ctx) }
+                pages[pages.count - 1].append { ctx in
+                    CTFrameDraw(frame, ctx)
+                    PDFLinks.annotate(frame, in: rect, ctx)
+                }
             }
             cursor = top - height
             atTop = false

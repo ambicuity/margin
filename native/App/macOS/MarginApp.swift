@@ -14,6 +14,9 @@ struct MarginApp: App {
         Fonts.register()
         // Margin has its own tabs (documents in one window); the system's window tabs would be a second kind.
         NSWindow.allowsAutomaticWindowTabbing = false
+        // Once: the writer's choices in the Tauri app, where they haven't chosen here yet.
+        SettingsCarryOver.runOnce()
+        WritingLanguage.applyToSpelling()
         let root = LibraryLocation.root()
         LibraryLocation.prepare(root)
         let model = LibraryModel(root: root)
@@ -123,6 +126,8 @@ struct MarginCommands: Commands {
     @AppStorage(SettingsKey.focus) private var focus = FocusMode.off
     @AppStorage(SettingsKey.typewriter) private var typewriter = false
     @AppStorage(SettingsKey.fontSize) private var fontSize = TextSize.standard
+    @AppStorage(SettingsKey.previewSplit) private var previewSplit = false
+    @AppStorage(SettingsKey.previewPaged) private var previewPaged = false
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -169,9 +174,17 @@ struct MarginCommands: Commands {
                 .disabled(editor == nil || editor?.isPreviewing == true)
         }
         CommandGroup(after: .toolbar) {
-            Button(editor?.isPreviewing == true ? "Hide Preview" : "Show Preview") { editor?.togglePreview() }
+            Button(editor?.isShowingPreview == true ? "Hide Preview" : "Show Preview") { editor?.togglePreview() }
                 .keyboardShortcut("r")
                 .disabled(editor == nil)
+            Toggle("Split Preview", isOn: $previewSplit)
+            Picker("Preview", selection: $previewPaged) {
+                Text("Web").tag(false)
+                Text("PDF").tag(true)
+            }
+            // The Tauri app's key; the authors hidden are chosen in the toolbar's View menu.
+            Button("Hide Authors") { HideAuthors.toggle() }
+                .keyboardShortcut("a", modifiers: [.command, .shift])
             Picker("Focus", selection: $focus) {
                 Text("Off").tag(FocusMode.off).keyboardShortcut("d", modifiers: [.command, .option])
                 Text("Sentence").tag(FocusMode.sentence).keyboardShortcut("d")

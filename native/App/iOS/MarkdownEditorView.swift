@@ -178,6 +178,17 @@ struct MarkdownEditorView: UIViewRepresentable {
             restyle(textView)
         }
 
+        /// Split Preview follows the editor (a text view is a scroll view; this is its delegate).
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard parent.controller.reportsScroll, let textView = scrollView as? UITextView else { return }
+            let top = CGPoint(x: textView.textContainerInset.left + 1, y: textView.contentOffset.y + textView.adjustedContentInset.top + 1)
+            guard top.y > textView.textContainerInset.top, let position = textView.closestPosition(to: top) else {
+                parent.controller.scrolled(toCharacter: 0)
+                return
+            }
+            parent.controller.scrolled(toCharacter: textView.offset(from: textView.beginningOfDocument, to: position))
+        }
+
         func textViewDidChangeSelection(_ textView: UITextView) {
             // A caret never rests in folded lines: an arrow key steps over them.
             let old = lastSelection

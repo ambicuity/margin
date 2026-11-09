@@ -42,9 +42,9 @@ final class PhaseElevenUITests: XCTestCase {
 
     func testFoldAllHidesTheSectionsAndAMarkerOpensOne() {
         _ = open("Earth.md")
-        app.buttons["View"].firstMatch.tap()
         let sections = app.buttons["Sections"].firstMatch
-        XCTAssertTrue(sections.waitForExistence(timeout: patience))
+        app.buttons["View"].firstMatch.tap(until: sections)
+        // One tap: a second would close the submenu again.
         sections.tap()
         let foldAll = app.buttons["Fold All Sections"].firstMatch
         XCTAssertTrue(foldAll.waitForExistence(timeout: patience))
