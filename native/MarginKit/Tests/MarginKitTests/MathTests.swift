@@ -56,7 +56,7 @@ struct MathTests {
     }
 
     @Test func whatItDoesNotKnowIsRefusedWhole() {
-        #expect(TeX.parse("\\begin{aligned} a &= b \\end{aligned}") == nil)
+        #expect(TeX.parse("\\begin{array}{cc} a & b \\end{array}") == nil)
         #expect(TeX.parse("\\unknowncommand x") == nil)
         #expect(TeX.parse("\\frac{a}") == nil)
         #expect(TeX.parse("x^") == nil)
@@ -72,7 +72,7 @@ struct MathTests {
         #expect(TeX.parse("x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}") != nil)
         #expect(TeX.parse("E = mc^2") != nil)
         #expect(TeX.parse("\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}") != nil)
-        #expect(TeX.parse("\\sum_{k=0}^{n} \\binom{n}{k}") == nil)
+        #expect(TeX.parse("\\sum_{k=0}^{n} \\binom{n}{k}") != nil)
     }
 }
 

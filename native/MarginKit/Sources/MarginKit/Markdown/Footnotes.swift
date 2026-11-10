@@ -83,15 +83,20 @@ enum Footnotes {
     static func prepare(_ source: [String]) -> Prepared {
         var lines = source
         var definitions: [String: String] = [:]
-        var inFence = false
+        var inFence = false, inDisplayMath = false
         // Inside a comment, a script or a style that hasn't closed yet: what ends it.
         var skipUntil: String?
         var defining: String?
         blankFrontMatter(&lines)
+        HTMLTables.rewrite(&lines)
         for index in lines.indices {
             let line = lines[index]
-            if skipUntil == nil, isFence(line) { inFence.toggle(); defining = nil; continue }
+            if skipUntil == nil, !inDisplayMath, isFence(line) { inFence.toggle(); defining = nil; continue }
             if inFence { continue }
+            // Display maths is TeX, read as written (MarkdownBlocks' `$$` blocks).
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if skipUntil == nil, trimmed == "$$" { inDisplayMath.toggle(); defining = nil; continue }
+            if inDisplayMath || (skipUntil == nil && trimmed.count > 4 && trimmed.hasPrefix("$$") && trimmed.hasSuffix("$$")) { continue }
             var rest = Substring(line)
             if let ending = skipUntil {
                 if let close = rest.range(of: ending, options: .caseInsensitive) { rest = rest[close.upperBound...]; skipUntil = nil } else { rest = "" }
@@ -107,7 +112,9 @@ enum Footnotes {
                         if out.last == " ", tail.first == " " || tail.isEmpty { out.removeLast() }
                     }
                     out += tail
-                    return HTMLText.markdown(out.replacing(/<br\s*\/?>/.ignoresCase(), with: breakMark))
+                    // Inline maths first (its TeX may hold `<`), then HTML — outside the code
+                    // spans maths that can't be written out becomes.
+                    return outsideCode(InlineMath.rewrite(out)) { HTMLText.markdown($0.replacing(/<br\s*\/?>/.ignoresCase(), with: breakMark)) }
                 }
             }
             // A note's definition, and the indented lines that carry it on.
@@ -127,9 +134,11 @@ enum Footnotes {
         guard !definitions.isEmpty else { return Prepared(lines: lines, notes: []) }
         var numbers: [String: Int] = [:]
         inFence = false
+        inDisplayMath = false
         for index in lines.indices {
-            if isFence(lines[index]) { inFence.toggle(); continue }
-            if inFence || !lines[index].contains("[^") { continue }
+            if !inDisplayMath, isFence(lines[index]) { inFence.toggle(); continue }
+            if !inFence, lines[index].trimmingCharacters(in: .whitespaces) == "$$" { inDisplayMath.toggle(); continue }
+            if inFence || inDisplayMath || !lines[index].contains("[^") { continue }
             lines[index] = outsideCode(lines[index]) { part in
                 part.replacing(/\[\^([^\]\s]+)\]/) { match in
                     let label = String(match.output.1)
@@ -171,5 +180,76 @@ public enum HeadingAnchor {
         guard address.hasPrefix("#"), address.count > 1 else { return nil }
         let raw = String(address.dropFirst())
         return (raw.removingPercentEncoding ?? raw).lowercased()
+    }
+}
+
+/// Inline maths, `$x^2$`: written out in Unicode where it can be (`MathLinear`), else its TeX
+/// as code. Pandoc's rule for what is maths: no space just inside the dollars, no digit or
+/// letter just outside them, and no backslash before the first.
+enum InlineMath {
+    static let pattern = try? NSRegularExpression(pattern: #"(?<![\\$\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\w$])"#)
+
+    static func rewrite(_ text: String) -> String {
+        guard text.contains("$"), let pattern else { return text }
+        let ns = text as NSString
+        var out = ""
+        var last = 0
+        for match in pattern.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            out += ns.substring(with: NSRange(location: last, length: match.range.location - last))
+            let tex = ns.substring(with: match.range(at: 1))
+            if let written = TeX.parse(tex).flatMap(MathLinear.text) {
+                out += written
+            } else if !tex.contains("`") {
+                out += "`" + tex + "`"
+            } else {
+                out += ns.substring(with: match.range)
+            }
+            last = NSMaxRange(match.range)
+        }
+        return out + ns.substring(from: last)
+    }
+}
+
+/// An HTML table written in a document (`<table>`, `<tr>`, `<th>`/`<td>`) becomes a pipe
+/// table, so it shows as a table everywhere. It is written over the table's own lines, which
+/// must be enough for a header, the rule and a line a row; a table written on fewer lines is
+/// left to show its words.
+enum HTMLTables {
+    static let row = try? NSRegularExpression(pattern: "<tr\\b[^>]*>(.*?)</tr\\s*>", options: [.caseInsensitive, .dotMatchesLineSeparators])
+    static let cell = try? NSRegularExpression(pattern: "<t([hd])\\b[^>]*>(.*?)</t[hd]\\s*>", options: [.caseInsensitive, .dotMatchesLineSeparators])
+
+    static func rewrite(_ lines: inout [String]) {
+        guard lines.contains(where: { $0.range(of: "<table", options: .caseInsensitive) != nil }) else { return }
+        var inFence = false
+        var index = 0
+        while index < lines.count {
+            if Footnotes.isFence(lines[index]) { inFence.toggle() }
+            guard !inFence, lines[index].trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("<table"),
+                  let end = lines[index...].firstIndex(where: { $0.range(of: "</table>", options: .caseInsensitive) != nil }) else {
+                index += 1
+                continue
+            }
+            if let table = table(lines[index...end].joined(separator: "\n")), table.count <= end - index + 1 {
+                for line in index...end { lines[line] = line - index < table.count ? table[line - index] : "" }
+            }
+            index = end + 1
+        }
+    }
+
+    /// The pipe table's lines, or nil when there are no rows.
+    static func table(_ html: String) -> [String]? {
+        guard let row, let cell else { return nil }
+        let ns = html as NSString
+        let rows: [[String]] = row.matches(in: html, range: NSRange(location: 0, length: ns.length)).map { match in
+            let inner = ns.substring(with: match.range(at: 1))
+            let innerNS = inner as NSString
+            return cell.matches(in: inner, range: NSRange(location: 0, length: innerNS.length)).map { found in
+                let text = HTMLText.markdown(innerNS.substring(with: found.range(at: 2)).replacingOccurrences(of: "\n", with: " "))
+                return text.replacing(/\s+/, with: " ").trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "|", with: "∣")
+            }
+        }.filter { !$0.isEmpty }
+        guard let width = rows.map(\.count).max(), width > 0 else { return nil }
+        func line(_ cells: [String]) -> String { "| " + (cells + Array(repeating: "", count: width - cells.count)).joined(separator: " | ") + " |" }
+        return [line(rows[0]), "|" + String(repeating: " --- |", count: width)] + rows.dropFirst().map(line)
     }
 }

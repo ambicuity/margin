@@ -133,7 +133,7 @@ struct BlocksView: View {
         case .paragraph(let text):
             // Book: no space between paragraphs, and a first-line indent after the first.
             let indent = template.isBook && previous.map { if case .paragraph = $0 { true } else { false } } == true
-            Text(Inline.render((indent ? "\u{2003}\u{2002}" : "") + text)).font(PreviewFont.body(template)).lineSpacing(5)
+            Text(Inline.render((indent ? "\u{2003}\u{2002}" : "") + text, codeSize: CGFloat(template.sizePx) * 0.88)).font(PreviewFont.body(template)).lineSpacing(5)
                 .padding(.top, template.isBook && indent ? -12 : 0)
         case .list(let items):
             ListBlock(items: items, onToggleTask: onToggleTask)
@@ -177,7 +177,9 @@ struct BlocksView: View {
 
 /// Inline Markdown (bold, italic, code, links, strikethrough) as SwiftUI renders it.
 enum Inline {
-    static func render(_ text: String) -> AttributedString {
+    /// `codeSize`: the size for `code` spans, set in the editor's mono face on a faint ground
+    /// (the Markdown parser marks them, but a Text's own font would otherwise win).
+    static func render(_ text: String, codeSize: CGFloat = 15) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         // [[Wiki links]] show their name and open their document (the editor screen's openURL).
         let plain = text.replacing(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/) { match in
@@ -185,7 +187,12 @@ enum Inline {
             guard let url = WikilinkURL.make(String(match.output.1)) else { return shown }
             return "[\(shown.replacingOccurrences(of: "]", with: "\\]"))](<\(url.absoluteString)>)"
         }
-        return (try? AttributedString(markdown: plain, options: options)) ?? AttributedString(plain)
+        var rendered = (try? AttributedString(markdown: plain, options: options)) ?? AttributedString(plain)
+        for run in rendered.runs where run.inlinePresentationIntent?.contains(.code) == true {
+            rendered[run.range].font = PreviewFont.code(codeSize)
+            rendered[run.range].backgroundColor = Color.secondary.opacity(0.14)
+        }
+        return rendered
     }
 }
 
@@ -199,7 +206,7 @@ struct ListBlock: View {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     marker(item)
-                    Text(Inline.render(item.text))
+                    Text(Inline.render(item.text, codeSize: CGFloat(template.sizePx) * 0.88))
                         .font(PreviewFont.body(template))
                         .strikethrough(item.checked == true, color: .secondary)
                         .foregroundStyle(item.checked == true ? .secondary : .primary)
@@ -238,7 +245,7 @@ struct TableBlock: View {
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                 GridRow {
                     ForEach(Array(header.enumerated()), id: \.offset) { i, cell in
-                        Text(Inline.render(cell)).font(PreviewFont.body(template, scale: 0.88)).bold()
+                        Text(Inline.render(cell, codeSize: CGFloat(template.sizePx) * 0.78)).font(PreviewFont.body(template, scale: 0.88)).bold()
                             .gridColumnAlignment(alignment(i))
                     }
                 }
@@ -246,7 +253,7 @@ struct TableBlock: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     GridRow {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                            Text(Inline.render(cell)).font(PreviewFont.body(template, scale: 0.88))
+                            Text(Inline.render(cell, codeSize: CGFloat(template.sizePx) * 0.78)).font(PreviewFont.body(template, scale: 0.88))
                         }
                     }
                 }

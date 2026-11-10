@@ -26,6 +26,19 @@ public indirect enum MathNode: Equatable, Sendable {
     case delimited(left: String, MathNode, right: String)
     /// A gap, in ems.
     case space(Double)
+    /// Rows of cells: a matrix, cases, aligned equations, a binomial — with its brackets ("" for none).
+    case grid(rows: [[MathNode]], columns: GridColumns, left: String, right: String)
+    /// A mark over what it is given (a combining character: ̂ ̄ ⃗ ̇ ̈ ̃, or ̅ for a bar over several).
+    case accent(MathNode, String)
+
+    public enum GridColumns: Equatable, Sendable {
+        /// Every column centred (matrices, binomials, gathered equations).
+        case centered
+        /// Every column to the left (cases).
+        case left
+        /// Right, left, right, left… — the two sides of each `&` (aligned equations).
+        case alignedPairs
+    }
 }
 
 /// The TeX of a display formula into a `MathNode`: letters, numbers, operators, `^` and `_`,
@@ -65,6 +78,18 @@ public enum TeX {
     static let delimiters: [String: String] = ["(": "(", ")": ")", "[": "[", "]": "]", "|": "|", ".": "", "\\{": "{", "\\}": "}",
                                                "\\langle": "⟨", "\\rangle": "⟩", "\\|": "‖", "\\lfloor": "⌊", "\\rfloor": "⌋", "\\lceil": "⌈", "\\rceil": "⌉",
                                                "\\lvert": "|", "\\rvert": "|"]
+    /// The environments read, with how their columns sit and their brackets.
+    static let environments: [String: (MathNode.GridColumns, String, String)] = [
+        "matrix": (.centered, "", ""), "smallmatrix": (.centered, "", ""), "pmatrix": (.centered, "(", ")"), "bmatrix": (.centered, "[", "]"),
+        "Bmatrix": (.centered, "{", "}"), "vmatrix": (.centered, "|", "|"), "Vmatrix": (.centered, "‖", "‖"), "cases": (.left, "{", ""),
+        "aligned": (.alignedPairs, "", ""), "align": (.alignedPairs, "", ""), "align*": (.alignedPairs, "", ""), "split": (.alignedPairs, "", ""),
+        "gathered": (.centered, "", ""), "gather": (.centered, "", ""), "gather*": (.centered, "", ""),
+    ]
+    static let accents: [String: String] = ["hat": "\u{302}", "widehat": "\u{302}", "bar": "\u{304}", "vec": "\u{20D7}", "dot": "\u{307}",
+                                            "ddot": "\u{308}", "tilde": "\u{303}", "widetilde": "\u{303}", "overline": "\u{305}"]
+    /// Commands that only say how to set what follows: nothing to show.
+    static let styleOnly: Set<String> = ["displaystyle", "textstyle", "scriptstyle", "limits", "nolimits", "left.", "nonumber", "notag"]
+
     static let operatorCharacters: [Character: String] = ["+": "+", "-": "−", "=": "=", "<": "<", ">": ">", "*": "∗", "/": "/", ",": ",", ";": ";", ":": ":",
                                                           "!": "!", "(": "(", ")": ")", "[": "[", "]": "]", "|": "|", "'": "′", "?": "?"]
 
@@ -105,14 +130,24 @@ public enum TeX {
             nodes.isEmpty ? nil : nodes.count == 1 ? nodes[0] : .row(nodes)
         }
 
-        /// Atoms up to `closer` (consumed) or, with none, up to the end; nil when something is wrong.
-        mutating func sequence(until closer: Character?, depth: Int) -> [MathNode]? {
+        /// Whether a cell of an environment ends here: at `&`, at `\\` or at `\end`.
+        func atCellEnd() -> Bool {
+            guard at < chars.count else { return false }
+            if chars[at] == "&" { return true }
+            guard chars[at] == "\\" else { return false }
+            return (at + 1 < chars.count && chars[at + 1] == "\\") || peekCommand() == "end"
+        }
+
+        /// Atoms up to `closer` (consumed) or, with none, up to the end (in an environment's cell:
+        /// up to its end); nil when something is wrong.
+        mutating func sequence(until closer: Character?, depth: Int, inCell: Bool = false) -> [MathNode]? {
             guard depth <= maxDepth else { return nil }
             var nodes: [MathNode] = []
             while true {
                 skipSpaces()
                 guard at < chars.count else { return closer == nil ? nodes : nil }
                 if let closer, chars[at] == closer { at += 1; return nodes }
+                if inCell, atCellEnd() { return nodes }
                 // A closing brace nobody opened, or `\right` with no `\left`.
                 if chars[at] == "}" { return nil }
                 if chars[at] == "\\", peekCommand() == "right" { return closer == nil && depth > 0 ? nodes : nil }
@@ -133,6 +168,12 @@ public enum TeX {
             var sub: MathNode?, sup: MathNode?
             while true {
                 skipSpaces()
+                // `\limits` and `\nolimits`: limits are placed by the operator itself.
+                if at < chars.count, chars[at] == "\\", let name = peekCommand(), name == "limits" || name == "nolimits" {
+                    at += 1
+                    _ = commandName()
+                    continue
+                }
                 guard at < chars.count, chars[at] == "^" || chars[at] == "_" else { break }
                 let isSup = chars[at] == "^"
                 at += 1
@@ -248,6 +289,16 @@ public enum TeX {
             case "mathrm", "operatorname", "mathbf", "boldsymbol", "bm":
                 guard let words = textArgument(), !words.isEmpty else { return nil }
                 return .symbol(words, style: name == "mathbf" || name == "boldsymbol" || name == "bm" ? .bold : .upright)
+            case "begin":
+                return environment(depth: depth)
+            case "binom", "dbinom", "tbinom":
+                guard let top = argument(depth: depth), let bottom = argument(depth: depth) else { return nil }
+                return .grid(rows: [[top], [bottom]], columns: .centered, left: "(", right: ")")
+            case _ where TeX.accents[name] != nil:
+                guard let body = argument(depth: depth), let mark = TeX.accents[name] else { return nil }
+                return .accent(body, mark)
+            case _ where TeX.styleOnly.contains(name):
+                return .space(0)
             case "left":
                 guard let left = delimiter(), let inner = sequence(until: nil, depth: depth + 1), !atEnd, peekCommand() == "right" else { return nil }
                 at += 1
@@ -256,6 +307,32 @@ public enum TeX {
                 return .delimited(left: left, body, right: right)
             default:
                 return nil
+            }
+        }
+
+        /// `\begin{pmatrix} a & b \\ c & d \end{pmatrix}`, the `\begin` already read.
+        mutating func environment(depth: Int) -> MathNode? {
+            guard let name = textArgument(), let (columns, left, right) = TeX.environments[name] else { return nil }
+            var rows: [[MathNode]] = []
+            var row: [MathNode] = []
+            while true {
+                guard let cell = sequence(until: nil, depth: depth + 1, inCell: true), at < chars.count else { return nil }
+                row.append(Self.wrap(cell) ?? .row([]))
+                if chars[at] == "&" {
+                    at += 1
+                    continue
+                }
+                at += 1
+                if at < chars.count, chars[at] == "\\" {
+                    at += 1
+                    rows.append(row)
+                    row = []
+                    continue
+                }
+                guard commandName() == "end", textArgument() == name else { return nil }
+                // A last `\\` adds no empty row.
+                if !(row.count == 1 && row[0] == .row([])) || rows.isEmpty { rows.append(row) }
+                return .grid(rows: rows, columns: columns, left: left, right: right)
             }
         }
     }

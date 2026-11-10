@@ -75,13 +75,58 @@ private struct MathNodeView: View {
         case .text(let words):
             Text(words).font(.system(size: size, design: .serif))
         case .delimited(let left, let body, let right):
-            HStack(alignment: .firstTextBaseline, spacing: size * 0.04) {
-                if !left.isEmpty { Text(left).font(.system(size: size * 1.25, weight: .light, design: .serif)) }
-                MathNodeView(node: body, size: size)
-                if !right.isEmpty { Text(right).font(.system(size: size * 1.25, weight: .light, design: .serif)) }
-            }
+            Fenced(left: left, right: right, size: size) { MathNodeView(node: body, size: size) }
+        case .grid(let rows, let columns, let left, let right):
+            Fenced(left: left, right: right, size: size) { grid(rows, columns) }
+                // A grid sits on the maths axis, as a fraction does.
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + size * 0.28 }
+        case .accent(let body, let mark):
+            MathNodeView(node: body, size: size)
+                .padding(.top, size * 0.22)
+                .overlay(alignment: .top) { accentMark(mark) }
         case .space(let ems):
             Color.clear.frame(width: size * ems, height: 1)
+        }
+    }
+
+    /// Rows of cells, each column placed as its environment says.
+    func grid(_ rows: [[MathNode]], _ columns: MathNode.GridColumns) -> some View {
+        let width = rows.map(\.count).max() ?? 0
+        return Grid(horizontalSpacing: columns == .alignedPairs ? 0 : size * 0.8, verticalSpacing: size * 0.35) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                GridRow(alignment: .firstTextBaseline) {
+                    ForEach(0..<width, id: \.self) { column in
+                        Group {
+                            if column < row.count { MathNodeView(node: row[column], size: size) } else { Color.clear.frame(width: 1, height: 1) }
+                        }
+                        .gridColumnAlignment(alignment(column, columns))
+                        // Between the pairs of aligned equations, room.
+                        .padding(.trailing, columns == .alignedPairs && column % 2 == 1 && column < width - 1 ? size * 1.2 : 0)
+                    }
+                }
+            }
+        }
+        .fixedSize()
+        .padding(.horizontal, size * 0.1)
+    }
+
+    func alignment(_ column: Int, _ columns: MathNode.GridColumns) -> HorizontalAlignment {
+        switch columns {
+        case .centered: .center
+        case .left: .leading
+        case .alignedPairs: column % 2 == 0 ? .trailing : .leading
+        }
+    }
+
+    /// The mark over an accented symbol (TeX's combining marks, drawn as their spacing forms).
+    @ViewBuilder
+    func accentMark(_ mark: String) -> some View {
+        switch mark {
+        case "\u{304}", "\u{305}":
+            Rectangle().frame(height: max(1, size * 0.05)).padding(.horizontal, size * 0.04)
+        default:
+            let glyph = ["\u{302}": "ˆ", "\u{20D7}": "→", "\u{307}": "˙", "\u{308}": "¨", "\u{303}": "˜"][mark] ?? mark
+            Text(glyph).font(.system(size: glyph == "→" ? size * 0.55 : size * 0.8, design: .serif)).offset(y: -size * 0.1)
         }
     }
 
@@ -131,6 +176,79 @@ private struct MathNodeView: View {
                 }
             }
         }
+    }
+}
+
+/// Brackets that grow with what they hold: drawn to its height, not set as a character.
+private struct Fenced<Content: View>: View {
+    let left: String
+    let right: String
+    let size: CGFloat
+    @ViewBuilder let content: Content
+
+    var width: CGFloat { size * 0.36 }
+
+    var body: some View {
+        content
+            .padding(.vertical, size * 0.06)
+            .padding(.leading, left.isEmpty ? 0 : width)
+            .padding(.trailing, right.isEmpty ? 0 : width)
+            .overlay(alignment: .leading) { fence(left, mirrored: false) }
+            .overlay(alignment: .trailing) { fence(right, mirrored: true) }
+    }
+
+    @ViewBuilder
+    func fence(_ kind: String, mirrored: Bool) -> some View {
+        if !kind.isEmpty {
+            Fence(kind: kind, mirrored: mirrored)
+                .stroke(style: StrokeStyle(lineWidth: max(1, size * 0.055), lineCap: .round, lineJoin: .round))
+                .frame(width: width)
+        }
+    }
+}
+
+private struct Fence: Shape {
+    let kind: String
+    let mirrored: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var path = Path()
+        // Each drawn as the opening (left) one; the closing one is its mirror image.
+        switch kind {
+        case "(", ")":
+            path.move(to: CGPoint(x: w * 0.75, y: 0))
+            path.addQuadCurve(to: CGPoint(x: w * 0.75, y: h), control: CGPoint(x: w * 0.05 - h * 0.02, y: h / 2))
+        case "[", "]":
+            path.move(to: CGPoint(x: w * 0.75, y: 0))
+            path.addLines([CGPoint(x: w * 0.75, y: 0), CGPoint(x: w * 0.3, y: 0), CGPoint(x: w * 0.3, y: h), CGPoint(x: w * 0.75, y: h)])
+        case "{", "}":
+            path.move(to: CGPoint(x: w * 0.85, y: 0))
+            path.addQuadCurve(to: CGPoint(x: w * 0.48, y: h * 0.1), control: CGPoint(x: w * 0.48, y: 0))
+            path.addLine(to: CGPoint(x: w * 0.48, y: h * 0.4))
+            path.addQuadCurve(to: CGPoint(x: w * 0.12, y: h * 0.5), control: CGPoint(x: w * 0.48, y: h * 0.5))
+            path.addQuadCurve(to: CGPoint(x: w * 0.48, y: h * 0.6), control: CGPoint(x: w * 0.48, y: h * 0.5))
+            path.addLine(to: CGPoint(x: w * 0.48, y: h * 0.9))
+            path.addQuadCurve(to: CGPoint(x: w * 0.85, y: h), control: CGPoint(x: w * 0.48, y: h))
+        case "|":
+            path.move(to: CGPoint(x: w * 0.5, y: 0))
+            path.addLine(to: CGPoint(x: w * 0.5, y: h))
+        case "‖":
+            for x in [w * 0.35, w * 0.65] {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x, y: h))
+            }
+        case "⟨", "⟩":
+            path.addLines([CGPoint(x: w * 0.75, y: 0), CGPoint(x: w * 0.25, y: h / 2), CGPoint(x: w * 0.75, y: h)])
+        case "⌊", "⌋":
+            path.addLines([CGPoint(x: w * 0.3, y: 0), CGPoint(x: w * 0.3, y: h), CGPoint(x: w * 0.75, y: h)])
+        case "⌈", "⌉":
+            path.addLines([CGPoint(x: w * 0.75, y: 0), CGPoint(x: w * 0.3, y: 0), CGPoint(x: w * 0.3, y: h)])
+        default:
+            break
+        }
+        guard mirrored else { return path.offsetBy(dx: rect.minX, dy: rect.minY) }
+        return path.applying(CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)).offsetBy(dx: rect.minX, dy: rect.minY)
     }
 }
 
