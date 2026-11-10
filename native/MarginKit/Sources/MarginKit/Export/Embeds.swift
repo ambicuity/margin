@@ -9,18 +9,24 @@ public enum EmbedContent: Equatable, Sendable {
 }
 
 extension Library {
+    /// Where a content block's file is: next to the document, at the library's top, else
+    /// anywhere in the library by name — and never outside it (no `..`, no link leading out).
+    /// The preview and every export look here.
+    public func locateEmbed(_ name: String, from documentRel: String) -> URL? {
+        let candidates = [LibraryPath.join(LibraryPath.parent(of: documentRel), name), name]
+        if let found = candidates.compactMap({ try? LibraryPath.resolve($0, in: root) }).first(where: { fm.fileExists(atPath: $0.path) }) { return found }
+        let wanted = LibraryPath.name(of: name)
+        guard !wanted.isEmpty, wanted != "..", wanted != "." else { return nil }
+        let walk = fm.enumerator(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        while let next = walk?.nextObject() as? URL {
+            if next.lastPathComponent == wanted, !LibraryPath.escapesRoot(root, next) { return next }
+        }
+        return nil
+    }
+
     /// Finds a content block: next to the document, at the library's top, else anywhere by name.
     public func embed(_ name: String, from documentRel: String, depth: Int = 0) -> EmbedContent {
-        let candidates = [LibraryPath.join(LibraryPath.parent(of: documentRel), name), name]
-        var url = candidates.compactMap { try? LibraryPath.resolve($0, in: root) }.first { fm.fileExists(atPath: $0.path) }
-        if url == nil {
-            let wanted = LibraryPath.name(of: name)
-            let walk = fm.enumerator(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
-            while let next = walk?.nextObject() as? URL {
-                // Only a file of the library itself: never through a link that leads out of it.
-                if next.lastPathComponent == wanted, !LibraryPath.escapesRoot(root, next) { url = next; break }
-            }
-        }
+        let url = locateEmbed(name, from: documentRel)
         guard let url, let data = try? Data(contentsOf: url) else { return .missing }
         switch url.pathExtension.lowercased() {
         case "png": return .image(data, mimeType: "image/png")

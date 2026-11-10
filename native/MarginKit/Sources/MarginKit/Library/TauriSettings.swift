@@ -62,11 +62,12 @@ public enum TauriSettings {
             let authors = list("hiddenAuthors", ["ai": "ai", "reference": "reference", "human": "human"]) ?? ""
             new["hiddenAuthors"] = .string(hidden ? authors : "")
         }
-        choice("aiProvider", among: Provider.allCases.map(\.rawValue))
-        for key in ["aiBaseUrl", "aiModel", "aiThinking"] {
+        // Never what decides whom Margin trusts: the automation token (margin://write), or an
+        // address to send text and the key to. A known service has its own address.
+        choice("aiProvider", among: Provider.allCases.filter { $0 != .custom }.map(\.rawValue))
+        for key in ["aiModel", "aiThinking", "aiThinkingChoice"] {
             if let value = old[key] as? String, !value.isEmpty, value.count <= 500, !value.contains(where: \.isWhitespace) { new[key] = .string(value) }
         }
-        if let token = old["automationToken"] as? String, token.wholeMatch(of: /[0-9a-f]{32}/) != nil { new["automationToken"] = .string(token) }
         choice("appLock", among: AppLock.allCases.map(\.rawValue))
         if let snippets = old["snippets"] as? [Any], !snippets.isEmpty {
             let clean = Snippet.clean(snippets.compactMap { item -> Snippet? in

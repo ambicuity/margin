@@ -40,6 +40,12 @@ public struct TabList: Equatable, Sendable {
         return ids[((index + delta) % ids.count + ids.count) % ids.count]
     }
 
+    /// A renamed or moved document keeps its tab, in its place.
+    public mutating func renamed(_ old: String, to new: String) {
+        guard let index = ids.firstIndex(of: old), !ids.contains(new) else { return }
+        ids[index] = new
+    }
+
     /// Drops documents that are gone (trashed, or renamed away).
     public mutating func forget(where gone: (String) -> Bool) {
         ids.removeAll(where: gone)

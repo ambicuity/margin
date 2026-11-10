@@ -62,6 +62,16 @@ public struct Folds: Equatable, Sendable {
         return nil
     }
 
+    /// The heading whose line holds `location`, when it has lines under it to fold (the fold
+    /// button beside a heading): where its line starts.
+    public static func foldableHeading(at location: Int, in text: String) -> Int? {
+        let ns = text as NSString
+        let start = Sections.lineStart(ns, max(0, min(location, ns.length)))
+        let items = Outline.items(text)
+        guard let index = items.firstIndex(where: { $0.location == start }), fold(items, index, text: text) != nil else { return nil }
+        return start
+    }
+
     /// The folded sections, in order.
     public func hidden(in text: String) -> [Fold] {
         guard !headings.isEmpty else { return [] }
@@ -147,11 +157,15 @@ public struct Folds: Equatable, Sendable {
         return old <= fold.headingEnd && !Self.isInside(after, fold, length: length) ? after : fold.headingEnd
     }
 
-    /// A selection with an end inside a fold (a Find match, a jump) opens that fold.
+    /// A selection that reaches into a fold, or across one (a Find match, a jump, Shift with an
+    /// arrow), opens it: what would be typed over or deleted is seen first. The whole text
+    /// selected (Select All) opens nothing — replacing everything is what was asked for.
     public mutating func unfold(touching selection: NSRange, in text: String) -> Bool {
         let length = (text as NSString).length
+        if selection.location == 0, selection.length >= length { return false }
         let opened = hidden(in: text).filter { fold in
             Self.isInside(selection.location, fold, length: length) || Self.isInside(NSMaxRange(selection), fold, length: length)
+                || NSIntersectionRange(selection, fold.range).length > 0
         }
         guard !opened.isEmpty else { return false }
         headings.removeAll { heading in opened.contains { $0.heading == heading } }

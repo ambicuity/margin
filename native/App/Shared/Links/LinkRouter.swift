@@ -72,7 +72,7 @@ extension LibraryModel {
             }
             do {
                 // What is being written in the open document goes to its file first.
-                editorActions?().save()
+                _ = editorActions?.save()
                 let (id, created) = try library.write(path, text: text, mode: mode)
                 await reload()
                 if open {

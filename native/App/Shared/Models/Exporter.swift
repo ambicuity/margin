@@ -66,6 +66,15 @@ struct ExportFile: FileDocument {
 
 /// Builds a document's exports with MarginKit, in the template and PDF options from Settings.
 enum Exporter {
+    /// The PDF, as work that can run off the main actor (the settings are read here, now).
+    static func pdfJob(title: String, text: String, id: String, library: Library) -> @Sendable () -> Data {
+        let defaults = UserDefaults.standard
+        let template = Template(rawValue: defaults.string(forKey: SettingsKey.template) ?? "") ?? .modern
+        let options = PDFOptions(titlePage: defaults.bool(forKey: SettingsKey.pdfTitlePage), header: defaults.bool(forKey: SettingsKey.pdfHeader),
+                                 pageNumbers: defaults.bool(forKey: SettingsKey.pdfPageNumbers))
+        return { PDFExport.make(title: title, markdown: text, template: template, options: options) { library.embed($0, from: id) } }
+    }
+
     static func data(_ format: ExportFormat, title: String, text: String, id: String, library: Library) -> Data {
         let defaults = UserDefaults.standard
         let template = Template(rawValue: defaults.string(forKey: SettingsKey.template) ?? "") ?? .modern

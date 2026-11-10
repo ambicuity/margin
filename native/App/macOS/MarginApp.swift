@@ -207,7 +207,7 @@ struct MarginCommands: Commands {
             }
             .keyboardShortcut("w")
             // Margin saves as you write; ⌘S saves now (the Tauri app's File ▸ Save).
-            Button("Save") { editor?.save() }
+            Button("Save") { _ = editor?.save() }
                 .keyboardShortcut("s")
                 .disabled(editor == nil)
         }

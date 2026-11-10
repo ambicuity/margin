@@ -94,6 +94,9 @@ struct MarkdownEditorView: NSViewRepresentable {
         if textView.string != text {
             let selection = textView.selectedRange()
             textView.string = text
+            // Text from elsewhere (the file changed, a version restored): folds only where their headings still are.
+            controller.folds.validate(in: text)
+            context.coordinator.pendingFoldEdit = nil
             textView.setSelectedRange(NSRange(location: min(selection.location, (text as NSString).length), length: 0))
             context.coordinator.restyle(textView)
         } else if styleChanged {
@@ -385,6 +388,75 @@ final class ColumnTextView: NSTextView {
     }
 
     @objc private func openFold(_ sender: NSButton) { controller?.toggleFold(heading: sender.tag) }
+
+    // MARK: The fold button beside a heading (shown while the pointer is on its line)
+
+    private var foldButton: NSButton?
+    private var hoverArea: NSTrackingArea?
+    /// The line the pointer was last on, and the heading found there: the outline is read once per line.
+    private var hoveredLine: Int?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        let point = convert(event.locationInWindow, from: nil)
+        // Over the button itself the line is still its heading's.
+        if let foldButton, !foldButton.isHidden, foldButton.frame.insetBy(dx: -6, dy: -4).contains(point) { return }
+        let ns = string as NSString
+        let line = ns.lineRange(for: NSRange(location: min(characterIndexForInsertion(at: point), ns.length), length: 0)).location
+        guard line != hoveredLine else { return }
+        hoveredLine = line
+        showFoldButton(Folds.foldableHeading(at: line, in: string))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        hoveredLine = nil
+        showFoldButton(nil)
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        hoveredLine = nil
+        showFoldButton(nil)
+    }
+
+    private func showFoldButton(_ heading: Int?) {
+        // A folded heading has its marker instead.
+        guard let heading, !folds.contains(where: { $0.heading == heading }), let layout = textLayoutManager,
+              let caret = layout.caretFrame(at: heading) else {
+            foldButton?.isHidden = true
+            return
+        }
+        let button = foldButton ?? {
+            let made = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: FoldCommand.fold.title) ?? NSImage(),
+                                target: self, action: #selector(foldHovered(_:)))
+            made.isBordered = false
+            made.contentTintColor = .tertiaryLabelColor
+            made.toolTip = FoldCommand.fold.title
+            made.setAccessibilityIdentifier("fold-button")
+            made.frame.size = NSSize(width: 18, height: 18)
+            addSubview(made)
+            foldButton = made
+            return made
+        }()
+        button.tag = heading
+        button.setFrameOrigin(NSPoint(x: max(2, caret.minX + textContainerOrigin.x - 26), y: caret.midY + textContainerOrigin.y - 9))
+        button.isHidden = false
+    }
+
+    @objc private func foldHovered(_ sender: NSButton) {
+        sender.isHidden = true
+        hoveredLine = nil
+        controller?.toggleFold(heading: sender.tag)
+    }
 
     override func layout() {
         super.layout()

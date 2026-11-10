@@ -9,6 +9,23 @@ enum Footnotes {
     static let superscripts: [Character] = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
     /// A line break inside a paragraph (`<br>`): every renderer breaks the line here.
     static let lineBreak = "\u{2028}"
+    /// The same break while the blocks are being parsed: the parser's patterns stop at a real
+    /// line separator, so a stand-in (a private-use character) rides through and is swapped after.
+    static let breakMark = "\u{E000}"
+
+    static func withBreaks(_ blocks: [MarkdownBlock]) -> [MarkdownBlock] {
+        func fix(_ text: String) -> String { text.replacingOccurrences(of: breakMark, with: lineBreak) }
+        return blocks.map { block in
+            switch block {
+            case .heading(let level, let text): .heading(level: level, text: fix(text))
+            case .paragraph(let text): .paragraph(fix(text))
+            case .list(let items): .list(items.map { var item = $0; item.text = fix(item.text); return item })
+            case .quote(let inner): .quote(withBreaks(inner))
+            case .table(let header, let alignments, let rows): .table(header: header.map(fix), alignments: alignments, rows: rows.map { $0.map(fix) })
+            case .code, .rule, .embed: block
+            }
+        }
+    }
 
     static func superscript(_ number: Int) -> String {
         String(String(number).compactMap { $0.wholeNumberValue.map { superscripts[$0] } })
@@ -57,12 +74,13 @@ enum Footnotes {
                     while let open = tail.range(of: "<!--") {
                         out += tail[..<open.lowerBound]
                         if let close = tail[open.upperBound...].range(of: "-->") { tail = tail[close.upperBound...] } else { inComment = true; tail = ""; break }
+                        // Where the comment was, its two spaces are one (and none is left at a line's end).
+                        if out.last == " ", tail.first == " " || tail.isEmpty { out.removeLast() }
                     }
                     out += tail
-                    return out.replacing(/<br\s*\/?>/.ignoresCase(), with: lineBreak)
+                    return out.replacing(/<br\s*\/?>/.ignoresCase(), with: breakMark)
                 }
             }
-            if kept != line { kept = kept.replacing(/[ \t]{2,}/, with: " ") }
             // A note's definition, and the indented lines that carry it on.
             if let match = kept.wholeMatch(of: /\s{0,3}\[\^([^\]\s]+)\]:\s*(.*)/) {
                 let label = String(match.output.1)

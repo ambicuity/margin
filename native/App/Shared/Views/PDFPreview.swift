@@ -15,7 +15,7 @@ struct PDFPreview: View {
     /// Makes the PDF (the exporter's own): called a moment after the text stops changing.
     let text: String
     let template: Template
-    let make: () -> Data
+    let make: @Sendable () -> Data
     @State private var data = Data()
 
     var body: some View {
@@ -24,7 +24,9 @@ struct PDFPreview: View {
                 // While writing in Split Preview, wait for a pause.
                 if !data.isEmpty { try? await Task.sleep(for: .milliseconds(400)) }
                 guard !Task.isCancelled else { return }
-                data = make()
+                // Typeset off the main actor: a long document mustn't stop the typing beside it.
+                let made = await Task.detached(priority: .userInitiated) { [make] in make() }.value
+                if !Task.isCancelled { data = made }
             }
             .accessibilityIdentifier("preview-pdf")
     }

@@ -158,6 +158,8 @@ struct AISettingsSection: View {
     @State private var keyStatus: String?
     @State private var models: [String] = []
     @State private var listing = false
+    @AppStorage(SettingsKey.aiThinkingChoice) private var thinkingChoice = ""
+    @State private var levels: ThinkingLevels?
 
     var services: [Provider] {
         #if os(macOS)
@@ -205,10 +207,17 @@ struct AISettingsSection: View {
                     }
                     if let keyStatus { Text(keyStatus).font(.caption).foregroundStyle(.secondary) }
                 }
-                Picker("Thinking", selection: $thinking) {
-                    Text("Default").tag("")
-                    ForEach(AIRequest.levels, id: \.self) { Text($0.capitalized).tag($0) }
+                // The levels this model offers, where its service says (Anthropic, Ollama); the
+                // writer's choice is kept, and each model gets it or the nearest level it has.
+                Picker("Thinking", selection: Binding(get: { thinking }, set: { thinking = $0; thinkingChoice = $0 })) {
+                    if let levels {
+                        ForEach(levels.values, id: \.self) { Text($0.capitalized).tag($0) }
+                    } else {
+                        Text("Default").tag("")
+                        ForEach(AIRequest.levels, id: \.self) { Text($0.capitalized).tag($0) }
+                    }
                 }
+                .task(id: "\(provider.rawValue)|\(baseURL)|\(model)") { await readLevels() }
             }
         } header: {
             Text("AI")
@@ -229,6 +238,21 @@ struct AISettingsSection: View {
         } catch {
             keyStatus = error.localizedDescription
         }
+    }
+
+    /// Asks the service what the model can do. No answer (offline, a service that doesn't say)
+    /// leaves every level on offer and the setting as it is.
+    func readLevels() async {
+        levels = nil
+        let name = model.isEmpty ? (provider.defaultModel ?? "") : model
+        guard provider != .none, !name.isEmpty else { return }
+        // A moment for typing a model's name to finish.
+        try? await Task.sleep(for: .milliseconds(500))
+        guard !Task.isCancelled, let found = try? await AssistantClient(provider: provider, baseURL: baseURL, model: name).thinkingLevels(),
+              !Task.isCancelled else { return }
+        levels = found
+        let picked = found.pick(thinkingChoice.isEmpty ? thinking : thinkingChoice)
+        if picked != thinking { thinking = picked }
     }
 
     func listModels() async {

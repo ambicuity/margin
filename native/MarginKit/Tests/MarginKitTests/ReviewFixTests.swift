@@ -126,3 +126,94 @@ struct VersionReadTests {
         #expect(try scratch.library.versions(of: "A.md").first?.words == 3)
     }
 }
+
+/// Found by the second review (phases 11–12), each pinned by a test.
+@Suite("Second review")
+struct SecondReviewTests {
+    static let text = "Intro\n\n# One\nalpha\nbeta\n\n# Two\ndelta\n"
+
+    /// Typing over a selection that reaches across a fold would delete lines nobody can see.
+    @Test func aSelectionAcrossAFoldOpensItButSelectAllDoesNot() {
+        let ns = Self.text as NSString
+        var folds = Folds()
+        _ = folds.foldAll(in: Self.text)
+        let across = NSRange(location: 2, length: ns.range(of: "# Two").location + 2 - 2)
+        do { let opened = folds.unfold(touching: across, in: Self.text); #expect(opened) }
+        #expect(folds.hidden(in: Self.text).map(\.heading) == [ns.range(of: "# Two").location])
+        // The whole document selected stays as it is: replacing everything is what was asked.
+        do { let opened = folds.unfold(touching: NSRange(location: 0, length: ns.length), in: Self.text); #expect(!opened) }
+        // A selection that only touches a fold's heading doesn't open it.
+        do { let opened = folds.unfold(touching: NSRange(location: ns.range(of: "# Two").location, length: 5), in: Self.text); #expect(!opened) }
+    }
+
+    @Test func removingACommentKeepsTheLinesIndentation() {
+        #expect(MarkdownParser.blocks("- top\n    - child <!-- note --> item<br>more") == [
+            .list([ListItem(depth: 0, number: nil, checked: nil, text: "top", line: 0),
+                   ListItem(depth: 1, number: nil, checked: nil, text: "child item\u{2028}more", line: 1)]),
+        ])
+        #expect(MarkdownParser.blocks("a  `x   y`  b <!-- c -->") == [.paragraph("a  `x   y`  b")])
+    }
+
+    @Test func aLastQuotedEmptyCellIsACell() {
+        #expect(CSV.rows("a,b\n1,\"\"") == [["a", "b"], ["1", ""]])
+    }
+
+    /// Another app's file doesn't choose who Margin trusts: no automation token, no address
+    /// to send text and the key to.
+    @Test func carriedSettingsLeaveOutWhatDecidesTrust() {
+        let got = TauriSettings.native(from: Data(#"{"settings": {"automationToken": "0123456789abcdef0123456789abcdef", "aiProvider": "custom", "aiBaseUrl": "https://evil.example/v1", "aiModel": "m", "appearance": "dark"}}"#.utf8))
+        #expect(got["automationToken"] == nil)
+        #expect(got["aiBaseUrl"] == nil)
+        #expect(got["aiProvider"] == nil)
+        #expect(got["aiModel"] == .string("m"))
+        #expect(got["appearance"] == .string("dark"))
+        // A known service keeps its own address, so naming it is safe.
+        #expect(TauriSettings.native(from: Data(#"{"settings": {"aiProvider": "anthropic"}}"#.utf8))["aiProvider"] == .string("anthropic"))
+    }
+
+    @Test func aRenamedTabKeepsItsPlace() {
+        var tabs = TabList()
+        tabs.opened("A.md", from: nil)
+        tabs.openInTab("B.md", after: "A.md")
+        tabs.openInTab("C.md", after: "B.md")
+        tabs.renamed("B.md", to: "B2.md")
+        #expect(tabs.ids == ["A.md", "B2.md", "C.md"])
+        tabs.renamed("Nowhere.md", to: "X.md")
+        #expect(tabs.ids == ["A.md", "B2.md", "C.md"])
+    }
+
+    /// The preview and the exports find a content block the same way, and only inside the library.
+    @Test func aContentBlockIsOnlyEverFoundInsideTheLibrary() throws {
+        let scratch = try Scratch()
+        let outside = scratch.root.deletingLastPathComponent().appendingPathComponent("marginkit-outside-\(UUID().uuidString).png")
+        try Data("secret".utf8).write(to: outside)
+        defer { try? FileManager.default.removeItem(at: outside) }
+        try scratch.file("Notes/Doc.md", "x")
+        try scratch.file("Notes/pic.png", "p")
+        try scratch.file("Deep/Down/other.png", "o")
+        #expect(scratch.library.locateEmbed("pic.png", from: "Notes/Doc.md")?.lastPathComponent == "pic.png")
+        #expect(scratch.library.locateEmbed("other.png", from: "Notes/Doc.md")?.lastPathComponent == "other.png")
+        #expect(scratch.library.locateEmbed("../../" + outside.lastPathComponent, from: "Notes/Doc.md") == nil)
+        #expect(scratch.library.locateEmbed("../" + outside.lastPathComponent, from: "Doc.md") == nil)
+        #expect(scratch.library.locateEmbed("missing.png", from: "Notes/Doc.md") == nil)
+        #expect(MarkdownParser.blocks("![x](../../secret.png)") == [.paragraph("![x](../../secret.png)")])
+    }
+
+    @Test func savesLeftUnfinishedByACrashAreSweptAway() throws {
+        let scratch = try Scratch()
+        try scratch.file("A.md", "text")
+        try scratch.file("Sub/.B.md.1a2b3c4d.margin-saving", "half")
+        try scratch.file(".A.md.margin-saving", "old style")
+        let stale = Date().addingTimeInterval(-3600)
+        for rel in ["Sub/.B.md.1a2b3c4d.margin-saving", ".A.md.margin-saving"] {
+            try FileManager.default.setAttributes([.modificationDate: stale], ofItemAtPath: scratch.root.appendingPathComponent(rel).path)
+        }
+        // One being written right now is left alone.
+        try scratch.file(".C.md.99999999.margin-saving", "in flight")
+        scratch.library.sweepUnfinishedSaves()
+        #expect(!scratch.exists("Sub/.B.md.1a2b3c4d.margin-saving"))
+        #expect(!scratch.exists(".A.md.margin-saving"))
+        #expect(scratch.exists(".C.md.99999999.margin-saving"))
+        #expect(scratch.exists("A.md"))
+    }
+}

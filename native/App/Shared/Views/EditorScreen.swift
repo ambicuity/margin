@@ -57,7 +57,7 @@ struct EditorScreen: View {
     var actions: EditorActions {
         EditorActions(controller: controller, togglePreview: { togglePreview() }, isPreviewing: editorHidden, isShowingPreview: isPreviewing,
                       toggleOutline: { showOutline() }, toggleAssistant: { showAssistant() }, showVersions: { document.save(); showingVersions = true },
-                      export: { export($0) }, print: { printDocument() }, save: { document.save() }, insertImage: { insertingImage = true },
+                      export: { export($0) }, print: { printDocument() }, save: { document.save() }, isRetired: { document.isRetired }, insertImage: { insertingImage = true },
                       toggleStatistics: { showStatistics() }, copyAs: { copy($0) }, listen: { listen() },
                       markSelection: { markSelection($0) }, retire: { document.isRetired = $0 })
     }
@@ -73,8 +73,14 @@ struct EditorScreen: View {
         Group {
             if let problem = document.loadProblem {
                 // Not opened, so nothing can be saved over it (a file that isn't UTF-8 text, or can't be read).
-                ContentUnavailableView("Couldn’t open “\(document.title)”", systemImage: "exclamationmark.triangle", description: Text(problem))
-                    .accessibilityIdentifier("load-problem")
+                ContentUnavailableView {
+                    Label("Couldn’t open “\(document.title)”", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(problem)
+                } actions: {
+                    Button("Try Again") { document.retryLoad() }
+                }
+                .accessibilityIdentifier("load-problem")
             } else if !document.isLoaded {
                 Color.clear
             } else if isSplit {
@@ -82,7 +88,8 @@ struct EditorScreen: View {
                 HStack(spacing: 0) {
                     editor
                     Divider()
-                    preview(following: controller.topLine)
+                    // Its own view: only the preview follows the editor's scrolling, not this whole screen.
+                    FollowingPreview(controller: controller) { line in preview(following: line) }
                 }
             } else if isPreviewing {
                 preview(following: nil)
@@ -169,8 +176,9 @@ struct EditorScreen: View {
         }
         // A locked Margin has no document for the menus to act on (Export, Print, Copy as…).
         .focusedSceneValue(\.editor, lock.isLocked || !document.isLoaded ? nil : actions)
-        .onAppear { library.editorActions = { actions } }
-        .onDisappear { if library.selection != document.id { library.editorActions = nil } }
+        // By document: a screen that goes away after the next one has appeared clears only its own.
+        .onAppear { library.openEditor = (document.id, { actions }) }
+        .onDisappear { if library.openEditor?.id == document.id { library.openEditor = nil } }
         .onChange(of: document.savedText) { _, saved in library.saved(document.id, text: saved) }
         .onChange(of: library.nodes) { _, _ in document.reloadFromDisk() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { document.save() } }
@@ -223,9 +231,8 @@ struct EditorScreen: View {
     @ViewBuilder
     func preview(following line: Int?) -> some View {
         if previewPaged {
-            PDFPreview(text: document.text, template: template) {
-                Exporter.data(.pdf, title: document.title, text: document.text, id: document.id, library: library.library)
-            }
+            PDFPreview(text: document.text, template: template,
+                       make: Exporter.pdfJob(title: document.title, text: document.text, id: document.id, library: library.library))
         } else {
             PreviewView(text: document.text, template: template, folderURL: library.url(document.id).deletingLastPathComponent(), libraryURL: library.library.root,
                         maxWidth: EditorStyle(font: font, size: fontSize).characterWidth * CGFloat(lineWidth.rawValue), followLine: line) {
@@ -550,7 +557,9 @@ struct EditorActions {
     var showVersions: () -> Void = {}
     var export: (ExportFormat) -> Void = { _ in }
     var print: () -> Void = {}
-    var save: () -> Void = {}
+    /// Saves now; false when something is still unsaved (the write failed).
+    var save: () -> Bool = { true }
+    var isRetired: () -> Bool = { false }
     var insertImage: () -> Void = {}
     var toggleStatistics: () -> Void = {}
     var copyAs: (CopyAs.Kind) -> Void = { _ in }
@@ -562,4 +571,12 @@ struct EditorActions {
 
 extension FocusedValues {
     @Entry var editor: EditorActions?
+}
+
+/// The preview beside the editor: the one view that reads the editor's top line.
+struct FollowingPreview<Content: View>: View {
+    let controller: EditorController
+    @ViewBuilder let content: (Int) -> Content
+
+    var body: some View { content(controller.topLine) }
 }

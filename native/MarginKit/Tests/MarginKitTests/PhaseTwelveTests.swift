@@ -75,7 +75,8 @@ struct TauriSettingsTests {
         #expect(got["aiProvider"] == .string("ollamacloud"))
         #expect(got["aiModel"] == .string("some-model"))
         #expect(got["aiThinking"] == .string("high"))
-        #expect(got["automationToken"] == .string("0123456789abcdef0123456789abcdef"))
+        // Not carried: what decides whom Margin trusts (see SecondReviewTests).
+        #expect(got["automationToken"] == nil)
         #expect(got["appLock"] == .string("15"))
         #expect(got["snippets"] == .string(#"[{"abbr":"sig","text":"Yours, R."}]"#))
         // Empty values aren't carried: the native default stands.
@@ -241,5 +242,53 @@ struct BlockLineTests {
         #expect(MarkdownParser.blockIndex(atLine: 99, starts: lines) == 5)
         #expect(MarkdownParser.blockIndex(atLine: 3, starts: []) == nil)
         #expect(MarkdownParser.blockIndex(atLine: 1, starts: [4, 9]) == 0)
+    }
+}
+
+/// src-tauri/src/ai/models.rs and src/features/settings/aiModelChoice.test.ts, ported.
+@Suite("How much a model can think, as its service reports it")
+struct ThinkingLevelTests {
+    func json(_ text: String) -> Data { Data(text.utf8) }
+
+    @Test func anthropicEffortsAndDefaults() {
+        let opus = json(#"{"id":"claude-opus-5-5","capabilities":{"effort":{"supported":true,"low":{"supported":true},"medium":{"supported":true},"high":{"supported":true},"xhigh":{"supported":true},"max":{"supported":true}}}}"#)
+        #expect(ThinkingLevels.anthropic(opus) == ThinkingLevels(values: ["low", "medium", "high", "xhigh", "max"], default: "medium"))
+        let sonnet = json(#"{"id":"claude-sonnet-5-5","capabilities":{"effort":{"supported":true,"low":{"supported":true},"high":{"supported":true},"max":{"supported":false}}}}"#)
+        #expect(ThinkingLevels.anthropic(sonnet) == ThinkingLevels(values: ["low", "high"], default: "high"))
+        #expect(ThinkingLevels.anthropic(json(#"{"id":"claude-haiku-4-5","capabilities":{"effort":{"supported":false}}}"#)) == nil)
+        #expect(ThinkingLevels.anthropic(json("not json")) == nil)
+    }
+
+    @Test func ollamaValuesAndDefaultsAsTheServiceReportsThem() {
+        #expect(ThinkingLevels.ollama(json(#"{"thinking":{"values":["low","medium","high"],"default":"medium"},"capabilities":["thinking"]}"#))
+                == ThinkingLevels(values: ["low", "medium", "high"], default: "medium"))
+        let kimi = ThinkingLevels.ollama(json(#"{"thinking":{"values":[false,"low","high","max"],"default":"max"}}"#))
+        #expect(kimi == ThinkingLevels(values: ["off", "low", "high", "max"], default: "max"))
+        #expect(ThinkingLevels.ollama(json(#"{"capabilities":["completion","thinking"]}"#)) == ThinkingLevels(values: ["off", "on"], default: "on"))
+        #expect(ThinkingLevels.ollama(json(#"{"capabilities":["completion"]}"#)) == nil)
+        #expect(ThinkingLevels.ollama(json(#"{"thinking":{"values":["turbo",7],"default":"turbo"},"capabilities":["completion"]}"#)) == nil)
+    }
+
+    @Test func theWritersChoiceWhereOfferedElseTheNearestElseTheDefault() {
+        let levels = ThinkingLevels(values: ["off", "low", "high", "max"], default: "max")
+        #expect(levels.pick("high") == "high")
+        #expect(levels.pick("off") == "off")
+        #expect(levels.pick("low") == "low")
+        #expect(levels.pick("medium") == "low")
+        #expect(levels.pick("xhigh") == "high")
+        #expect(ThinkingLevels(values: ["low", "high"], default: "high").pick("max") == "high")
+        #expect(levels.pick("") == "max")
+        #expect(levels.pick("on") == "max")
+        #expect(ThinkingLevels(values: ["low", "medium", "high"], default: "medium").pick("off") == "medium")
+        #expect(ThinkingLevels(values: ["off", "on"], default: "on").pick("low") == "on")
+    }
+
+    @Test func whereToAskForAModelsLevels() throws {
+        #expect(ThinkingLevels.question(.anthropic, model: "claude-opus-5-5")?.path == "models/claude-opus-5-5")
+        #expect(ThinkingLevels.question(.anthropic, model: "claude-opus-5-5")?.body == nil)
+        let ollama = try #require(ThinkingLevels.question(.ollama, model: "gpt-oss:20b"))
+        #expect(ollama.path == "api/show" && ollama.body?["model"] == "gpt-oss:20b")
+        // Other services don't say: their models think as they do by default.
+        #expect(ThinkingLevels.question(.openAI, model: "gpt-x") == nil)
     }
 }

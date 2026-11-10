@@ -41,6 +41,7 @@ final class DocumentModel {
     /// Set while the library renames, moves or trashes this document: the file at `id` is going
     /// away, and a late save must not bring it back under its old name.
     @ObservationIgnored var isRetired = false
+    @ObservationIgnored private var didTryLoad = false
 
     /// Reads nothing: SwiftUI builds this with every render of the window. `load()` reads the file.
     init(id: String, library: Library) {
@@ -48,9 +49,11 @@ final class DocumentModel {
         self.library = library
     }
 
-    /// Reads the document, once. A file that can't be read as UTF-8 text stays closed.
+    /// Reads the document, once. A file that can't be read as UTF-8 text stays closed; a failed
+    /// read isn't tried again by itself (`retryLoad` — the Try Again button).
     func load() {
-        guard !isLoaded else { return }
+        guard !isLoaded, !didTryLoad else { return }
+        didTryLoad = true
         do {
             let loaded = try library.readForEditing(id)
             savedText = loaded
@@ -63,6 +66,11 @@ final class DocumentModel {
         } catch {
             loadProblem = error.localizedDescription
         }
+    }
+
+    func retryLoad() {
+        didTryLoad = false
+        load()
     }
 
     var title: String { LibraryPath.title(of: LibraryPath.name(of: id)) }
@@ -78,10 +86,12 @@ final class DocumentModel {
         }
     }
 
-    /// Writes the text now, if it changed.
-    func save() {
+    /// Writes the text now, if it changed. False when there is still something unsaved afterwards
+    /// (the write failed: `problem` says why).
+    @discardableResult
+    func save() -> Bool {
         pendingSave?.cancel()
-        guard hasUnsavedChanges, !isRetired else { return }
+        guard hasUnsavedChanges, !isRetired else { return !hasUnsavedChanges }
         do {
             keepOutsideChange()
             try library.write(id, text)
@@ -91,8 +101,10 @@ final class DocumentModel {
             savedAuthors = authors
             problem = nil
             keepVersionIfDue()
+            return true
         } catch {
             problem = error.localizedDescription
+            return false
         }
     }
 

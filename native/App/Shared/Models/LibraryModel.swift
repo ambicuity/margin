@@ -45,7 +45,12 @@ final class LibraryModel {
     var palette: PaletteMode?
     /// The open document's actions, for the palette. Not observed: the editor rebuilds them on
     /// every render, and observing them made the window re-render itself without end.
-    @ObservationIgnored var editorActions: (() -> EditorActions)?
+    @ObservationIgnored var openEditor: (id: String, actions: () -> EditorActions)?
+    /// The editor showing the selected document, if it is on screen.
+    var editorActions: EditorActions? {
+        guard let openEditor, openEditor.id == selection else { return nil }
+        return openEditor.actions()
+    }
     /// A prompt the title menu asked for (rename, tags, word goal).
     var titleEdit: TitleEdit?
     /// View ▸ Distraction Free (⇧⌘↩): only the page — the columns hidden, full screen on the Mac.
@@ -54,6 +59,13 @@ final class LibraryModel {
 
     init(root: URL) {
         library = Library(root: root)
+        sweep()
+    }
+
+    /// Saves a crash left unfinished are cleared away, off the main actor.
+    private func sweep() {
+        let library = library
+        Task.detached(priority: .utility) { library.sweepUnfinishedSaves() }
     }
 
     // MARK: Tabs (⌘T, ⌘W, ⌃Tab — the Tauri app's)
@@ -112,6 +124,7 @@ final class LibraryModel {
         query = ""
         isLoaded = false
         library = Library(root: root)
+        sweep()
         await reload()
     }
 
@@ -314,13 +327,26 @@ final class LibraryModel {
     func changeClosing(_ ids: [String], deselect: Bool = false, _ body: @escaping @Sendable (Library) throws -> String?) async {
         let open = selection
         let affected = open.map { open in ids.contains { open == $0 || open.hasPrefix($0 + "/") } } ?? false
-        let editor = affected ? editorActions?() : nil
-        editor?.save()
+        let editor = affected ? editorActions : nil
+        // What is being written must be on disk first: if it can't be saved, nothing is renamed,
+        // moved or trashed (the editor would be replaced by the file's older text).
+        if let editor, !editor.save() {
+            problem = String(localized: "Couldn’t Save")
+            return
+        }
         editor?.retire(true)
+        let tabsBefore = tabs
         if affected && deselect { selection = nil }
         await change(body)
         // Still open under its old path: the change failed, and the editor saves as before.
         if let open, selection == open { editor?.retire(false) }
+        // Renamed or moved: its tab keeps its place.
+        if affected, !deselect, let open, let now = selection, now != open {
+            var kept = tabsBefore
+            kept.renamed(open, to: now)
+            kept.forget { id in !nodes.contains { $0.id == id } }
+            tabs = kept
+        }
     }
 
     /// Runs one change off the main actor, then reloads; selects the returned id, if any.

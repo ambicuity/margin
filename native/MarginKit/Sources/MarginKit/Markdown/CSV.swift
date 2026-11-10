@@ -44,7 +44,7 @@ public enum CSV {
             }
             i += 1
         }
-        if !cell.isEmpty || !row.isEmpty { row.append((cell, wasQuoted)); rows.append(row) }
+        if !cell.isEmpty || !row.isEmpty || wasQuoted { row.append((cell, wasQuoted)); rows.append(row) }
         let kept = rows.filter { !($0.count == 1 && !$0[0].quoted && isBlank($0[0].cell)) }
             .map { $0.map { $0.quoted ? $0.cell : $0.cell.trimmingCharacters(in: .whitespacesAndNewlines) } }
         let width = kept.map(\.count).max() ?? 0

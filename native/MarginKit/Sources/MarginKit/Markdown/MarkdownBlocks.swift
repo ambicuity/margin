@@ -51,7 +51,7 @@ public enum MarkdownParser {
         // Comments, <br> and footnotes first (Footnotes.prepare); the notes used are listed at the end.
         let prepared = Footnotes.prepare(lines)
         var parser = BlockParser(lines: prepared.lines)
-        var blocks = parser.parse()
+        var blocks = Footnotes.withBreaks(parser.parse())
         var starts = parser.starts
         if !prepared.notes.isEmpty {
             blocks.append(.rule)
@@ -81,7 +81,8 @@ public enum MarkdownParser {
         let source = String(match.output.2)
         guard source.wholeMatch(of: /[A-Za-z][A-Za-z0-9+.\-]*:.*/) == nil, !source.hasPrefix("//"), !source.hasPrefix("#") else { return nil }
         let path = (source.removingPercentEncoding ?? source).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        return path.isEmpty ? nil : path
+        // A path that climbs out of its folder is not a content block.
+        return path.isEmpty || path.split(separator: "/").contains("..") ? nil : path
     }
 }
 

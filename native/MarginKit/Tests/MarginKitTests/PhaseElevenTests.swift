@@ -199,6 +199,14 @@ struct FoldingTests {
         #expect(folds.isEmpty)
     }
 
+    @Test func aFoldButtonBelongsBesideHeadingsWithSomethingUnderThem() {
+        #expect(Folds.foldableHeading(at: at("# One") + 3, in: Self.text) == at("# One"))
+        #expect(Folds.foldableHeading(at: at("## Sub"), in: Self.text) == at("## Sub"))
+        #expect(Folds.foldableHeading(at: at("alpha"), in: Self.text) == nil)
+        #expect(Folds.foldableHeading(at: at("# Empty") + 1, in: Self.text) == nil)
+        #expect(Folds.foldableHeading(at: 9_999, in: Self.text) == nil)
+    }
+
     @Test func toggleFoldsAndUnfoldsAHeading() {
         var folds = Folds()
         folds.toggle(heading: at("# One"), in: Self.text)

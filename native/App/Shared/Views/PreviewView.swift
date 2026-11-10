@@ -14,9 +14,11 @@ struct PreviewView: View {
     var followLine: Int?
     var onToggleTask: (Int) -> Void = { _ in }
     @Environment(\.openURL) private var openOutside
+    @State private var memo = ParsedMemo()
 
     var body: some View {
-        let parsed = MarkdownParser.blocksWithLines(text)
+        // Parsed once per text: following the editor re-renders this view line by line.
+        let parsed = memo.parsed(text)
         ScrollViewReader { proxy in
             ScrollView {
                 BlocksView(blocks: parsed.blocks, folderURL: folderURL, libraryURL: libraryURL, anchors: Self.anchors(parsed.blocks), onToggleTask: onToggleTask)
@@ -50,6 +52,20 @@ struct PreviewView: View {
             if case .heading(_, let text) = block { (index, text) } else { nil }
         }
         return Dictionary(uniqueKeysWithValues: zip(headings.map(\.0), HeadingAnchor.slugs(headings.map(\.1))))
+    }
+}
+
+/// The blocks of the last text parsed (not observed: reading it changes nothing on screen).
+final class ParsedMemo {
+    private var text: String?
+    private var value: (blocks: [MarkdownBlock], lines: [Int]) = ([], [])
+
+    func parsed(_ text: String) -> (blocks: [MarkdownBlock], lines: [Int]) {
+        if text != self.text {
+            value = MarkdownParser.blocksWithLines(text)
+            self.text = text
+        }
+        return value
     }
 }
 
@@ -278,16 +294,15 @@ struct EmbedBlock: View {
         }
     }
 
+    /// MarginKit's rule, the exports' own: beside the document, at the library's top, else by
+    /// name anywhere in the library — never outside it.
     func locate() -> URL? {
-        let fm = FileManager.default
-        let candidates = [folderURL.appendingPathComponent(name), libraryURL.appendingPathComponent(name)]
-        if let hit = candidates.first(where: { fm.fileExists(atPath: $0.path) }) { return hit }
-        let wanted = (name as NSString).lastPathComponent
-        let walk = fm.enumerator(at: libraryURL, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
-        while let url = walk?.nextObject() as? URL {
-            if url.lastPathComponent == wanted { return url }
-        }
-        return nil
+        let library = Library(root: libraryURL)
+        let folder = folderURL.standardizedFileURL.path
+        let root = library.root.path
+        guard folder == root || folder.hasPrefix(root + "/") else { return nil }
+        let rel = String(folder.dropFirst(root.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return library.locateEmbed(name, from: LibraryPath.join(rel, "document"))
     }
 }
 

@@ -80,6 +80,9 @@ struct MarkdownEditorView: UIViewRepresentable {
         textView.typewriter = behavior.typewriter
         if textView.text != text {
             textView.text = text
+            // Text from elsewhere (the file changed, a version restored): folds only where their headings still are.
+            controller.folds.validate(in: text)
+            context.coordinator.pendingFoldEdit = nil
             context.coordinator.restyle(textView)
         } else if styleChanged {
             context.coordinator.restyle(textView)

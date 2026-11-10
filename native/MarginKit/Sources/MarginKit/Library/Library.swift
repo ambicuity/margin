@@ -110,6 +110,20 @@ public struct Library: Sendable {
         url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString.prefix(8)).margin-saving")
     }
 
+    /// Removes saves a crash left unfinished (`.name.….margin-saving`, older than a minute: one
+    /// being written now is younger). Run when a library opens.
+    public func sweepUnfinishedSaves() {
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        guard let walk = fm.enumerator(at: root, includingPropertiesForKeys: keys, options: []) else { return }
+        let cutoff = Date().addingTimeInterval(-60)
+        while let url = walk.nextObject() as? URL {
+            if url.lastPathComponent == LibraryPath.marginFolder { walk.skipDescendants(); continue }
+            guard url.lastPathComponent.hasPrefix("."), url.lastPathComponent.hasSuffix(".margin-saving"),
+                  let modified = try? url.resourceValues(forKeys: Set(keys)).contentModificationDate, modified < cutoff else { continue }
+            try? fm.removeItem(at: url)
+        }
+    }
+
     /// A new document in `folder` with a free name based on `name`; returns its node.
     @discardableResult
     public func createFile(in folder: String, named name: String = "Untitled.md", text: String = "") throws(LibraryError) -> Node {

@@ -7,6 +7,8 @@ extension SettingsKey {
     static let aiBaseURL = "aiBaseUrl"
     static let aiModel = "aiModel"
     static let aiThinking = "aiThinking"
+    /// The level the writer last chose; each model gets it, or its nearest level (the Tauri app's key).
+    static let aiThinkingChoice = "aiThinkingChoice"
 }
 
 /// The assistant for one document: runs an action on the selection (or the whole text), shows

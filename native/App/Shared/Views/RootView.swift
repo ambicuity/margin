@@ -34,7 +34,7 @@ struct RootView: View {
         .disabled(lock.isLocked)
         .accessibilityHidden(lock.isLocked)
         .task {
-            IntentLibrary.saveOpenDocument = { [library] in library.editorActions?().save() }
+            IntentLibrary.saveOpenDocument = { [library] in _ = library.editorActions?.save() }
             await library.reload()
             if let open = LibraryLocation.documentToOpen(), library.node(open) != nil {
                 library.place = .folder(LibraryPath.parent(of: open))
@@ -72,7 +72,7 @@ struct RootView: View {
         }
         #endif
         .sheet(item: $library.palette) { mode in
-            CommandPalette(mode: mode, commands: AppCommands.all(library: library, editor: library.editorActions?(), lock: lock))
+            CommandPalette(mode: mode, commands: AppCommands.all(library: library, editor: library.editorActions, lock: lock))
                 .environment(library)
                 #if os(iOS)
                 .presentationDetents([.large])

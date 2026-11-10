@@ -232,7 +232,8 @@ final class EditorController {
     var topLine = 0
     @ObservationIgnored var reportsScroll = false
 
-    /// The editor scrolled: the character at the top of what shows.
+    /// The editor scrolled: the character at the top of what shows. Told a moment later, so a
+    /// scroll that happens inside a view update never changes what views observe during it.
     func scrolled(toCharacter index: Int) {
         guard reportsScroll, let (text, _) = textAndSelection else { return }
         let ns = text as NSString
@@ -244,7 +245,10 @@ final class EditorController {
             line += 1
             at = found.location + 1
         }
-        if line != topLine { topLine = line }
+        guard line != topLine else { return }
+        DispatchQueue.main.async { [weak self] in
+            if self?.topLine != line { self?.topLine = line }
+        }
     }
 
     /// The folded sections (View ▸ Fold Section), and the editor's way to draw them again.

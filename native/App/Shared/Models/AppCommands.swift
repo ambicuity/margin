@@ -47,7 +47,7 @@ enum AppCommands {
         guard let editor else { return list }
         let id = library.selection
         list += [
-            AppCommand(id: "save", title: String(localized: "Save"), group: file, shortcut: "⌘S") { editor.save() },
+            AppCommand(id: "save", title: String(localized: "Save"), group: file, shortcut: "⌘S") { _ = editor.save() },
             AppCommand(id: "versionHistory", title: String(localized: "Version History…"), group: file) { editor.showVersions() },
             AppCommand(id: "print", title: String(localized: "Print…"), group: file, shortcut: "⌘P") { editor.print() },
         ]
