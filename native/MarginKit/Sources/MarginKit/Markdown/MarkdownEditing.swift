@@ -148,6 +148,22 @@ public enum MarkdownEditing {
         return TextEdit(range: range, replacement: replacement, selection: NSRange(location: caret, length: 0))
     }
 
+    /// Format ▸ Heading 1, 2, 3 (⌥⌘1 2 3, the Tauri app's): the caret's line becomes a heading of
+    /// that level; chosen again, it is plain text again.
+    public static func heading(_ level: Int, text: String, selection: NSRange) -> TextEdit {
+        let ns = text as NSString
+        let range = lines(ns, NSRange(location: selection.location, length: 0))
+        var line = ns.substring(with: range)
+        let ending = line.hasSuffix("\n") ? "\n" : ""
+        if !ending.isEmpty { line.removeLast() }
+        let hashes = line.prefix { $0 == "#" }.count
+        let isHeading = line.prefixMatch(of: /#{1,6}\s+/) != nil
+        let body = isHeading ? line.replacing(/^#{1,6}\s+/, with: "") : line
+        let wanted = min(max(level, 1), 6)
+        let replacement = (isHeading && hashes == wanted ? "" : String(repeating: "#", count: wanted) + " ") + body
+        return TextEdit(range: range, replacement: replacement + ending, selection: NSRange(location: range.location + (replacement as NSString).length, length: 0))
+    }
+
     static func codeBlock(_ text: String, _ sel: NSRange) -> TextEdit {
         let ns = text as NSString
         let range = lines(ns, sel)

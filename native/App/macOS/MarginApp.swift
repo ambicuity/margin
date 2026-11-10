@@ -71,14 +71,14 @@ struct MoreCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
-            // ⌥⌘C is Code Block here, so Copy as HTML has no key yet (it's ⌥⌘C in the Tauri app).
             Button("Copy as HTML") { editor?.copyAs(.html) }
+                .keyboardShortcut("c", modifiers: [.command, .option])
                 .disabled(editor == nil)
             Button("Copy as Rich Text") { editor?.copyAs(.rich) }
                 .keyboardShortcut("c", modifiers: [.command, .option, .shift])
                 .disabled(editor == nil)
-            // ⌥⌘L is Bulleted List here (Listen's key in the Tauri app).
             Button("Listen") { editor?.listen() }
+                .keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(editor == nil)
             Toggle("Smart Quotes", isOn: $smartQuotes)
             Menu("Mark Selection As") {
@@ -128,6 +128,42 @@ struct MarginCommands: Commands {
     @AppStorage(SettingsKey.fontSize) private var fontSize = TextSize.standard
     @AppStorage(SettingsKey.previewSplit) private var previewSplit = false
     @AppStorage(SettingsKey.previewPaged) private var previewPaged = false
+    @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
+    @AppStorage(SettingsKey.syntaxOn) private var syntaxOn = false
+    @AppStorage(SettingsKey.styleCheck) private var styleCheck = false
+
+    /// Lists, quotes and code blocks.
+    @ViewBuilder var lists: some View {
+        command(.bulletList, "8", [.command, .shift])
+        command(.numberedList, "7", [.command, .shift])
+        command(.taskList, "9", [.command, .shift])
+        command(.quote, "'")
+        Button(MarkdownCommand.codeBlock.title) { editor?.controller.perform(.codeBlock) }
+            .disabled(editor == nil || editor?.isPreviewing == true)
+    }
+
+    /// Focus (⌘D turns it on and off, keeping Sentence or Paragraph), Typewriter, and what the text shows.
+    @ViewBuilder var focusItems: some View {
+        Toggle("Focus Mode", isOn: Binding(get: { focus != .off }, set: { _ in FocusToggle.toggle() }))
+            .keyboardShortcut("d")
+        Picker("Focus", selection: $focus) {
+            Text("Off").tag(FocusMode.off)
+            Text("Sentence").tag(FocusMode.sentence)
+            Text("Paragraph").tag(FocusMode.paragraph)
+        }
+        Toggle("Typewriter", isOn: $typewriter)
+            .keyboardShortcut("t", modifiers: [.command, .shift])
+        Toggle("Syntax Highlight", isOn: $syntaxOn)
+            .keyboardShortcut("d", modifiers: [.command, .shift])
+        Toggle("Style Check", isOn: $styleCheck)
+            .keyboardShortcut("d", modifiers: [.command, .option, .shift])
+    }
+
+    func heading(_ level: Int) -> some View {
+        Button("Heading \(level)") { editor?.controller.heading(level) }
+            .keyboardShortcut(KeyEquivalent(Character("\(level)")), modifiers: [.command, .option])
+            .disabled(editor == nil || editor?.isPreviewing == true)
+    }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -149,26 +185,28 @@ struct MarginCommands: Commands {
             Button("Restore Library Archive…") { library.fileRequest = .restoreArchive }
         }
         CommandMenu("Format") {
+            // The Tauri app's keys throughout (the writer moves between the two apps).
             command(.bold, "b")
             command(.italic, "i")
             command(.strikethrough, "x", [.command, .shift])
-            command(.code, "`")
+            command(.code, "c", [.command, .shift])
             command(.link, "k")
             Divider()
-            command(.heading, "h", [.command, .option])
-            command(.bulletList, "l", [.command, .option])
-            command(.numberedList, "o", [.command, .option])
-            command(.taskList, "t", [.command, .option])
-            command(.quote, "'")
-            command(.codeBlock, "c", [.command, .option])
+            heading(1)
+            heading(2)
+            heading(3)
+            Button(MarkdownCommand.heading.title) { editor?.controller.perform(.heading) }
+                .disabled(editor == nil || editor?.isPreviewing == true)
+            Divider()
+            lists
             Divider()
             Button("Insert Image…") { editor?.insertImage() }
                 .disabled(editor == nil || editor?.isPreviewing == true)
             Divider()
             Button("Insert Table") { editor?.controller.insertBlock(TableEditing.newTable) }
                 .disabled(editor == nil || editor?.isPreviewing == true)
-            // ⌥⌘T is Task List here (Format Table's key in the Tauri app).
             Button("Format Table") { editor?.controller.formatTable() }
+                .keyboardShortcut("t", modifiers: [.command, .option])
                 .disabled(editor == nil || editor?.isPreviewing == true)
             Button("Divider") { editor?.controller.insertBlock("---") }
                 .disabled(editor == nil || editor?.isPreviewing == true)
@@ -185,19 +223,25 @@ struct MarginCommands: Commands {
             // The Tauri app's key; the authors hidden are chosen in the toolbar's View menu.
             Button("Hide Authors") { HideAuthors.toggle() }
                 .keyboardShortcut("a", modifiers: [.command, .shift])
-            Picker("Focus", selection: $focus) {
-                Text("Off").tag(FocusMode.off).keyboardShortcut("d", modifiers: [.command, .option])
-                Text("Sentence").tag(FocusMode.sentence).keyboardShortcut("d")
-                Text("Paragraph").tag(FocusMode.paragraph).keyboardShortcut("d", modifiers: [.command, .shift])
-            }
-            Toggle("Typewriter", isOn: $typewriter)
-                .keyboardShortcut("t", modifiers: [.command, .control])
+            focusItems
+            Divider()
+        }
+        CommandGroup(before: .sidebar) {
+            // The columns, and what sits beside the page (⌘1 to ⌘4, the Tauri app's).
+            Button("Sidebar") { library.columnToggle = .sidebar }
+                .keyboardShortcut("1")
+            Button("Library") { library.columnToggle = .library }
+                .keyboardShortcut("2")
             Button("Outline") { editor?.toggleOutline() }
-                .keyboardShortcut("o", modifiers: [.command, .control])
+                .keyboardShortcut("3")
                 .disabled(editor == nil)
+            // Not the Tauri app's ⌘J: on the Mac that is Edit ▸ Find ▸ Jump to Selection, and the
+            // system keeps it (a second ⌘J is dropped from the menu).
             Button("Assistant") { editor?.toggleAssistant() }
                 .keyboardShortcut("j", modifiers: [.command, .control])
                 .disabled(editor == nil)
+            Button("Dark Mode") { appearance = appearance == .dark ? .light : .dark }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
             Divider()
         }
         CommandGroup(replacing: .saveItem) {

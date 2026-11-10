@@ -62,18 +62,18 @@ enum AppCommands {
         list += [
             AppCommand(id: "find", title: String(localized: "Find…"), group: edit, shortcut: "⌘F") { editor.controller.find(replacing: false) },
             AppCommand(id: "findReplace", title: String(localized: "Find and Replace…"), group: edit, shortcut: "⌥⌘F") { editor.controller.find(replacing: true) },
-            AppCommand(id: "copyAsHtml", title: String(localized: "Copy as HTML"), group: edit) { editor.copyAs(.html) },
+            AppCommand(id: "copyAsHtml", title: String(localized: "Copy as HTML"), group: edit, shortcut: "⌥⌘C") { editor.copyAs(.html) },
             AppCommand(id: "copyAsRichText", title: String(localized: "Copy as Rich Text"), group: edit, shortcut: "⌥⇧⌘C") { editor.copyAs(.rich) },
-            AppCommand(id: "listen", title: String(localized: "Listen"), group: edit) { editor.listen() },
+            AppCommand(id: "listen", title: String(localized: "Listen"), group: edit, shortcut: "⌥⌘L") { editor.listen() },
             AppCommand(id: "preview", title: editor.isShowingPreview ? String(localized: "Hide Preview") : String(localized: "Show Preview"), group: view, shortcut: "⌘R") { editor.togglePreview() },
             AppCommand(id: "splitPreview", title: String(localized: "Split Preview"), group: view) {
                 defaults.set(!defaults.bool(forKey: SettingsKey.previewSplit), forKey: SettingsKey.previewSplit)
             },
             AppCommand(id: "hideAuthors", title: String(localized: "Hide Authors"), group: view, shortcut: "⇧⌘A") { HideAuthors.toggle() },
-            AppCommand(id: "outline", title: String(localized: "Outline"), group: view) { editor.toggleOutline() },
-            AppCommand(id: "assistant", title: String(localized: "Assistant"), group: view) { editor.toggleAssistant() },
+            AppCommand(id: "outline", title: String(localized: "Outline"), group: view, shortcut: "⌘3") { editor.toggleOutline() },
+            AppCommand(id: "assistant", title: String(localized: "Assistant"), group: view, shortcut: "⌃⌘J") { editor.toggleAssistant() },
             AppCommand(id: "statistics", title: String(localized: "Statistics"), group: view, shortcut: "⌘4") { editor.toggleStatistics() },
-            AppCommand(id: "typewriter", title: String(localized: "Typewriter"), group: view) {
+            AppCommand(id: "typewriter", title: String(localized: "Typewriter"), group: view, shortcut: "⇧⌘T") {
                 defaults.set(!defaults.bool(forKey: SettingsKey.typewriter), forKey: SettingsKey.typewriter)
             },
         ]
@@ -83,13 +83,18 @@ enum AppCommands {
             }
         }
         if !editor.isPreviewing {
+            let keys: [MarkdownCommand: String] = [.bold: "⌘B", .italic: "⌘I", .strikethrough: "⇧⌘X", .code: "⇧⌘C", .link: "⌘K",
+                                                   .bulletList: "⇧⌘8", .numberedList: "⇧⌘7", .taskList: "⇧⌘9", .quote: "⌘'"]
             list += MarkdownCommand.allCases.map { command in
-                AppCommand(id: "format-\(command)", title: command.title, group: format) { editor.controller.perform(command) }
+                AppCommand(id: "format-\(command)", title: command.title, group: format, shortcut: keys[command] ?? "") { editor.controller.perform(command) }
+            }
+            list += (1...3).map { level in
+                AppCommand(id: "heading-\(level)", title: String(localized: "Heading \(level)"), group: format, shortcut: "⌥⌘\(level)") { editor.controller.heading(level) }
             }
             list.append(AppCommand(id: "insertImage", title: String(localized: "Insert Image…"), group: format) { editor.insertImage() })
             list += [
                 AppCommand(id: "insertTable", title: String(localized: "Insert Table"), group: format) { editor.controller.insertBlock(TableEditing.newTable) },
-                AppCommand(id: "formatTable", title: String(localized: "Format Table"), group: format) { editor.controller.formatTable() },
+                AppCommand(id: "formatTable", title: String(localized: "Format Table"), group: format, shortcut: "⌥⌘T") { editor.controller.formatTable() },
                 AppCommand(id: "divider", title: String(localized: "Divider"), group: format) { editor.controller.insertBlock("---") },
             ]
             let shortcuts: [FoldCommand: String] = [.fold: "⌥⌘←", .unfold: "⌥⌘→", .foldAll: "⌥⇧⌘←", .unfoldAll: "⌥⇧⌘→"]

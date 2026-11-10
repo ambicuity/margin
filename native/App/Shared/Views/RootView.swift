@@ -59,6 +59,16 @@ struct RootView: View {
         }
         .libraryFilePanels($library.fileRequest, library: library)
         .modifier(TitleEditPrompts(library: library))
+        .onChange(of: library.columnToggle) { _, toggle in
+            guard let toggle else { return }
+            library.columnToggle = nil
+            withAnimation {
+                switch toggle {
+                case .sidebar: columns = columns == .all ? .doubleColumn : .all
+                case .library: columns = columns == .detailOnly ? .all : .detailOnly
+                }
+            }
+        }
         .onChange(of: library.distractionFree) { _, on in
             withAnimation { columns = on ? .detailOnly : .all }
             #if os(macOS)

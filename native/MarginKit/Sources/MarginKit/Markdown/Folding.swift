@@ -20,8 +20,22 @@ public struct Fold: Equatable, Sendable {
 /// (UTF-16) and follow the text as it changes.
 public struct Folds: Equatable, Sendable {
     public private(set) var headings: [Int] = []
+    /// Not part of what a `Folds` is: two with the same headings are equal.
+    private let memo = Memo()
 
     public init() {}
+
+    public static func == (a: Folds, b: Folds) -> Bool { a.headings == b.headings }
+
+    private final class Memo: @unchecked Sendable {
+        // Read and written only where the editor is (one thread); the lock makes that a fact.
+        private let lock = NSLock()
+        private var value: (text: String, headings: [Int], folds: [Fold])?
+        var last: (text: String, headings: [Int], folds: [Fold])? {
+            get { lock.withLock { value } }
+            set { lock.withLock { value = newValue } }
+        }
+    }
 
     public var isEmpty: Bool { headings.isEmpty }
 
@@ -72,13 +86,17 @@ public struct Folds: Equatable, Sendable {
         return start
     }
 
-    /// The folded sections, in order.
+    /// The folded sections, in order. Asked on every move of the caret while something is
+    /// folded, so the answer for the last text is remembered.
     public func hidden(in text: String) -> [Fold] {
         guard !headings.isEmpty else { return [] }
+        if let last = memo.last, last.headings == headings, last.text == text { return last.folds }
         let items = Outline.items(text)
-        return headings.compactMap { heading in
+        let folds = headings.compactMap { heading in
             items.firstIndex { $0.location == heading }.flatMap { Self.fold(items, $0, text: text) }
         }
+        memo.last = (text, headings, folds)
+        return folds
     }
 
     // MARK: Commands

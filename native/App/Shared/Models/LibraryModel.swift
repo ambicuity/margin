@@ -56,6 +56,8 @@ final class LibraryModel {
     /// View ▸ Distraction Free (⇧⌘↩): only the page — the columns hidden, full screen on the Mac.
     var distractionFree = false
     var query = ""
+    /// View ▸ Sidebar and Library (⌘1, ⌘2): the window shows or hides that column.
+    var columnToggle: ColumnToggle?
 
     init(root: URL) {
         library = Library(root: root)
@@ -384,3 +386,5 @@ final class LibraryModel {
         }
     }
 }
+
+enum ColumnToggle { case sidebar, library }

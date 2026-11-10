@@ -292,3 +292,50 @@ struct ThinkingLevelTests {
         #expect(ThinkingLevels.question(.openAI, model: "gpt-x") == nil)
     }
 }
+
+@Suite("Heading 1, 2 and 3 from the keyboard")
+struct HeadingLevelTests {
+    func applied(_ level: Int, _ text: String, at caret: Int) -> (String, Int) {
+        let edit = MarkdownEditing.heading(level, text: text, selection: NSRange(location: caret, length: 0))
+        return (edit.applied(to: text), edit.selection.location)
+    }
+
+    @Test func setsChangesAndRemovesALevel() {
+        #expect(applied(2, "Intro\nTitle here\nMore", at: 8).0 == "Intro\n## Title here\nMore")
+        #expect(applied(1, "### Title", at: 5).0 == "# Title")
+        #expect(applied(3, "### Title", at: 5).0 == "Title")
+        #expect(applied(1, "", at: 0).0 == "# ")
+        // "#tag" is a tag, not a heading.
+        #expect(applied(1, "#tag first", at: 2).0 == "# #tag first")
+    }
+
+    @Test func theCaretGoesToTheEndOfTheLine() {
+        let (text, caret) = applied(2, "Intro\nTitle\nMore", at: 7)
+        #expect(text == "Intro\n## Title\nMore")
+        #expect(caret == ("Intro\n## Title" as NSString).length)
+    }
+}
+
+/// Display maths is kept whole, as its TeX: a block of its own, not a paragraph with its
+/// asterisks and underscores read as emphasis. (Typesetting it needs a TeX renderer.)
+@Suite("Display maths is a block of its own")
+struct MathBlockTests {
+    @Test func dollarsOnTheirOwnLinesOrAroundOneLine() {
+        #expect(MarkdownParser.blocks("Before\n\n$$\nE = mc^2\n\\int_a^b x_i * y_i\n$$\n\nAfter") == [
+            .paragraph("Before"), .code(language: "math", text: "E = mc^2\n\\int_a^b x_i * y_i"), .paragraph("After"),
+        ])
+        #expect(MarkdownParser.blocks("$$ a_1 * b_2 $$") == [.code(language: "math", text: "a_1 * b_2")])
+        #expect(MarkdownParser.blocks("```math\nx^2\n```") == [.code(language: "math", text: "x^2")])
+    }
+
+    @Test func moneyAndUnclosedDollarsStayText() {
+        #expect(MarkdownParser.blocks("It cost $$ and then some") == [.paragraph("It cost $$ and then some")])
+        #expect(MarkdownParser.blocks("$$\nnever closed") == [.paragraph("$$\nnever closed")])
+        #expect(MarkdownParser.blocks("$5 and $6") == [.paragraph("$5 and $6")])
+    }
+
+    @Test func aMathBlockKeepsItsLineForTheSplitPreview() {
+        let (blocks, lines) = MarkdownParser.blocksWithLines("One\n\n$$\nx\n$$\n\nTwo")
+        #expect(blocks.count == 3 && lines == [0, 2, 6])
+    }
+}

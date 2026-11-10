@@ -106,6 +106,7 @@ struct BlockParser {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.isEmpty { flush(); index += 1; continue }
             if let fence = fenceMarker(trimmed) { flush(); readCode(fence: fence, info: String(trimmed.dropFirst(fence.count))); continue }
+            if let math = mathBlock(trimmed) { flush(); blocks.append(.code(language: "math", text: math.text)); index += math.lines; continue }
             if let heading = heading(trimmed) { flush(); blocks.append(heading); index += 1; continue }
             if isRule(trimmed) { flush(); blocks.append(.rule); index += 1; continue }
             if trimmed.hasPrefix(">") { flush(); readQuote(); continue }
@@ -147,6 +148,26 @@ struct BlockParser {
         }
         if index < lines.count { index += 1 }
         blocks.append(.code(language: info.trimmingCharacters(in: .whitespaces), text: code.joined(separator: "\n")))
+    }
+
+    /// Display maths starting on this line: `$$ … $$` on one line, or `$$` alone, the TeX, and
+    /// `$$` alone again. Its text and how many lines it takes; nil when it never closes.
+    func mathBlock(_ trimmed: String) -> (text: String, lines: Int)? {
+        guard trimmed.hasPrefix("$$") else { return nil }
+        if trimmed.count > 4, trimmed.hasSuffix("$$") {
+            let inner = trimmed.dropFirst(2).dropLast(2).trimmingCharacters(in: .whitespaces)
+            return inner.isEmpty || inner.contains("$$") ? nil : (inner, 1)
+        }
+        guard trimmed == "$$" else { return nil }
+        var tex: [String] = []
+        var at = index + 1
+        while at < lines.count {
+            let line = lines[at].trimmingCharacters(in: .whitespaces)
+            if line == "$$" { return tex.isEmpty ? nil : (tex.joined(separator: "\n"), at - index + 1) }
+            tex.append(lines[at])
+            at += 1
+        }
+        return nil
     }
 
     func heading(_ line: String) -> MarkdownBlock? {
