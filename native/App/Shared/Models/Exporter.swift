@@ -72,7 +72,14 @@ enum Exporter {
         let template = Template(rawValue: defaults.string(forKey: SettingsKey.template) ?? "") ?? .modern
         let options = PDFOptions(titlePage: defaults.bool(forKey: SettingsKey.pdfTitlePage), header: defaults.bool(forKey: SettingsKey.pdfHeader),
                                  pageNumbers: defaults.bool(forKey: SettingsKey.pdfPageNumbers))
-        return { PDFExport.make(title: title, markdown: text, template: template, options: options) { library.embed($0, from: id) } }
+        // Formulas are typeset here, on the main actor; the pages are set wherever the job runs.
+        let math = MathPictures(images: MathImage.all(in: text, size: CGFloat(template.sizePt) * 1.15))
+        let scale = MathImage.scale
+        return {
+            PDFExport.make(title: title, markdown: text, template: template, options: options, math: math.images, mathScale: scale) {
+                library.embed($0, from: id)
+            }
+        }
     }
 
     static func data(_ format: ExportFormat, title: String, text: String, id: String, library: Library) -> Data {
@@ -83,7 +90,8 @@ enum Exporter {
         case .pdf:
             let options = PDFOptions(titlePage: defaults.bool(forKey: SettingsKey.pdfTitlePage), header: defaults.bool(forKey: SettingsKey.pdfHeader),
                                      pageNumbers: defaults.bool(forKey: SettingsKey.pdfPageNumbers))
-            return PDFExport.make(title: title, markdown: text, template: template, options: options, embed: embed)
+            return PDFExport.make(title: title, markdown: text, template: template, options: options,
+                                  math: MathImage.all(in: text, size: CGFloat(template.sizePt) * 1.15), mathScale: MathImage.scale, embed: embed)
         case .word:
             return DocxExport.make(title: title, markdown: text, template: template, embed: embed)
         case .html:
@@ -92,4 +100,9 @@ enum Exporter {
             return Data(text.utf8)
         }
     }
+}
+
+/// Pictures handed to work off the main actor (a CGImage is immutable once made).
+struct MathPictures: @unchecked Sendable {
+    let images: [String: CGImage]
 }

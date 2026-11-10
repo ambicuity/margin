@@ -1,0 +1,262 @@
+import Foundation
+
+/// A formula as the apps lay it out (the preview, and through it the PDF).
+public indirect enum MathNode: Equatable, Sendable {
+    public enum Style: Equatable, Sendable {
+        /// A variable: italic.
+        case variable
+        /// Numbers, capital Greek, symbols that stand upright.
+        case upright
+        /// A relation or binary operator: upright, with space around it.
+        case `operator`
+        /// A named function (sin, log): upright, with a little space after.
+        case function
+        case bold
+    }
+
+    case symbol(String, style: Style)
+    case row([MathNode])
+    case scripts(base: MathNode, sub: MathNode?, sup: MathNode?)
+    case fraction(MathNode, MathNode)
+    case root(MathNode, index: MathNode?)
+    /// ∑, ∏, ∫, lim: `limits` puts what follows `_` and `^` under and over it.
+    case big(String, limits: Bool)
+    /// Words inside a formula (`\text{…}`).
+    case text(String)
+    case delimited(left: String, MathNode, right: String)
+    /// A gap, in ems.
+    case space(Double)
+}
+
+/// The TeX of a display formula into a `MathNode`: letters, numbers, operators, `^` and `_`,
+/// `\frac`, `\sqrt`, Greek, the common symbols, big operators with limits, named functions,
+/// `\text`, `\mathrm`, `\mathbf`, `\left … \right` and spaces. Anything else — environments,
+/// alignment, a command it doesn't know, braces that don't match — makes the whole formula nil,
+/// and the TeX is shown as written rather than half typeset.
+public enum TeX {
+    static let maxDepth = 60
+
+    static let greek: [String: String] = [
+        "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ϵ", "varepsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ",
+        "vartheta": "ϑ", "iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "rho": "ρ", "sigma": "σ",
+        "tau": "τ", "upsilon": "υ", "phi": "ϕ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω",
+    ]
+    static let upright: [String: String] = [
+        "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ", "Pi": "Π", "Sigma": "Σ", "Upsilon": "Υ", "Phi": "Φ", "Psi": "Ψ",
+        "Omega": "Ω", "infty": "∞", "partial": "∂", "nabla": "∇", "forall": "∀", "exists": "∃", "emptyset": "∅", "hbar": "ℏ", "ell": "ℓ",
+        "dots": "…", "ldots": "…", "cdots": "⋯", "prime": "′", "angle": "∠", "degree": "°", "Re": "ℜ", "Im": "ℑ", "aleph": "ℵ",
+    ]
+    static let operators: [String: String] = [
+        "times": "×", "cdot": "·", "div": "÷", "pm": "±", "mp": "∓", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠", "ne": "≠",
+        "approx": "≈", "equiv": "≡", "sim": "∼", "simeq": "≃", "propto": "∝", "to": "→", "rightarrow": "→", "leftarrow": "←",
+        "leftrightarrow": "↔", "Rightarrow": "⇒", "Leftarrow": "⇐", "Leftrightarrow": "⇔", "mapsto": "↦", "in": "∈", "notin": "∉",
+        "subset": "⊂", "subseteq": "⊆", "supset": "⊃", "supseteq": "⊇", "cup": "∪", "cap": "∩", "setminus": "∖", "land": "∧", "wedge": "∧",
+        "lor": "∨", "vee": "∨", "neg": "¬", "oplus": "⊕", "otimes": "⊗", "circ": "∘", "ast": "∗", "star": "⋆", "ll": "≪", "gg": "≫",
+        "perp": "⊥", "parallel": "∥", "mid": "∣", "cong": "≅", "lt": "<", "gt": ">",
+    ]
+    static let functions: Set<String> = ["sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh",
+                                         "log", "ln", "lg", "exp", "det", "dim", "ker", "deg", "gcd", "arg", "mod"]
+    static let big: [String: (String, Bool)] = [
+        "sum": ("∑", true), "prod": ("∏", true), "coprod": ("∐", true), "bigcup": ("⋃", true), "bigcap": ("⋂", true),
+        "int": ("∫", false), "oint": ("∮", false), "iint": ("∬", false),
+        "lim": ("lim", true), "max": ("max", true), "min": ("min", true), "sup": ("sup", true), "inf": ("inf", true),
+    ]
+    static let spaces: [String: Double] = [",": 0.17, ":": 0.22, ";": 0.28, "!": 0, " ": 0.33, "quad": 1, "qquad": 2, "enspace": 0.5, "thinspace": 0.17]
+    static let delimiters: [String: String] = ["(": "(", ")": ")", "[": "[", "]": "]", "|": "|", ".": "", "\\{": "{", "\\}": "}",
+                                               "\\langle": "⟨", "\\rangle": "⟩", "\\|": "‖", "\\lfloor": "⌊", "\\rfloor": "⌋", "\\lceil": "⌈", "\\rceil": "⌉",
+                                               "\\lvert": "|", "\\rvert": "|"]
+    static let operatorCharacters: [Character: String] = ["+": "+", "-": "−", "=": "=", "<": "<", ">": ">", "*": "∗", "/": "/", ",": ",", ";": ";", ":": ":",
+                                                          "!": "!", "(": "(", ")": ")", "[": "[", "]": "]", "|": "|", "'": "′", "?": "?"]
+
+    public static func parse(_ source: String) -> MathNode? {
+        var parser = Parser(Array(source))
+        guard let nodes = parser.sequence(until: nil, depth: 0), parser.atEnd, !nodes.isEmpty else { return nil }
+        return nodes.count == 1 ? nodes[0] : .row(nodes)
+    }
+
+    struct Parser {
+        let chars: [Character]
+        var at = 0
+
+        init(_ chars: [Character]) { self.chars = chars }
+
+        var atEnd: Bool { at >= chars.count }
+
+        mutating func skipSpaces() {
+            while at < chars.count, chars[at].isWhitespace { at += 1 }
+        }
+
+        /// A backslash command's name ("frac", or one symbol such as "," or "{"), the backslash already seen.
+        mutating func commandName() -> String? {
+            guard at < chars.count else { return nil }
+            if chars[at].isLetter {
+                var name = ""
+                while at < chars.count, chars[at].isLetter, chars[at].isASCII {
+                    name.append(chars[at])
+                    at += 1
+                }
+                return name.isEmpty ? nil : name
+            }
+            defer { at += 1 }
+            return String(chars[at])
+        }
+
+        static func wrap(_ nodes: [MathNode]) -> MathNode? {
+            nodes.isEmpty ? nil : nodes.count == 1 ? nodes[0] : .row(nodes)
+        }
+
+        /// Atoms up to `closer` (consumed) or, with none, up to the end; nil when something is wrong.
+        mutating func sequence(until closer: Character?, depth: Int) -> [MathNode]? {
+            guard depth <= maxDepth else { return nil }
+            var nodes: [MathNode] = []
+            while true {
+                skipSpaces()
+                guard at < chars.count else { return closer == nil ? nodes : nil }
+                if let closer, chars[at] == closer { at += 1; return nodes }
+                // A closing brace nobody opened, or `\right` with no `\left`.
+                if chars[at] == "}" { return nil }
+                if chars[at] == "\\", peekCommand() == "right" { return closer == nil && depth > 0 ? nodes : nil }
+                guard var atom = atom(depth: depth) else { return nil }
+                guard attachScripts(to: &atom, depth: depth) else { return nil }
+                nodes.append(atom)
+            }
+        }
+
+        func peekCommand() -> String? {
+            var copy = self
+            copy.at += 1
+            return copy.commandName()
+        }
+
+        /// `^` and `_` after an atom, in either order.
+        mutating func attachScripts(to atom: inout MathNode, depth: Int) -> Bool {
+            var sub: MathNode?, sup: MathNode?
+            while true {
+                skipSpaces()
+                guard at < chars.count, chars[at] == "^" || chars[at] == "_" else { break }
+                let isSup = chars[at] == "^"
+                at += 1
+                skipSpaces()
+                guard (isSup ? sup : sub) == nil, let script = argument(depth: depth) else { return false }
+                if isSup { sup = script } else { sub = script }
+            }
+            if sub != nil || sup != nil { atom = .scripts(base: atom, sub: sub, sup: sup) }
+            return true
+        }
+
+        /// What a command or a script takes: a `{group}`, or the single token that follows.
+        mutating func argument(depth: Int) -> MathNode? {
+            skipSpaces()
+            guard at < chars.count else { return nil }
+            if chars[at] == "{" {
+                at += 1
+                guard let inner = sequence(until: "}", depth: depth + 1) else { return nil }
+                return Self.wrap(inner) ?? .row([])
+            }
+            if chars[at].isNumber {
+                // One digit, as TeX takes it (\frac12 is one over two).
+                defer { at += 1 }
+                return .symbol(String(chars[at]), style: .upright)
+            }
+            return atom(depth: depth + 1)
+        }
+
+        /// The plain words of a `{…}` (for \text): no nesting.
+        mutating func textArgument() -> String? {
+            skipSpaces()
+            guard at < chars.count, chars[at] == "{" else { return nil }
+            at += 1
+            var text = ""
+            while at < chars.count, chars[at] != "}" {
+                if chars[at] == "{" || chars[at] == "\\" { return nil }
+                text.append(chars[at])
+                at += 1
+            }
+            guard at < chars.count else { return nil }
+            at += 1
+            return text
+        }
+
+        mutating func delimiter() -> String? {
+            skipSpaces()
+            guard at < chars.count else { return nil }
+            var key = String(chars[at])
+            at += 1
+            if key == "\\" {
+                guard let name = commandName() else { return nil }
+                key = "\\" + name
+            }
+            return TeX.delimiters[key]
+        }
+
+        mutating func atom(depth: Int) -> MathNode? {
+            guard depth <= maxDepth, at < chars.count else { return nil }
+            let ch = chars[at]
+            if ch == "{" {
+                at += 1
+                guard let inner = sequence(until: "}", depth: depth + 1) else { return nil }
+                return Self.wrap(inner) ?? .row([])
+            }
+            if ch == "\\" {
+                at += 1
+                guard let name = commandName() else { return nil }
+                return command(name, depth: depth)
+            }
+            if ch.isNumber {
+                var number = ""
+                while at < chars.count, chars[at].isNumber || (chars[at] == "." && at + 1 < chars.count && chars[at + 1].isNumber) {
+                    number.append(chars[at])
+                    at += 1
+                }
+                return .symbol(number, style: .upright)
+            }
+            if ch.isLetter {
+                at += 1
+                return .symbol(String(ch), style: .variable)
+            }
+            if let symbol = TeX.operatorCharacters[ch] {
+                at += 1
+                return .symbol(symbol, style: .operator)
+            }
+            return nil
+        }
+
+        mutating func command(_ name: String, depth: Int) -> MathNode? {
+            if let letter = TeX.greek[name] { return .symbol(letter, style: .variable) }
+            if let symbol = TeX.upright[name] { return .symbol(symbol, style: .upright) }
+            if let symbol = TeX.operators[name] { return .symbol(symbol, style: .operator) }
+            if TeX.functions.contains(name) { return .symbol(name, style: .function) }
+            if let (symbol, limits) = TeX.big[name] { return .big(symbol, limits: limits) }
+            if let ems = TeX.spaces[name] { return .space(ems) }
+            switch name {
+            case "{", "}", "%", "$", "&", "#", "_": return .symbol(name, style: .operator)
+            case "frac", "dfrac", "tfrac":
+                guard let top = argument(depth: depth), let bottom = argument(depth: depth) else { return nil }
+                return .fraction(top, bottom)
+            case "sqrt":
+                skipSpaces()
+                var index: MathNode?
+                if at < chars.count, chars[at] == "[" {
+                    at += 1
+                    guard let inner = sequence(until: "]", depth: depth + 1), let wrapped = Self.wrap(inner) else { return nil }
+                    index = wrapped
+                }
+                guard let body = argument(depth: depth) else { return nil }
+                return .root(body, index: index)
+            case "text", "textrm", "mbox":
+                return textArgument().map(MathNode.text)
+            case "mathrm", "operatorname", "mathbf", "boldsymbol", "bm":
+                guard let words = textArgument(), !words.isEmpty else { return nil }
+                return .symbol(words, style: name == "mathbf" || name == "boldsymbol" || name == "bm" ? .bold : .upright)
+            case "left":
+                guard let left = delimiter(), let inner = sequence(until: nil, depth: depth + 1), !atEnd, peekCommand() == "right" else { return nil }
+                at += 1
+                _ = commandName()
+                guard let right = delimiter(), let body = Self.wrap(inner) else { return nil }
+                return .delimited(left: left, body, right: right)
+            default:
+                return nil
+            }
+        }
+    }
+}

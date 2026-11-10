@@ -144,6 +144,18 @@ struct BlocksView: View {
                     .foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
+        case .code("math", let tex):
+            // Display maths, typeset; TeX the parser doesn't know is shown as written.
+            if let formula = TeX.parse(tex) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    MathView(node: formula, tex: tex, size: CGFloat(template.sizePx) * 1.15).padding(.vertical, 6)
+                }
+                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            } else {
+                Text(tex).font(PreviewFont.code()).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("math-source")
+            }
         case .code(_, let text):
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(text).font(PreviewFont.code()).padding(14)

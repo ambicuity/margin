@@ -53,32 +53,61 @@ enum Footnotes {
         }.joined(separator: "`")
     }
 
+    /// What is never shown, and what ends it.
+    static let skipped: [(open: String, close: String)] = [("<!--", "-->"), ("<script", "</script>"), ("<style", "</style>")]
+
+    static func firstSkipped(in text: Substring) -> (Range<Substring.Index>, String)? {
+        var best: (Range<Substring.Index>, String)?
+        for (open, close) in skipped {
+            guard let found = text.range(of: open, options: .caseInsensitive) else { continue }
+            if best == nil || found.lowerBound < best!.0.lowerBound { best = (found, close) }
+        }
+        return best
+    }
+
+    /// Front matter — `---`, `key: value` lines, `---` at the very top — is data about the
+    /// document, not its text (the Tauri app's preview leaves it out too).
+    static func blankFrontMatter(_ lines: inout [String]) {
+        guard lines.count > 2, lines[0].trimmingCharacters(in: .whitespaces) == "---",
+              lines[1].wholeMatch(of: /[A-Za-z_][\w\-]*\s*:.*/) != nil else { return }
+        for index in 1..<lines.count {
+            let line = lines[index].trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { return }
+            if line == "---" || line == "..." {
+                for i in 0...index { lines[i] = "" }
+                return
+            }
+        }
+    }
+
     static func prepare(_ source: [String]) -> Prepared {
         var lines = source
         var definitions: [String: String] = [:]
-        var inFence = false, inComment = false
+        var inFence = false
+        // Inside a comment, a script or a style that hasn't closed yet: what ends it.
+        var skipUntil: String?
         var defining: String?
+        blankFrontMatter(&lines)
         for index in lines.indices {
             let line = lines[index]
-            if !inComment, isFence(line) { inFence.toggle(); defining = nil; continue }
+            if skipUntil == nil, isFence(line) { inFence.toggle(); defining = nil; continue }
             if inFence { continue }
-            // Comments: whatever is between <!-- and -->, across lines.
-            var kept = ""
             var rest = Substring(line)
-            if inComment {
-                if let close = rest.range(of: "-->") { rest = rest[close.upperBound...]; inComment = false } else { rest = "" }
+            if let ending = skipUntil {
+                if let close = rest.range(of: ending, options: .caseInsensitive) { rest = rest[close.upperBound...]; skipUntil = nil } else { rest = "" }
             }
-            if !inComment {
+            var kept = ""
+            if skipUntil == nil {
                 kept = outsideCode(String(rest)) { part in
                     var out = "", tail = Substring(part)
-                    while let open = tail.range(of: "<!--") {
+                    while let (open, ending) = firstSkipped(in: tail) {
                         out += tail[..<open.lowerBound]
-                        if let close = tail[open.upperBound...].range(of: "-->") { tail = tail[close.upperBound...] } else { inComment = true; tail = ""; break }
-                        // Where the comment was, its two spaces are one (and none is left at a line's end).
+                        if let close = tail[open.upperBound...].range(of: ending, options: .caseInsensitive) { tail = tail[close.upperBound...] } else { skipUntil = ending; tail = ""; break }
+                        // Where it was, its two spaces are one (and none is left at a line's end).
                         if out.last == " ", tail.first == " " || tail.isEmpty { out.removeLast() }
                     }
                     out += tail
-                    return out.replacing(/<br\s*\/?>/.ignoresCase(), with: breakMark)
+                    return HTMLText.markdown(out.replacing(/<br\s*\/?>/.ignoresCase(), with: breakMark))
                 }
             }
             // A note's definition, and the indented lines that carry it on.

@@ -39,10 +39,15 @@ public enum PDFExport {
     static let marginX: CGFloat = 60
     static let marginY: CGFloat = 66
 
+    /// `math` gives a display formula's picture by its TeX, and how many pixels it has per point
+    /// (the apps typeset formulas; without one, the TeX is set as code).
     public static func make(title: String, markdown: String, template: Template, options: PDFOptions = PDFOptions(),
+                            math: [String: CGImage] = [:], mathScale: CGFloat = 1,
                             embed: (String) -> EmbedContent = { _ in .missing }) -> Data {
         let page = CGRect(origin: .zero, size: options.paper.size)
         var layout = PageLayout(content: page.insetBy(dx: marginX, dy: marginY), type: TypeSet(template))
+        layout.math = math
+        layout.mathScale = max(mathScale, 0.1)
         layout.add(MarkdownParser.blocks(markdown), embed: embed)
         let pages = layout.finish()
 
@@ -235,6 +240,9 @@ struct PageLayout {
     /// Where the next block starts, measured up from the page's bottom (PDF coordinates).
     var cursor: CGFloat
     var atTop = true
+    /// Display formulas as pictures, by their TeX.
+    var math: [String: CGImage] = [:]
+    var mathScale: CGFloat = 1
 
     init(content: CGRect, type: TypeSet) {
         self.content = content
@@ -301,6 +309,8 @@ struct PageLayout {
             space(size * 0.6)
         case .quote(let inner):
             add(inner, embed: embed, quoted: true)
+        case .code("math", let tex) where math[tex] != nil:
+            if let formula = math[tex] { picture(formula, pointsPerPixel: 1 / mathScale) }
         case .code(_, let text):
             space(size * 0.3)
             let style = type.paragraphStyle(lineHeight: 1.25)
@@ -438,7 +448,12 @@ struct PageLayout {
     mutating func image(_ data: Data) {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return }
-        let natural = CGSize(width: CGFloat(image.width) * 0.75, height: CGFloat(image.height) * 0.75)
+        picture(image, pointsPerPixel: 0.75)
+    }
+
+    /// A picture centred on the page, never wider than the text nor taller than 60% of a page.
+    mutating func picture(_ image: CGImage, pointsPerPixel: CGFloat) {
+        let natural = CGSize(width: CGFloat(image.width) * pointsPerPixel, height: CGFloat(image.height) * pointsPerPixel)
         let scale = min(1, content.width / natural.width, content.height * 0.6 / natural.height)
         let size = CGSize(width: natural.width * scale, height: natural.height * scale)
         space(type.size * 0.6)

@@ -7,6 +7,7 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Margin, native**: display maths (`$$ … $$`) typeset natively in the preview and the PDF — fractions, roots, sums, integrals, limits, Greek; HTML typed in a document (`<b>`, `<sub>`, `<a href>`, `<img>`, `<kbd>`…) read as what it means; front matter left out of the preview and exports.
 - **Margin, native**: the Mac app takes this app's keyboard shortcuts (Heading 1–3 ⌥⌘1 2 3, lists ⇧⌘8 7 9, Sidebar and Library ⌘1 ⌘2, Outline ⌘3, Focus Mode ⌘D, Dark Mode ⇧⌘L and the rest; Print stays ⌘P and the Assistant ⌃⌘J); Settings ▸ AI shows the thinking levels a model offers; a fold button beside the heading under the pointer; display maths kept as a block of TeX.
 - **Margin, native (phase 12)**: Split Preview that follows the editor, the preview as PDF pages, footnotes, links to headings, library pictures written as Markdown images, CSV blocks with quoted cells, clickable links in exported PDFs, a fixed language for Style Check and spelling, Hide Authors (⇧⌘A), and on the Mac this app's settings carried over once.
 - **Margin, native (phase 11)**: tabs (⌘T, ⌘W, ⌃Tab) and section folding (⌥⌘← →), and fixes from a review — a document that isn't UTF-8 text is no longer opened and damaged, renaming or trashing a document with unsaved writing no longer brings the old file back, a damaged zip no longer crashes an import, and a locked Margin no longer takes typing.

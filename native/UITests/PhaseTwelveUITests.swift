@@ -40,6 +40,20 @@ final class PhaseTwelveUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Because of the note."].waitForExistence(timeout: patience))
     }
 
+    /// Display maths is typeset natively; TeX Margin doesn't know is shown as written; HTML a
+    /// writer types means what it says.
+    func testMathsIsTypesetAndHTMLIsRead() throws {
+        try Data("$$\n\\frac{a}{b} + \\sqrt{x^2}\n$$\n\n$$ \\begin{aligned} a &= b \\end{aligned} $$\n\nH<sub>2</sub>O is <b>water</b>.\n".utf8)
+            .write(to: library.appendingPathComponent("Notes.md"))
+        app.launchArguments += ["-previewPaged", "NO"]
+        app.launch()
+        let formula = app.descendants(matching: .any)["math"]
+        XCTAssertTrue(formula.waitForExistence(timeout: patience))
+        XCTAssertEqual(formula.label, "\\frac{a}{b} + \\sqrt{x^2}")
+        XCTAssertTrue(app.staticTexts["math-source"].exists, "an environment is shown as its TeX")
+        XCTAssertTrue(app.staticTexts["H₂O is water."].exists)
+    }
+
     func testThePreviewCanShowThePDFsPages() {
         app.launchArguments += ["-previewPaged", "YES"]
         app.launch()
