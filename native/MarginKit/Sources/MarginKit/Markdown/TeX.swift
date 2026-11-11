@@ -30,6 +30,9 @@ public indirect enum MathNode: Equatable, Sendable {
     case grid(rows: [[MathNode]], columns: GridColumns, left: String, right: String)
     /// A mark over what it is given (a combining character: ̂ ̄ ⃗ ̇ ̈ ̃, or ̅ for a bar over several).
     case accent(MathNode, String)
+    /// A formula whose rows are numbered (`align`, `equation`, `\tag`): one tag a row, or one for
+    /// the whole formula when it isn't a grid. Laid out by `MathNumbering.layout`.
+    case numbered(MathNode, tags: [EquationTag])
 
     public enum GridColumns: Equatable, Sendable {
         /// Every column centred (matrices, binomials, gathered equations).
@@ -38,7 +41,18 @@ public indirect enum MathNode: Equatable, Sendable {
         case left
         /// Right, left, right, left… — the two sides of each `&` (aligned equations).
         case alignedPairs
+        /// Each column as an `array`'s spec says (`{lcr}`).
+        case each([ColumnAlignment])
     }
+
+    public enum ColumnAlignment: Equatable, Sendable { case left, center, right }
+}
+
+/// A numbered row's label: the next number, one written with `\tag{…}`, or none (`\nonumber`).
+public enum EquationTag: Equatable, Sendable {
+    case auto
+    case custom(String)
+    case none
 }
 
 /// The TeX of a display formula into a `MathNode`: letters, numbers, operators, `^` and `_`,
@@ -88,20 +102,29 @@ public enum TeX {
     static let accents: [String: String] = ["hat": "\u{302}", "widehat": "\u{302}", "bar": "\u{304}", "vec": "\u{20D7}", "dot": "\u{307}",
                                             "ddot": "\u{308}", "tilde": "\u{303}", "widetilde": "\u{303}", "overline": "\u{305}"]
     /// Commands that only say how to set what follows: nothing to show.
-    static let styleOnly: Set<String> = ["displaystyle", "textstyle", "scriptstyle", "limits", "nolimits", "left.", "nonumber", "notag"]
+    static let styleOnly: Set<String> = ["displaystyle", "textstyle", "scriptstyle", "limits", "nolimits", "left."]
 
     static let operatorCharacters: [Character: String] = ["+": "+", "-": "−", "=": "=", "<": "<", ">": ">", "*": "∗", "/": "/", ",": ",", ";": ";", ":": ":",
                                                           "!": "!", "(": "(", ")": ")", "[": "[", "]": "]", "|": "|", "'": "′", "?": "?"]
 
+    /// Environments whose rows are numbered (their starred forms are not), and the grids among them.
+    static let numberedEnvironments: Set<String> = ["align", "gather", "equation"]
+    static let taggable: Set<String> = ["align", "align*", "gather", "gather*", "equation", "equation*"]
+
     public static func parse(_ source: String) -> MathNode? {
         var parser = Parser(Array(source))
         guard let nodes = parser.sequence(until: nil, depth: 0), parser.atEnd, !nodes.isEmpty else { return nil }
-        return nodes.count == 1 ? nodes[0] : .row(nodes)
+        let node = nodes.count == 1 ? nodes[0] : .row(nodes)
+        // `x = 1 \tag{A}`: one label for the whole formula.
+        if case .custom = parser.rowTag { return .numbered(node, tags: [parser.rowTag ?? .none]) }
+        return node
     }
 
     struct Parser {
         let chars: [Character]
         var at = 0
+        /// The label `\tag` or `\nonumber` gave the row being read.
+        var rowTag: EquationTag?
 
         init(_ chars: [Character]) { self.chars = chars }
 
@@ -299,6 +322,15 @@ public enum TeX {
                 return .accent(body, mark)
             case _ where TeX.styleOnly.contains(name):
                 return .space(0)
+            case "nonumber", "notag":
+                rowTag = EquationTag.none
+                return .space(0)
+            case "tag":
+                skipSpaces()
+                if at < chars.count, chars[at] == "*" { at += 1 }
+                guard let label = textArgument(), !label.isEmpty else { return nil }
+                rowTag = .custom(label)
+                return .space(0)
             case "left":
                 guard let left = delimiter(), let inner = sequence(until: nil, depth: depth + 1), !atEnd, peekCommand() == "right" else { return nil }
                 at += 1
@@ -312,9 +344,26 @@ public enum TeX {
 
         /// `\begin{pmatrix} a & b \\ c & d \end{pmatrix}`, the `\begin` already read.
         mutating func environment(depth: Int) -> MathNode? {
-            guard let name = textArgument(), let (columns, left, right) = TeX.environments[name] else { return nil }
+            guard let name = textArgument() else { return nil }
+            if name == "equation" || name == "equation*" { return equation(name, depth: depth) }
+            var spec: (MathNode.GridColumns, String, String)? = TeX.environments[name]
+            if name == "array" {
+                guard let columns = textArgument().flatMap(Self.arrayColumns) else { return nil }
+                spec = (.each(columns), "", "")
+            }
+            guard let (columns, left, right) = spec else { return nil }
+            // Only the numbered kinds take a row's \tag; inside `aligned`, it is the outer formula's.
+            let taggable = TeX.taggable.contains(name)
+            let outerTag = rowTag
+            if taggable { rowTag = nil }
+            var tags: [EquationTag] = []
             var rows: [[MathNode]] = []
             var row: [MathNode] = []
+            func endRow(_ rows: inout [[MathNode]], _ row: [MathNode], _ tags: inout [EquationTag], _ rowTag: inout EquationTag?) {
+                rows.append(row)
+                tags.append(rowTag ?? (TeX.numberedEnvironments.contains(name) ? .auto : .none))
+                rowTag = nil
+            }
             while true {
                 guard let cell = sequence(until: nil, depth: depth + 1, inCell: true), at < chars.count else { return nil }
                 row.append(Self.wrap(cell) ?? .row([]))
@@ -325,15 +374,46 @@ public enum TeX {
                 at += 1
                 if at < chars.count, chars[at] == "\\" {
                     at += 1
-                    rows.append(row)
+                    if taggable { endRow(&rows, row, &tags, &rowTag) } else { rows.append(row) }
                     row = []
                     continue
                 }
                 guard commandName() == "end", textArgument() == name else { return nil }
                 // A last `\\` adds no empty row.
-                if !(row.count == 1 && row[0] == .row([])) || rows.isEmpty { rows.append(row) }
-                return .grid(rows: rows, columns: columns, left: left, right: right)
+                if !(row.count == 1 && row[0] == .row([])) || rows.isEmpty {
+                    if taggable { endRow(&rows, row, &tags, &rowTag) } else { rows.append(row) }
+                }
+                let grid = MathNode.grid(rows: rows, columns: columns, left: left, right: right)
+                guard taggable else { return grid }
+                rowTag = outerTag
+                return tags.allSatisfy({ $0 == .none }) ? grid : .numbered(grid, tags: tags)
             }
+        }
+
+        /// `\begin{equation} … \end{equation}`: one numbered formula (none with the star, but for a \tag).
+        mutating func equation(_ name: String, depth: Int) -> MathNode? {
+            let outerTag = rowTag
+            rowTag = nil
+            guard let inner = sequence(until: nil, depth: depth + 1, inCell: true), at < chars.count, chars[at] == "\\" else { return nil }
+            at += 1
+            guard commandName() == "end", textArgument() == name, let body = Self.wrap(inner) else { return nil }
+            let tag = rowTag ?? (name == "equation" ? .auto : .none)
+            rowTag = outerTag
+            return tag == .none ? body : .numbered(body, tags: [tag])
+        }
+
+        /// An array's column spec (`{l|cr}`): l, c and r; rules between columns aren't drawn.
+        static func arrayColumns(_ spec: String) -> [MathNode.ColumnAlignment]? {
+            var columns: [MathNode.ColumnAlignment] = []
+            for ch in spec where !ch.isWhitespace && ch != "|" {
+                switch ch {
+                case "l": columns.append(.left)
+                case "c": columns.append(.center)
+                case "r": columns.append(.right)
+                default: return nil
+                }
+            }
+            return columns.isEmpty ? nil : columns
         }
     }
 }

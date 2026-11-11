@@ -73,7 +73,7 @@ sh scripts/native-check.sh --ui   # …plus the iOS UI tests in the Simulator
   String Catalog complete in all 11 languages, with each language's plural forms and the
   English placeholders.
 - Builds of both apps.
-- iOS UI tests (`MarginiOSUITests`, 39): a new library gets a Welcome; write a document, see it
+- iOS UI tests (`MarginiOSUITests`, 40): a new library gets a Welcome; write a document, see it
   in the preview and find it saved; swipe to the Trash and put back; favorites and a saved
   search kept in `meta.json`; a word goal; the outline; restoring a version written in the
   Tauri app's layout; the system find navigator; Export offers every format and opens the

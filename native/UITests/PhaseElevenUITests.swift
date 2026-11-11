@@ -92,6 +92,29 @@ final class PhaseElevenUITests: XCTestCase {
         XCTAssertTrue(app.textViews["editor"].exists)
     }
 
+    /// A file pasted on the text (copied in Files) comes in as a dropped one does — the same code
+    /// takes iPad drops, which a test can't make between apps: a Word document into the library.
+    func testAFilePastedOnTheTextComesIntoTheLibrary() throws {
+        let word = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("MarginKit/Tests/MarginKitTests/Fixtures/report.docx")
+        let provider = NSItemProvider(item: try Data(contentsOf: word) as NSData, typeIdentifier: "org.openxmlformats.wordprocessingml.document")
+        provider.suggestedName = "Quarter.docx"
+        UIPasteboard.general.setItemProviders([provider], localOnly: true, expirationDate: nil)
+        let editor = open("Mars.md")
+        editor.focusForTyping()
+        editor.press(forDuration: 1.2)
+        let paste = app.menuItems["Paste"].firstMatch.exists ? app.menuItems["Paste"].firstMatch : app.buttons["Paste"].firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: patience))
+        paste.tap()
+        // Imported beside the document, as Markdown (its name as the file had it, or as the system gave it).
+        let imported = expectation(for: NSPredicate { _, _ in
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: self.library.path)) ?? []
+            return names.contains { $0.hasSuffix(".md") && $0 != "Mars.md" && $0 != "Earth.md" && (self.read($0)?.contains("Quarterly report") ?? false) }
+        }, evaluatedWith: nil)
+        wait(for: [imported], timeout: patience)
+        XCTAssertEqual(read("Mars.md"), "Red.", "the document's text is as it was")
+    }
+
     /// The Tauri app's rule: text that isn't UTF-8 is not opened, so it can't be saved over.
     func testAFileThatIsNotUTF8IsNotOpenedOrChanged() throws {
         let latin = Data([0x63, 0x61, 0x66, 0xE9, 0x0A])

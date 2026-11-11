@@ -9,9 +9,11 @@ struct MathView: View {
     /// The formula as written: what VoiceOver reads (TeX is how maths is spoken to those who write it).
     var tex = ""
     var size: CGFloat = 20
+    /// The formula's first equation number in its document (nil: its numbers aren't counted here).
+    var first: Int?
 
     var body: some View {
-        MathNodeView(node: node, size: size)
+        MathNodeView(node: MathNumbering.layout(node, first: first), size: size)
             .fixedSize()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(tex)
@@ -80,6 +82,8 @@ private struct MathNodeView: View {
             Fenced(left: left, right: right, size: size) { grid(rows, columns) }
                 // A grid sits on the maths axis, as a fraction does.
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + size * 0.28 }
+        case .numbered(let inner, _):
+            MathNodeView(node: inner, size: size)
         case .accent(let body, let mark):
             MathNodeView(node: body, size: size)
                 .padding(.top, size * 0.22)
@@ -115,6 +119,12 @@ private struct MathNodeView: View {
         case .centered: .center
         case .left: .leading
         case .alignedPairs: column % 2 == 0 ? .trailing : .leading
+        case .each(let alignments):
+            switch column < alignments.count ? alignments[column] : .center {
+            case .left: .leading
+            case .center: .center
+            case .right: .trailing
+            }
         }
     }
 
@@ -273,9 +283,9 @@ enum MathImage {
     /// Pixels per point: the PDF scales the picture back, so it stays sharp in print.
     static let scale: CGFloat = 4
 
-    static func make(_ tex: String, size: CGFloat) -> CGImage? {
+    static func make(_ tex: String, size: CGFloat, first: Int? = nil) -> CGImage? {
         guard let node = TeX.parse(tex) else { return nil }
-        let renderer = ImageRenderer(content: MathView(node: node, tex: tex, size: size).foregroundStyle(.black).padding(2))
+        let renderer = ImageRenderer(content: MathView(node: node, tex: tex, size: size, first: first).foregroundStyle(.black).padding(2))
         renderer.scale = scale
         return renderer.cgImage
     }
@@ -283,16 +293,21 @@ enum MathImage {
     /// Every display formula of a document that can be typeset, by its TeX.
     static func all(in markdown: String, size: CGFloat) -> [String: CGImage] {
         var images: [String: CGImage] = [:]
-        func collect(_ blocks: [MarkdownBlock]) {
-            for block in blocks {
+        // Keyed as the PDF looks them up (MathNumbering.key): numbered formulas by their first number too.
+        func collect(_ blocks: [MarkdownBlock], counting: Bool) {
+            let starts = counting ? MathNumbering.starts(blocks) : [:]
+            for (index, block) in blocks.enumerated() {
                 switch block {
-                case .code("math", let tex): if images[tex] == nil { images[tex] = make(tex, size: size) }
-                case .quote(let inner): collect(inner)
+                case .code("math", let tex):
+                    let first = counting ? starts[index] : nil
+                    let key = MathNumbering.key(tex, first: first)
+                    if images[key] == nil { images[key] = make(tex, size: size, first: first) }
+                case .quote(let inner): collect(inner, counting: false)
                 default: break
                 }
             }
         }
-        collect(MarkdownParser.blocks(markdown))
+        collect(MarkdownParser.blocks(markdown), counting: true)
         return images
     }
 }

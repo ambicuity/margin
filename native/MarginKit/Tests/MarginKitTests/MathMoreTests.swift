@@ -42,7 +42,7 @@ struct TeXEnvironmentTests {
     @Test func badEnvironmentsAreRefused() {
         #expect(TeX.parse("\\begin{pmatrix} a & b \\end{bmatrix}") == nil)
         #expect(TeX.parse("\\begin{pmatrix} a & b") == nil)
-        #expect(TeX.parse("\\begin{array}{cc} a & b \\end{array}") == nil)
+        #expect(TeX.parse("\\begin{tabular}{cc} a & b \\end{tabular}") == nil)
         #expect(TeX.parse("a & b") == nil)
         #expect(TeX.parse("\\end{pmatrix}") == nil)
         #expect(TeX.parse("\\binom{n}") == nil)

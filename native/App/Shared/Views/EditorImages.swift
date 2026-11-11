@@ -40,6 +40,9 @@ private struct ImageInsertion: ViewModifier {
                 if !others.isEmpty { await library.importFiles(others, into: LibraryPath.parent(of: document)) }
             }
         }
+        controller.dropFailed = { name, error in
+            library.problem = String(localized: "Couldn’t import “\(name)”: \(error?.localizedDescription ?? String(localized: "it couldn’t be read"))")
+        }
         controller.receiveImage = { data in
             Task {
                 if let name = await library.saveImage(data, nextTo: document) { controller.insertEmbeds([name]) }

@@ -21,7 +21,8 @@ struct PreviewView: View {
         let parsed = memo.parsed(text)
         ScrollViewReader { proxy in
             ScrollView {
-                BlocksView(blocks: parsed.blocks, folderURL: folderURL, libraryURL: libraryURL, anchors: Self.anchors(parsed.blocks), onToggleTask: onToggleTask)
+                BlocksView(blocks: parsed.blocks, folderURL: folderURL, libraryURL: libraryURL, anchors: Self.anchors(parsed.blocks),
+                           mathStarts: MathNumbering.starts(parsed.blocks), onToggleTask: onToggleTask)
                     .environment(\.previewTemplate, template)
                     .frame(maxWidth: maxWidth, alignment: .leading)
                     .padding(.horizontal, 28)
@@ -104,24 +105,26 @@ struct BlocksView: View {
     var depth = 0
     /// Top level only: the headings' anchors, by block.
     var anchors: [Int: String] = [:]
+    /// Top level only: the first equation number of each numbered formula, by block.
+    var mathStarts: [Int: Int] = [:]
     var onToggleTask: (Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                 if depth == 0 {
-                    view(for: block, after: index > 0 ? blocks[index - 1] : nil)
+                    view(for: block, at: index, after: index > 0 ? blocks[index - 1] : nil)
                         .id(anchors[index].map(PreviewID.anchor) ?? PreviewID.block(index))
                         .background { if anchors[index] != nil { Color.clear.id(PreviewID.block(index)) } }
                 } else {
-                    view(for: block, after: index > 0 ? blocks[index - 1] : nil)
+                    view(for: block, at: index, after: index > 0 ? blocks[index - 1] : nil)
                 }
             }
         }
     }
 
     @ViewBuilder
-    func view(for block: MarkdownBlock, after previous: MarkdownBlock?) -> some View {
+    func view(for block: MarkdownBlock, at index: Int, after previous: MarkdownBlock?) -> some View {
         switch block {
         case .heading(let level, let text):
             Text(Inline.render(text))
@@ -148,7 +151,7 @@ struct BlocksView: View {
             // Display maths, typeset; TeX the parser doesn't know is shown as written.
             if let formula = TeX.parse(tex) {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    MathView(node: formula, tex: tex, size: CGFloat(template.sizePx) * 1.15).padding(.vertical, 6)
+                    MathView(node: formula, tex: tex, size: CGFloat(template.sizePx) * 1.15, first: mathStarts[index]).padding(.vertical, 6)
                 }
                 .frame(maxWidth: .infinity)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)

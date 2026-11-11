@@ -207,6 +207,8 @@ final class EditorController {
     @ObservationIgnored var receiveFiles: (([URL], Int?) -> Void)?
     /// An image pasted as data (a screenshot, a copied picture), as PNG.
     @ObservationIgnored var receiveImage: ((Data) -> Void)?
+    /// A dropped or pasted file that couldn't be read: its name, and why.
+    @ObservationIgnored var dropFailed: ((String, Error?) -> Void)?
     /// A [[wikilink]] clicked in the text: its name.
     @ObservationIgnored var openWikilink: ((String) -> Void)?
     /// Runs an assistant action on the selection (the editor's right-click ▸ AI), in the panel.

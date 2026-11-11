@@ -94,7 +94,7 @@ public enum MathLinear {
         case .accent(let body, let mark):
             guard let inner = line(body, spaced: false), inner.count == 1 else { return nil }
             return inner + mark
-        case .grid:
+        case .grid, .numbered:
             return nil
         }
     }

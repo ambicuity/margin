@@ -7,6 +7,7 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Margin, native**: numbered equations (`align`, `equation`, `\tag`, `\nonumber`) and `array` in display maths; on iPhone and iPad, files dropped or pasted on the text come in — pictures where the caret is, documents into the folder.
 - **Margin, native**: matrices, cases and aligned equations in display maths, with brackets that grow; inline maths (`$E = mc^2$`) written out as text everywhere; HTML tables shown as tables; inline code in the preview set in the mono face.
 - **Margin, native**: display maths (`$$ … $$`) typeset natively in the preview and the PDF — fractions, roots, sums, integrals, limits, Greek; HTML typed in a document (`<b>`, `<sub>`, `<a href>`, `<img>`, `<kbd>`…) read as what it means; front matter left out of the preview and exports.
 - **Margin, native**: the Mac app takes this app's keyboard shortcuts (Heading 1–3 ⌥⌘1 2 3, lists ⇧⌘8 7 9, Sidebar and Library ⌘1 ⌘2, Outline ⌘3, Focus Mode ⌘D, Dark Mode ⇧⌘L and the rest; Print stays ⌘P and the Assistant ⌃⌘J); Settings ▸ AI shows the thinking levels a model offers; a fold button beside the heading under the pointer; display maths kept as a block of TeX.

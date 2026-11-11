@@ -240,9 +240,13 @@ struct PageLayout {
     /// Where the next block starts, measured up from the page's bottom (PDF coordinates).
     var cursor: CGFloat
     var atTop = true
-    /// Display formulas as pictures, by their TeX.
+    /// Display formulas as pictures, by their TeX (and first number: `MathNumbering.key`).
     var math: [String: CGImage] = [:]
     var mathScale: CGFloat = 1
+    /// The next equation number (formulas at the top level are counted).
+    var mathNumber = 1
+
+    func mathKey(_ tex: String, quoted: Bool) -> String { MathNumbering.key(tex, first: quoted ? nil : mathNumber) }
 
     init(content: CGRect, type: TypeSet) {
         self.content = content
@@ -309,8 +313,9 @@ struct PageLayout {
             space(size * 0.6)
         case .quote(let inner):
             add(inner, embed: embed, quoted: true)
-        case .code("math", let tex) where math[tex] != nil:
-            if let formula = math[tex] { picture(formula, pointsPerPixel: 1 / mathScale) }
+        case .code("math", let tex) where math[mathKey(tex, quoted: quoted)] != nil:
+            if let formula = math[mathKey(tex, quoted: quoted)] { picture(formula, pointsPerPixel: 1 / mathScale) }
+            if !quoted, let node = TeX.parse(tex) { mathNumber += MathNumbering.autoCount(node) }
         case .code(_, let text):
             space(size * 0.3)
             let style = type.paragraphStyle(lineHeight: 1.25)

@@ -1,6 +1,7 @@
 import MarginKit
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// The iPhone and iPad editor: a UITextView (TextKit 2) with Markdown styling, a column no
 /// wider than the line-width setting, and the markup bar above the keyboard — a system
@@ -38,6 +39,10 @@ struct MarkdownEditorView: UIViewRepresentable {
         textView.controller = controller
         // The system's Find and Replace (⌘F on a keyboard; the Find button in the toolbar).
         textView.isFindInteractionEnabled = true
+        // Drops (and pastes) of pictures and files as well as text: the text view takes what this lists.
+        let accepted = textView.pasteConfiguration?.acceptableTypeIdentifiers
+            ?? [UTType.plainText.identifier, UTType.text.identifier, UTType.url.identifier, UTType.html.identifier]
+        textView.pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: accepted + ColumnTextView.fileTypes)
         textView.text = text
         textView.columnWidth = style.characterWidth * CGFloat(lineWidth)
         textView.typingAttributes = style.baseAttributes
@@ -241,6 +246,11 @@ final class ColumnTextView: UITextView {
             receive(png)
             return
         }
+        // A copied file (in Files: Copy) comes in as a dropped one does.
+        if Self.holdsFiles(board), controller?.receiveFiles != nil {
+            paste(itemProviders: board.itemProviders)
+            return
+        }
         // iOS pastes asynchronously (the text arrives after this returns), so the mark is taken by
         // the next change itself; a paste that never comes doesn't leave it behind.
         controller?.pendingAuthor = .reference
@@ -261,7 +271,71 @@ final class ColumnTextView: UITextView {
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if action == #selector(paste(_:)), UIPasteboard.general.hasImages, controller?.receiveImage != nil { return true }
+        if action == #selector(paste(_:)), controller?.receiveFiles != nil, Self.holdsFiles(.general) { return true }
         return super.canPerformAction(action, withSender: sender)
+    }
+
+    // MARK: Files dropped (iPad: from Files, Photos, Mail…) or pasted on the text
+
+    /// What the text takes besides text: pictures and files (the drop goes where its types are
+    /// accepted; text keeps the text view's own handling).
+    static let fileTypes: [String] = [UTType.image.identifier, UTType.fileURL.identifier, UTType.pdf.identifier,
+                                      "org.openxmlformats.wordprocessingml.document", UTType.rtf.identifier, UTType.content.identifier]
+
+    /// Whether the pasteboard holds files and no text (its types only: reading them would ask).
+    static func holdsFiles(_ board: UIPasteboard) -> Bool {
+        guard !board.hasStrings else { return false }
+        return board.types.contains { type in
+            guard let kind = UTType(type) else { return false }
+            return !kind.conforms(to: .text) && (kind.conforms(to: .image) || kind.conforms(to: .content) || kind.conforms(to: .fileURL))
+        }
+    }
+
+    /// A file, not text: it has a name (it came from Files or Mail), or it is a picture with no words.
+    static func isFile(_ provider: NSItemProvider) -> Bool {
+        if provider.suggestedName != nil { return true }
+        let words = provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) || provider.hasItemConformingToTypeIdentifier(UTType.url.identifier)
+        return !words && (provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) || provider.hasItemConformingToTypeIdentifier(UTType.content.identifier))
+    }
+
+    override func canPaste(_ itemProviders: [NSItemProvider]) -> Bool {
+        (controller?.receiveFiles != nil && itemProviders.contains(where: Self.isFile)) || super.canPaste(itemProviders)
+    }
+
+    /// Pictures become content blocks at the caret, other files come into the library beside the
+    /// document — the Mac editor's rule for a drop. Text goes the usual way.
+    override func paste(itemProviders: [NSItemProvider]) {
+        let files = itemProviders.filter(Self.isFile)
+        guard !files.isEmpty, controller?.receiveFiles != nil else {
+            super.paste(itemProviders: itemProviders)
+            return
+        }
+        let caret = selectedRange.location
+        for provider in files {
+            let types = provider.registeredTypeIdentifiers
+            let type = types.first { UTType($0)?.conforms(to: .image) == true }
+                ?? types.first { UTType($0).map { !$0.conforms(to: .text) } ?? false } ?? types.first ?? UTType.data.identifier
+            let name = provider.suggestedName
+            // The system's copy is gone when the handler returns: one of our own, under the file's name.
+            _ = provider.loadFileRepresentation(forTypeIdentifier: type) { [weak self] url, error in
+                guard let url else {
+                    DispatchQueue.main.async { self?.controller?.dropFailed?(name ?? String(localized: "Untitled"), error) }
+                    return
+                }
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("margin-drop-\(UUID().uuidString)", isDirectory: true)
+                let ext = UTType(type)?.preferredFilenameExtension ?? url.pathExtension
+                let base = name.map { ($0 as NSString).pathExtension.isEmpty && !ext.isEmpty ? "\($0).\(ext)" : $0 } ?? url.lastPathComponent
+                let copy = folder.appendingPathComponent(base)
+                do {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    try FileManager.default.copyItem(at: url, to: copy)
+                } catch {
+                    DispatchQueue.main.async { self?.controller?.dropFailed?(base, error) }
+                    return
+                }
+                DispatchQueue.main.async { self?.controller?.receiveFiles?([copy], caret) }
+            }
+        }
     }
     static let verticalInset: CGFloat = 16
 

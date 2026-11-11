@@ -56,7 +56,7 @@ struct MathTests {
     }
 
     @Test func whatItDoesNotKnowIsRefusedWhole() {
-        #expect(TeX.parse("\\begin{array}{cc} a & b \\end{array}") == nil)
+        #expect(TeX.parse("\\begin{tabular}{cc} a & b \\end{tabular}") == nil)
         #expect(TeX.parse("\\unknowncommand x") == nil)
         #expect(TeX.parse("\\frac{a}") == nil)
         #expect(TeX.parse("x^") == nil)

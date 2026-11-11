@@ -43,7 +43,7 @@ final class PhaseTwelveUITests: XCTestCase {
     /// Display maths is typeset natively; TeX Margin doesn't know is shown as written; HTML a
     /// writer types means what it says.
     func testMathsIsTypesetAndHTMLIsRead() throws {
-        try Data("$$\n\\frac{a}{b} + \\sqrt{x^2}\n$$\n\n$$ \\begin{array}{c} a \\end{array} $$\n\nH<sub>2</sub>O is <b>water</b>.\n\nSo $E = mc^2$.\n\n$$ \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} $$\n\n<table>\n<tr><th>Element</th></tr>\n<tr><td>Hydrogen</td></tr>\n</table>\n".utf8)
+        try Data("$$\n\\frac{a}{b} + \\sqrt{x^2}\n$$\n\n$$ \\begin{tabular}{c} a \\end{tabular} $$\n\nH<sub>2</sub>O is <b>water</b>.\n\nSo $E = mc^2$.\n\n$$ \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} $$\n\n<table>\n<tr><th>Element</th></tr>\n<tr><td>Hydrogen</td></tr>\n</table>\n".utf8)
             .write(to: library.appendingPathComponent("Notes.md"))
         app.launchArguments += ["-previewPaged", "NO"]
         app.launch()
