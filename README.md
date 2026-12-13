@@ -4,6 +4,20 @@ A quiet, offline-first Markdown writing app for macOS. Documents are plain `.md`
 files in a folder you choose (default `~/Documents/Margin`). No account, no
 server, no network calls.
 
+![Margin: library, sidebar and editor](screenshots/01-library-editor.png)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Split preview](screenshots/02-split-preview.png) **Split preview**: write and read the typeset page side by side. | ![PDF preview](screenshots/03-pdf-preview.png) **PDF preview**: see the page exactly as it will export. |
+| ![Focus mode](screenshots/04-focus-mode.png) **Focus mode**: dims everything but the current sentence or paragraph. | ![Show Syntax](screenshots/05-syntax-highlight.png) **Show Syntax**: colours nouns, verbs, adjectives, adverbs and conjunctions. |
+| ![Style check](screenshots/06-style-check.png) **Style check**: flags fillers, clichés and redundancies. | ![Command palette](screenshots/07-command-palette.png) **Command palette** (⇧⌘P): every command and document in one place. |
+| ![Outline](screenshots/08-outline.png) **Outline**: jump to or rearrange sections. | ![Statistics](screenshots/09-statistics.png) **Statistics**: words, characters, sentences, reading time. |
+| ![Search](screenshots/10-search.png) **Find and replace** with in-context matches. | ![Version history](screenshots/11-version-history.png) **Version history**: browse and restore earlier snapshots. |
+| ![Settings](screenshots/12-settings.png) **Settings**: appearance, fonts, line width, preview template, language. | ![Light mode](screenshots/13-light-hashtags-wikilinks.png) **Light mode**, hashtags and `[[wikilinks]]`. |
+| ![Content blocks](screenshots/14-content-blocks-preview.png) **Content blocks**: embed images, CSV tables and other documents with a `/path` line. | |
+
 ## Stack
 
 Tauri 2 shell (Rust) · React 18 + TypeScript · CodeMirror 6 · unified/remark ·
@@ -21,12 +35,9 @@ npx playwright test    # offline smoke test against the dev server
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-## User guide
+## Contributing
 
-Every feature is documented in [docs/user-guide](docs/user-guide/README.md).
-Open work, known gaps and release tasks are tracked in [docs/roadmap.md](docs/roadmap.md).
-The keyboard shortcut page is generated from the menu definitions:
-`npm run docs:shortcuts` (a test fails if it is out of date).
+See [AGENTS.md](AGENTS.md) for conventions, commands and project layout.
 
 ## Build the app
 
@@ -54,7 +65,7 @@ Smoke tests run on WebKit (the engine behind the app's WKWebView) and Chromium:
 - `src/features/` UI by feature: shell, sidebar, library, document, preview, search, palette, settings, history, menus, toast, export
 - `src-tauri/src/commands/` filesystem, trash, versions, metadata, search, seed
 - `src-tauri/src/menu.rs` native menu bar built from `src/features/palette/commandIds.json`
-- `docs/superpowers/` design spec and implementation plan
+- `native/` SwiftUI app for macOS 26 and iOS 26 (see [native/README.md](native/README.md))
 
 ## Library on disk
 

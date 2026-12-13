@@ -3,8 +3,6 @@
 Margin for macOS 26 and for iPhone and iPad (iOS 26), written natively in SwiftUI with the
 system's own **Liquid Glass**: toolbars, sidebars, the iPhone's bottom bar and search field,
 the keyboard's markup bar, sheets, menus and the prominent actions are drawn by the system.
-The design and the phases are in
-[`docs/superpowers/specs/2026-11-08-native-swiftui-design.md`](../docs/superpowers/specs/2026-11-08-native-swiftui-design.md).
 
 The Tauri app (the rest of this repository) stays the shipping app until the native one
 reaches parity. Both open the same library: plain files, plus the same `.margin` formats.
@@ -176,9 +174,7 @@ end tell
 
 (While both apps are installed, name the native one by id:
 `tell application id "engineer.riteshrana.margin.native"`.) File ▸ Save (⌘S); View ▸ Bigger,
-Smaller, Actual Size (⌘= ⌘- ⌘0); ⌘Q saves first; Delete Immediately asks. What the native apps
-still lack, and the plan for it, is in
-[`docs/superpowers/specs/2026-11-08-native-parity.md`](../docs/superpowers/specs/2026-11-08-native-parity.md).
+Smaller, Actual Size (⌘= ⌘- ⌘0); ⌘Q saves first; Delete Immediately asks.
 
 ## What phase 7 adds
 
