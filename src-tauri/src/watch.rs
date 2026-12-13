@@ -137,8 +137,15 @@ mod tests {
         debouncer.watcher().watch(&root, RecursiveMode::Recursive).unwrap();
         std::thread::sleep(Duration::from_millis(300));
         std::fs::write(root.join("note.md"), "hello").unwrap();
-        let events = rx.recv_timeout(Duration::from_secs(5)).expect("an event").expect("no watcher error");
-        let changed = relevant_paths(&root, events.iter().map(|e| e.path.as_path()));
-        assert!(changed.contains(&"note.md".to_string()), "{changed:?}");
+        // FSEvents may first deliver a batch about the watched folder itself (filtered out),
+        // so read batches until the file shows up or the deadline passes.
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let mut seen: Vec<String> = Vec::new();
+        while !seen.iter().any(|p| p == "note.md") {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            let events = rx.recv_timeout(left).unwrap_or_else(|_| panic!("note.md not reported; saw {seen:?}"));
+            let events = events.expect("no watcher error");
+            seen.extend(relevant_paths(&root, events.iter().map(|e| e.path.as_path())));
+        }
     }
 }

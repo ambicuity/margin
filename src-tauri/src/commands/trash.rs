@@ -78,7 +78,7 @@ fn scan_trash(root: &Path) -> Result<Vec<TrashEntry>, String> {
         .filter(|e| e.path().is_dir())
         .filter_map(|e| entry_from_folder(&e.path(), &e.file_name().to_string_lossy()))
         .collect();
-    entries.sort_by(|a, b| a.deleted_ms.cmp(&b.deleted_ms));
+    entries.sort_by_key(|a| a.deleted_ms);
     Ok(entries)
 }
 
@@ -178,7 +178,7 @@ pub fn trash_node(root: &Path, rel: &str) -> Result<TrashEntry, String> {
 /// Newest deletions first.
 pub fn list_trash(root: &Path) -> Result<Vec<TrashEntry>, String> {
     let mut entries = read_index(root)?;
-    entries.sort_by(|a, b| b.deleted_ms.cmp(&a.deleted_ms));
+    entries.sort_by_key(|a| std::cmp::Reverse(a.deleted_ms));
     Ok(entries)
 }
 
