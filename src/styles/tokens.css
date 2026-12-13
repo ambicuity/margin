@@ -124,7 +124,7 @@
   --list: #1c1d1f;
   --bg: #202124;
   --ink: #d9d7d2;
-  --muted: #aba9a4;
+  --muted: #b2b0ab;
   --faint: #58564f;
   --line: rgba(255,255,255,0.08);
   --frame: rgba(255,255,255,0.12);
@@ -144,6 +144,8 @@
   --icon: #aba9a4;
   --accent-tint: oklch(0.74 0.15 58 / 0.2);
   --danger: oklch(0.68 0.19 25);
+  /* Danger used as text: must keep 4.5:1 on panels and dialogs (WCAG AA). */
+  --danger-ink: oklch(0.74 0.17 25);
   /* Text on --danger (the swipe-to-Trash button): dark on the light dark-mode red. */
   --on-danger: #1d1b18;
   --success: oklch(0.7 0.15 150);
@@ -223,6 +225,7 @@
   --icon: #5e5b55;
   --accent-tint: oklch(0.64 0.16 55 / 0.16);
   --danger: oklch(0.55 0.2 25);
+  --danger-ink: var(--danger);
   --on-danger: #ffffff;
   --success: oklch(0.58 0.15 150);
   --scrim: rgba(0,0,0,0.18);

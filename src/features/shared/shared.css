@@ -46,7 +46,7 @@
 }
 
 .pill--danger {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .pill--muted {
@@ -129,7 +129,7 @@
 }
 
 .menu-item--danger {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .menu-item:disabled {

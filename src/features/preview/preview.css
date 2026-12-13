@@ -296,7 +296,7 @@
 .pv-article .hljs-comment,
 .pv-article .hljs-quote,
 .pv-article .hljs-meta { color: var(--hl-comment); font-style: italic; }
-.pv-article .hljs-deletion { color: var(--danger); }
+.pv-article .hljs-deletion { color: var(--danger-ink); }
 .pv-article .hljs-emphasis { font-style: italic; }
 .pv-article .hljs-strong { font-weight: 700; }
 
