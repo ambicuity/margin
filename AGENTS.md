@@ -19,14 +19,15 @@ npm run dev                 # browser, in-memory mock backend
 npm run tauri dev           # real app, real filesystem
 npm run lint                # tsc --noEmit
 npm test                    # Vitest (unit + component)
-npx playwright test         # E2E, WebKit + Chromium
+npx playwright test         # E2E, WebKit + Chromium (speed tests run locally only, not on CI)
 cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 npm run test:native         # SwiftPM tests for native/MarginKit
 PATH="/usr/bin:$PATH" npm run tauri build -- --bundles app
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of the above on macOS. Keep it green.
+CI (`.github/workflows/ci.yml`) runs the type check, Vitest, Rust tests and clippy, Playwright
+(without the speed tests) and the app bundle build on macOS. Keep it green.
 
 ## Where things live
 
