@@ -5,6 +5,8 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-13
+
 ### Added
 
 - **Margin, native**: numbered equations (`align`, `equation`, `\tag`, `\nonumber`) and `array` in display maths; on iPhone and iPad, files dropped or pasted on the text come in — pictures where the caret is, documents into the folder.
@@ -184,7 +186,7 @@ the format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 A design pass against Apple's Human Interface Guidelines, deeper macOS
 integration, and live library watching. Design documents are in
-[`docs/design/`](docs/design/README.md).
+`docs/design/`.
 
 ### Added
 
@@ -236,5 +238,6 @@ templates, HTML/Markdown/Word/PDF export, version history, trash, tabs, hashtags
 wikilinks and content blocks, a native menu bar and command palette, crash-safe
 saves, and typing that stays responsive at 100,000 words. Works fully offline.
 
+[0.3.0]: https://github.com/ambicuity/margin/releases/tag/v0.3.0
 [0.2.0]: #020--2026-11-06
 [0.1.0]: #010--2026-11-05

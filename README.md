@@ -6,6 +6,9 @@ server, no network calls.
 
 ![Margin: library, sidebar and editor](screenshots/01-library-editor.png)
 
+**[Download for macOS](https://github.com/ambicuity/margin/releases/latest)**: one universal build for Apple silicon and Intel, macOS 13 or later.
+It isn't notarized, so on first launch use System Settings ▸ Privacy & Security ▸ **Open Anyway**.
+
 ## Screenshots
 
 | | |
