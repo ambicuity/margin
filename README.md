@@ -39,6 +39,11 @@ npx playwright test    # offline smoke test against the dev server
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
+## Support and privacy
+
+Questions and problems: [GitHub Issues](https://github.com/ambicuity/margin/issues).
+What Margin does with your data: [Privacy Policy](PRIVACY.md).
+
 ## Contributing
 
 See [AGENTS.md](AGENTS.md) for conventions, commands and project layout.
