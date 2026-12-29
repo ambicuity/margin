@@ -12,13 +12,23 @@ enum IntentLibrary {
     /// Saves the document open in Margin's window, if any (set by the window).
     @MainActor static var saveOpenDocument: (() -> Void)?
 
+    /// The app's lock (set as Margin starts, also when an action starts it in the background).
+    @MainActor static var lock: LockModel?
+
+    /// A locked Margin gives nothing away and changes nothing that is there, as with AppleScript.
+    /// Adding text is still allowed: it shows nothing, and diaries and logs count on it.
+    @MainActor static func refuseIfLocked() throws {
+        if lock?.isLocked ?? false { throw IntentFailure.failed(String(localized: "Margin is locked.")) }
+    }
+
     /// A text document from a library path ("Research/Earth" or "Research/Earth.md").
     static func document(_ raw: String) throws -> String {
         guard let path = MarginLink.writablePathForIntents(raw) else { throw IntentFailure.badPath(raw) }
         return path
     }
 
-    static func existing(_ raw: String) throws -> String {
+    @MainActor static func existing(_ raw: String) throws -> String {
+        try refuseIfLocked()
         let path = try document(raw)
         guard (try? library.node(path))?.isFile == true else { throw IntentFailure.missing(raw) }
         return path
@@ -97,9 +107,12 @@ struct SearchMargin: AppIntent {
 }
 
 // MARK: - Actions that work without opening Margin
+// They read or change the writer's documents, so they need the device unlocked: by default Siri
+// and Shortcuts would run them from the Lock Screen.
 
 struct GetMarginDocumentText: AppIntent {
     static let title: LocalizedStringResource = "Get Text of Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Gives the text of a document in your Margin library, without opening Margin.")
 
     @Parameter(title: "Path") var path: String
@@ -120,6 +133,7 @@ enum MarginAddPosition: String, AppEnum {
 
 struct AddTextToMarginDocument: AppIntent {
     static let title: LocalizedStringResource = "Add Text to Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Adds text to a document in your Margin library — a diary, a log, a list — without opening Margin. A document that doesn’t exist yet is created.")
 
     @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true)) var text: String
@@ -138,6 +152,7 @@ struct AddTextToMarginDocument: AppIntent {
 
 struct SaveTextToMarginDocument: AppIntent {
     static let title: LocalizedStringResource = "Save Text as Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Saves text as a document in your Margin library, replacing what it said, or creating it. Margin keeps the earlier text in the document’s Version History.")
 
     @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true)) var text: String
@@ -147,6 +162,7 @@ struct SaveTextToMarginDocument: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult {
         guard text.utf16.count <= MarginLink.maxText else { throw IntentFailure.failed("That text is too long to add to a document.") }
+        try IntentLibrary.refuseIfLocked()
         let id = try IntentLibrary.document(path)
         let library = IntentLibrary.library
         try libraryStep {
@@ -159,6 +175,7 @@ struct SaveTextToMarginDocument: AppIntent {
 
 struct RenameMarginDocument: AppIntent {
     static let title: LocalizedStringResource = "Rename Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Gives a document in your Margin library a new name, in the same folder. A name that is taken gets a number.")
 
     @Parameter(title: "Path") var path: String
@@ -176,6 +193,7 @@ struct RenameMarginDocument: AppIntent {
 
 struct MoveMarginDocument: AppIntent {
     static let title: LocalizedStringResource = "Move Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Moves a document to another folder of your Margin library (leave the folder empty for the library itself).")
 
     @Parameter(title: "Path") var path: String
@@ -192,6 +210,7 @@ struct MoveMarginDocument: AppIntent {
 
 struct DuplicateMarginDocument: AppIntent {
     static let title: LocalizedStringResource = "Duplicate Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Makes a copy of a document beside it (“Notes 2”…).")
 
     @Parameter(title: "Path") var path: String
@@ -209,6 +228,7 @@ struct DuplicateMarginDocument: AppIntent {
 
 struct DeleteMarginDocument: AppIntent {
     static let title: LocalizedStringResource = "Delete Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Moves a document to Margin’s Trash, where it can be put back.")
 
     @Parameter(title: "Path") var path: String
@@ -225,6 +245,7 @@ struct DeleteMarginDocument: AppIntent {
 
 struct FavoriteMarginDocument: AppIntent {
     static let title: LocalizedStringResource = "Set Favorite"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Adds a document to Margin’s Favorites, or takes it off.")
 
     @Parameter(title: "Path") var path: String
@@ -244,6 +265,7 @@ struct FavoriteMarginDocument: AppIntent {
 
 struct GetMarginDocumentLink: AppIntent {
     static let title: LocalizedStringResource = "Get Link to Document"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Gives a margin:// link that opens the document in Margin, for notes, reminders or other apps.")
 
     @Parameter(title: "Path") var path: String
@@ -263,6 +285,7 @@ struct GetMarginDocumentLink: AppIntent {
 
 struct ListMarginDocuments: AppIntent {
     static let title: LocalizedStringResource = "Find Documents"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let description = IntentDescription("Lists the documents in your Margin library (paths, newest first), optionally only those matching a search — the same search language as in Margin.")
 
     @Parameter(title: "Matching") var query: String?
@@ -270,6 +293,7 @@ struct ListMarginDocuments: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Find documents matching \(\.$query)") }
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<[String]> {
+        try IntentLibrary.refuseIfLocked()
         let library = IntentLibrary.library
         let compiled = SearchQuery(query ?? "")
         let docs = try libraryStep { try library.tree() }.filter { $0.isFile && LibraryPath.isText($0.name) }.sorted { $0.modifiedMs > $1.modifiedMs }

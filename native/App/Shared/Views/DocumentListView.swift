@@ -5,6 +5,7 @@ import SwiftUI
 /// excerpt; search; swipe to the Trash; a context menu for rename, move, share and Trash.
 struct DocumentListView: View {
     @Environment(LibraryModel.self) private var library
+    @Environment(LockModel.self) private var lock
     @AppStorage(SettingsKey.sort) private var sort = SortOrder.modified
     @State private var renaming: Node?
     @State private var newName = ""
@@ -30,6 +31,13 @@ struct DocumentListView: View {
                 guard !files.isEmpty, library.place != .trash else { return false }
                 Task { await library.importFiles(files) }
                 return true
+            }
+            // Prompts are drawn above the lock screen, so locking closes them.
+            .onChange(of: lock.isLocked) { _, locked in
+                guard locked else { return }
+                renaming = nil
+                savingSearch = false
+                confirmEmpty = false
             }
             .alert("Save as Smart Folder", isPresented: $savingSearch) {
                 TextField("Name", text: $smartName)
@@ -61,9 +69,9 @@ struct DocumentListView: View {
         #if os(macOS)
         // The window title is the open document (as in the Tauri app), the place beneath it; the
         // title's menu renames, moves, tags and sets a goal.
-        .navigationTitle(library.selection.flatMap { library.node($0)?.title } ?? library.place.title(libraryName: library.name))
-        .navigationSubtitle(library.selection == nil ? "" : library.place.title(libraryName: library.name))
-        .toolbarTitleMenu { if let id = library.selection { TitleMenu(id: id) } }
+        .navigationTitle(lock.isLocked ? "Margin" : library.selection.flatMap { library.node($0)?.title } ?? library.place.title(libraryName: library.name))
+        .navigationSubtitle(library.selection == nil || lock.isLocked ? "" : library.place.title(libraryName: library.name))
+        .toolbarTitleMenu { if let id = library.selection, !lock.isLocked { TitleMenu(id: id) } }
         #else
         .navigationTitle(library.place.title(libraryName: library.name))
         #endif
@@ -71,7 +79,7 @@ struct DocumentListView: View {
         .navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 440)
         #endif
         .searchable(text: $library.query, prompt: Text("Search"))
-        .toolbar { toolbar }
+        .toolbar { if !lock.isLocked { toolbar } }
     }
 
     /// One selected document is the open one; several show the bulk bar.
@@ -276,6 +284,7 @@ struct DocumentRow: View {
 /// The Trash: what was deleted and when; put back or delete for good.
 struct TrashListView: View {
     @Environment(LibraryModel.self) private var library
+    @Environment(LockModel.self) private var lock
     @Binding var confirmEmpty: Bool
     /// The item waiting for "Delete Immediately?" (it can't be undone, so Margin asks first).
     @State private var purging: TrashEntry?
@@ -307,12 +316,13 @@ struct TrashListView: View {
             }
         }
         .toolbar {
-            if !library.trash.isEmpty {
+            if !library.trash.isEmpty, !lock.isLocked {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Empty Trash", systemImage: "trash.slash", role: .destructive) { confirmEmpty = true }
                 }
             }
         }
+        .onChange(of: lock.isLocked) { _, locked in if locked { purging = nil } }
         .confirmationDialog("Permanently delete everything in the Trash?", isPresented: $confirmEmpty, titleVisibility: .visible) {
             Button("Empty Trash", role: .destructive) { Task { await library.emptyTrash() } }
         } message: {

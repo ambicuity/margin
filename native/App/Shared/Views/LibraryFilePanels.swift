@@ -71,10 +71,14 @@ private struct LibraryFilePanels: ViewModifier {
             }
             .onChange(of: request) { _, new in
                 if let new { opening = new }
+                // Called off (Margin locked) while the archive was waiting to be saved.
+                if new == nil, archive != nil { finishExport() }
                 if new == .exportArchive {
                     Task {
-                        archive = await library.makeArchive().map(ArchiveFile.init)
-                        if archive == nil { request = nil }
+                        let made = await library.makeArchive().map(ArchiveFile.init)
+                        archive = made
+                        // Failed, or called off meanwhile (Margin locked): nothing to save.
+                        if made == nil { request = nil } else if request != .exportArchive { finishExport() }
                     }
                 }
             }
