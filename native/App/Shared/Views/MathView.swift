@@ -165,7 +165,7 @@ private struct MathNodeView: View {
             }
             .fixedSize()
             .padding(.horizontal, size * 0.1)
-            .alignmentGuide(.firstTextBaseline) { dimensions in
+            .alignmentGuide(.firstTextBaseline) { [small] dimensions in
                 // The operator's own middle is the stack's middle only when both limits are there.
                 let shift = (sup == nil ? -1.0 : 0) + (sub == nil ? 1.0 : 0)
                 return dimensions[VerticalAlignment.center] + size * 0.3 + shift * small * 0.6
@@ -217,7 +217,7 @@ private struct Fenced<Content: View>: View {
     }
 }
 
-private struct Fence: Shape {
+nonisolated private struct Fence: Shape {
     let kind: String
     let mirrored: Bool
 
@@ -263,7 +263,7 @@ private struct Fence: Shape {
 }
 
 /// The radical sign and the bar over what is under the root.
-private struct Radical: Shape {
+nonisolated private struct Radical: Shape {
     let tick: CGFloat
 
     func path(in rect: CGRect) -> Path {
