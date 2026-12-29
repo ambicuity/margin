@@ -20,7 +20,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>engineer.riteshrana.margin.native</string>
+			<string>engineer.riteshrana.margin</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>margin</string>
@@ -46,7 +46,7 @@
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>New Document</string>
 			<key>UIApplicationShortcutItemType</key>
-			<string>engineer.riteshrana.margin.native.new</string>
+			<string>engineer.riteshrana.margin.new</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
@@ -54,7 +54,7 @@
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Search</string>
 			<key>UIApplicationShortcutItemType</key>
-			<string>engineer.riteshrana.margin.native.search</string>
+			<string>engineer.riteshrana.margin.search</string>
 		</dict>
 	</array>
 </dict>
