@@ -18,6 +18,11 @@ final class LockModel {
 
     init() {
         isLocked = (AppLock(rawValue: UserDefaults.standard.string(forKey: SettingsKey.appLock) ?? "off") ?? .off).locksAtLaunch
+        #if DEBUG
+        // `-MarginStartUnlocked YES` (development): the Simulator has no passcode to unlock with, so UI
+        // tests of locking while Margin is in use start past the launch lock.
+        if UserDefaults.standard.bool(forKey: "MarginStartUnlocked") { isLocked = false }
+        #endif
     }
 
     /// Face ID, Touch ID, or neither (the password or passcode).
@@ -122,6 +127,26 @@ struct LockScreen: View {
             }
         }
         .task { await lock.unlock() }
+    }
+}
+
+extension View {
+    /// For what the system draws above the window's own lock screen (sheets, the Mac's Settings
+    /// window): covered by a lock screen of its own while Margin is locked.
+    func coveredWhenLocked() -> some View { modifier(CoveredWhenLocked()) }
+}
+
+private struct CoveredWhenLocked: ViewModifier {
+    @Environment(LockModel.self) private var lock
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(lock.isLocked)
+            .accessibilityHidden(lock.isLocked)
+            .overlay {
+                // A sheet shown from the locked (disabled) window must still be able to unlock.
+                if lock.isLocked { LockScreen(lock: lock).environment(\.isEnabled, true) }
+            }
     }
 }
 

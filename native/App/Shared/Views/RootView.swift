@@ -84,13 +84,14 @@ struct RootView: View {
         .sheet(item: $library.palette) { mode in
             CommandPalette(mode: mode, commands: AppCommands.all(library: library, editor: library.editorActions, lock: lock))
                 .environment(library)
+                .coveredWhenLocked()
                 #if os(iOS)
                 .presentationDetents([.large])
                 #endif
         }
         .onChange(of: router.refused) { _, _ in Task { await handleLinks() } }
         .onChange(of: lock.isLocked, initial: true) { _, locked in
-            if locked { LockModel.resignKeyboard() }
+            if locked { closePrompts() }
             Task { await handleLinks() }
         }
         .onChange(of: scenePhase) { _, phase in lock.scenePhaseChanged(phase) }
@@ -116,6 +117,7 @@ struct RootView: View {
                         }
                     }
             }
+            .coveredWhenLocked()
         }
         .animation(.smooth, value: notice)
         .alert("Something Went Wrong", isPresented: Binding(get: { library.problem != nil }, set: { if !$0 { library.problem = nil } })) {
@@ -123,6 +125,14 @@ struct RootView: View {
         } message: {
             Text(library.problem ?? "")
         }
+    }
+
+    /// Locking takes the keyboard and closes what is drawn above the lock screen.
+    func closePrompts() {
+        LockModel.resignKeyboard()
+        library.titleEdit = nil
+        library.fileRequest = nil
+        SystemPanels.close()
     }
 
     /// Carries out the links waiting (once the library has loaded and Margin is unlocked, as in

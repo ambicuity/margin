@@ -133,7 +133,7 @@ struct EditorScreen: View {
             .inspectorColumnWidth(min: 220, ideal: 300, max: 420)
         }
         #else
-        .sheet(isPresented: $showingOutline) { outlineSheet }
+        .sheet(isPresented: $showingOutline) { outlineSheet.coveredWhenLocked() }
         .sheet(isPresented: $showingStatistics) {
             NavigationStack {
                 StatisticsView(text: document.text, controller: controller)
@@ -143,6 +143,7 @@ struct EditorScreen: View {
                         }
                     }
             }
+            .coveredWhenLocked()
             .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showingAssistant) {
@@ -154,21 +155,29 @@ struct EditorScreen: View {
                         }
                     }
             }
+            .coveredWhenLocked()
             .presentationDetents([.medium, .large])
             .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
         #endif
-        .navigationTitle(document.title)
+        // The window's title and toolbar are outside the lock screen: nothing of the document there.
+        .navigationTitle(lock.isLocked ? "Margin" : document.title)
+        .onChange(of: lock.isLocked) { _, locked in
+            guard locked else { return }
+            exportFile = nil
+            exporting = nil
+            insertingImage = false
+        }
         #if os(iOS)
         .toolbarTitleMenu { TitleMenu(id: document.id) }
         #endif
-        .navigationSubtitle(countLabel)
+        .navigationSubtitle(lock.isLocked ? "" : countLabel)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         // A document that couldn't be opened has nothing to preview, export or share.
-        .toolbar { if document.isLoaded { toolbar } }
-        .sheet(isPresented: $showingVersions) { VersionHistoryView(document: document) }
+        .toolbar { if document.isLoaded, !lock.isLocked { toolbar } }
+        .sheet(isPresented: $showingVersions) { VersionHistoryView(document: document).coveredWhenLocked() }
         .fileExporter(isPresented: Binding(get: { exportFile != nil }, set: { if !$0 { exportFile = nil; exporting = nil } }),
                       document: exportFile, contentType: exporting?.type ?? .data,
                       defaultFilename: "\(document.title).\(exporting?.fileExtension ?? "")") { result in

@@ -24,6 +24,7 @@ struct MarginApp: App {
         let lock = LockModel()
         _lock = State(initialValue: lock)
         Scripting.register(library: model, lock: lock)
+        IntentLibrary.lock = lock
         // Changes made outside Margin show up as they happen (and follow a change of library).
         let holder = WatcherHolder()
         holder.watch(model)
@@ -47,11 +48,13 @@ struct MarginApp: App {
         .commands {
             TextEditingCommands()
             MarginCommands(library: library, lock: lock)
-            MoreCommands(library: library)
+            MoreCommands(library: library, lock: lock)
         }
 
         Settings {
             SettingsForm()
+                // Settings can turn the lock off: not while Margin is locked.
+                .coveredWhenLocked()
                 .environment(library)
                 .environment(lock)
                 .frame(width: 460)
@@ -65,6 +68,7 @@ struct MarginApp: App {
 /// ten groups at most).
 struct MoreCommands: Commands {
     let library: LibraryModel
+    let lock: LockModel
     @FocusedValue(\.editor) private var editor
     @AppStorage(SettingsKey.smartQuotes) private var smartQuotes = true
 
@@ -89,22 +93,25 @@ struct MoreCommands: Commands {
             .disabled(editor == nil || editor?.isPreviewing == true)
         }
         CommandMenu("Go") {
-            Button("Back") { library.goBack() }
-                .keyboardShortcut("[")
-                .disabled(!library.history.canGoBack)
-            Button("Forward") { library.goForward() }
-                .keyboardShortcut("]")
-                .disabled(!library.history.canGoForward)
-            Divider()
-            // Never disabled: with one tab they do nothing, and a key can't be lost to a stale menu.
-            Button("Next Tab") { library.cycleTab(1) }
-                .keyboardShortcut(.tab, modifiers: .control)
-            Button("Previous Tab") { library.cycleTab(-1) }
-                .keyboardShortcut(.tab, modifiers: [.control, .shift])
-            Divider()
-            Button(library.name) { library.place = .library }
-            Button("Recents") { library.place = .recents }
-            Button("Trash") { library.place = .trash }
+            Group {
+                Button("Back") { library.goBack() }
+                    .keyboardShortcut("[")
+                    .disabled(!library.history.canGoBack)
+                Button("Forward") { library.goForward() }
+                    .keyboardShortcut("]")
+                    .disabled(!library.history.canGoForward)
+                Divider()
+                // Never disabled for want of tabs: with one they do nothing, and a key can't be lost to a stale menu.
+                Button("Next Tab") { library.cycleTab(1) }
+                    .keyboardShortcut(.tab, modifiers: .control)
+                Button("Previous Tab") { library.cycleTab(-1) }
+                    .keyboardShortcut(.tab, modifiers: [.control, .shift])
+                Divider()
+                Button(library.name) { library.place = .library }
+                Button("Recents") { library.place = .recents }
+                Button("Trash") { library.place = .trash }
+            }
+            .disabled(lock.isLocked)
         }
     }
 }
@@ -166,23 +173,30 @@ struct MarginCommands: Commands {
     }
 
     var body: some Commands {
+        // The menus reach the library past the lock screen, so they rest while Margin is locked.
         CommandGroup(replacing: .newItem) {
-            Button("New Document") { Task { await library.newDocument() } }
-                .keyboardShortcut("n")
-            Button("New Folder") { Task { await library.newFolder() } }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-            Divider()
-            Button("New Tab") { library.palette = .tab }
-                .keyboardShortcut("t")
-            Button("Open Quickly…") { library.palette = .documents }
-                .keyboardShortcut("o")
-            Button("Command Palette") { library.palette = .commands }
-                .keyboardShortcut("p", modifiers: [.command, .shift])
+            Group {
+                Button("New Document") { Task { await library.newDocument() } }
+                    .keyboardShortcut("n")
+                Button("New Folder") { Task { await library.newFolder() } }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                Divider()
+                Button("New Tab") { library.palette = .tab }
+                    .keyboardShortcut("t")
+                Button("Open Quickly…") { library.palette = .documents }
+                    .keyboardShortcut("o")
+                Button("Command Palette") { library.palette = .commands }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+            }
+            .disabled(lock.isLocked)
         }
         CommandGroup(after: .importExport) {
-            Button("Import…") { library.fileRequest = .importFiles }
-            Button("Export Library Archive…") { library.fileRequest = .exportArchive }
-            Button("Restore Library Archive…") { library.fileRequest = .restoreArchive }
+            Group {
+                Button("Import…") { library.fileRequest = .importFiles }
+                Button("Export Library Archive…") { library.fileRequest = .exportArchive }
+                Button("Restore Library Archive…") { library.fileRequest = .restoreArchive }
+            }
+            .disabled(lock.isLocked)
         }
         CommandMenu("Format") {
             // The Tauri app's keys throughout (the writer moves between the two apps).
