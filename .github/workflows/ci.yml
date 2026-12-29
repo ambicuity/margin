@@ -68,6 +68,9 @@ jobs:
         working-directory: src-tauri
         run: cargo test
 
+      - name: Rust tests in the App Store sandbox
+        run: sh scripts/test-sandbox.sh
+
       - name: Rust lint
         working-directory: src-tauri
         run: cargo clippy --all-targets -- -D warnings

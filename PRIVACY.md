@@ -35,7 +35,8 @@ pass on crash reports, usage figures and feedback under
 ## Deleting your data
 
 Delete your documents in Margin or in Files, and empty Margin's Trash. Deleting the app from an
-iPhone or iPad also deletes the documents stored inside it. Documents in a folder elsewhere stay
+iPhone or iPad also deletes the documents stored inside it. On a Mac, deleting the app leaves your
+documents; File ▸ Reveal in Finder shows where they are. Documents in a folder elsewhere stay
 there.
 
 ## Changes and questions

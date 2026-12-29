@@ -61,6 +61,11 @@ The bundle is ad-hoc signed (`signingIdentity: "-"`), runs on macOS 13+, and is
 not notarized. To share it with other Macs, `sh scripts/release-mac.sh` signs it with
 a Developer ID and notarizes it (the script says which credentials it needs).
 
+`sh scripts/release-mac-appstore.sh` builds the Mac App Store version. It is sandboxed: it opens only
+the folders and files you pick, and its library starts in the app's own container
+(`~/Library/Containers/engineer.riteshrana.margin/Data/Documents/Margin`) until you choose another
+in Settings. `sh scripts/test-sandbox.sh` runs the Rust tests inside that sandbox.
+
 If the bundler fails with `xattr: option -r not recognized`, a Homebrew `xattr`
 is shadowing Apple's; run the build with `PATH="/usr/bin:$PATH"`.
 

@@ -6,8 +6,10 @@
 //! folder if it moved. This is how the Mac and iPhone share a library through
 //! iCloud Drive without an iCloud container (which needs a paid membership).
 //!
-//! The Mac chooses folders with an ordinary open panel (no bookmark needed for
-//! a non-sandboxed app); there this command just says so.
+//! The Mac chooses folders with an ordinary open panel, so `pick_folder` just
+//! says so there. The Mac App Store build is sandboxed and needs the same kind
+//! of bookmark, made when the library is set (`bookmark_chosen`); the
+//! direct-download build isn't, and keeps none.
 
 use std::path::{Path, PathBuf};
 
@@ -19,8 +21,27 @@ fn bookmark_path(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_config_dir().map(|d| d.join(BOOKMARK_FILE)).map_err(|e| e.to_string())
 }
 
+/// Whether this is the sandboxed Mac App Store build (macOS sets this for every sandboxed app).
+pub fn is_sandboxed() -> bool {
+    cfg!(target_os = "macos") && std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some()
+}
+
+/// A bookmark for a library folder just chosen in the open panel; None where none is needed.
+pub fn bookmark_chosen(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    #[cfg(target_os = "macos")]
+    if is_sandboxed() {
+        return mac::bookmark(path, true).map(Some);
+    }
+    let _ = path;
+    Ok(None)
+}
+
+/// Keeps the bookmark, so `restore` opens the library at the next launch.
+pub fn keep_chosen(app: &AppHandle, bookmark: &[u8]) -> Result<(), String> {
+    remember(&bookmark_path(app)?, bookmark)
+}
+
 /// Saves the bookmark for the chosen library (replacing the last one).
-#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 fn remember(file: &Path, bookmark: &[u8]) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -51,13 +72,20 @@ pub async fn pick_folder(app: AppHandle, window: tauri::WebviewWindow, keep: boo
     }
 }
 
-/// At launch: reopens the bookmarked library folder (iOS) and points
+/// At launch: reopens the bookmarked library folder (iOS, Mac App Store) and points
 /// root.txt at where it is now. Nothing to do without a bookmark.
 pub fn restore(app: &AppHandle) {
+    if cfg!(target_os = "macos") && !is_sandboxed() {
+        return;
+    }
     let Ok(file) = bookmark_path(app) else { return };
     let Ok(bookmark) = std::fs::read(&file) else { return };
     #[cfg(target_os = "ios")]
-    match ios::reopen(&bookmark) {
+    let reopened = ios::reopen(&bookmark);
+    #[cfg(target_os = "macos")]
+    let reopened = mac::reopen(&bookmark, true);
+    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    match reopened {
         Ok((path, refreshed)) => {
             if let Some(Err(e)) = refreshed.map(|fresh| remember(&file, &fresh)) {
                 log::warn!("could not refresh the library bookmark: {e}");
@@ -70,8 +98,47 @@ pub fn restore(app: &AppHandle) {
         // The folder is gone or no longer shared: the library falls back to the app's own.
         Err(e) => log::warn!("could not reopen the library folder: {e}"),
     }
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
     let _ = bookmark;
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use std::path::Path;
+
+    use objc2::runtime::Bool;
+    use objc2_foundation::{NSData, NSString, NSURL, NSURLBookmarkCreationOptions, NSURLBookmarkResolutionOptions};
+
+    /// `scoped`: reopenable by the sandboxed app at its next launch.
+    pub fn bookmark(path: &Path, scoped: bool) -> Result<Vec<u8>, String> {
+        let url = NSURL::fileURLWithPath_isDirectory(&NSString::from_str(&path.to_string_lossy()), true);
+        bookmark_url(&url, scoped)
+    }
+
+    fn bookmark_url(url: &NSURL, scoped: bool) -> Result<Vec<u8>, String> {
+        let options = if scoped { NSURLBookmarkCreationOptions::WithSecurityScope } else { NSURLBookmarkCreationOptions::empty() };
+        url.bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(options, None, None)
+            .map(|data| data.to_vec())
+            .map_err(|e| e.localizedDescription().to_string())
+    }
+
+    /// The bookmarked folder, opened until Margin quits; a fresh bookmark when the old one went stale.
+    pub fn reopen(bookmark: &[u8], scoped: bool) -> Result<(String, Option<Vec<u8>>), String> {
+        let options = if scoped { NSURLBookmarkResolutionOptions::WithSecurityScope } else { NSURLBookmarkResolutionOptions::empty() };
+        let mut stale = Bool::NO;
+        // SAFETY: `stale` outlives the call; damaged data is reported as an error.
+        let url = unsafe {
+            NSURL::URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(&NSData::with_bytes(bookmark), options, None, &mut stale)
+        }
+        .map_err(|e| e.localizedDescription().to_string())?;
+        // SAFETY: a URL resolved from the app's own bookmark.
+        if scoped && !unsafe { url.startAccessingSecurityScopedResource() } {
+            return Err(crate::i18n::tr("Margin wasn’t allowed into that folder."));
+        }
+        let path = url.path().map(|p| p.to_string()).ok_or_else(|| crate::i18n::tr("That folder has no path."))?;
+        let refreshed = if stale.as_bool() { bookmark_url(&url, scoped).ok() } else { None };
+        Ok((path, refreshed))
+    }
 }
 
 #[cfg(target_os = "ios")]
@@ -203,6 +270,39 @@ mod ios {
 #[cfg(test)]
 mod tests {
     use super::remember;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_bookmark_finds_its_folder_again_after_a_move() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join("Writing");
+        let new = dir.path().join("Moved");
+        std::fs::create_dir(&old).unwrap();
+        // Security scope exists only inside the sandbox (scripts/test-sandbox.sh runs this there too).
+        let scoped = crate::library_folder::is_sandboxed();
+        let bookmark = super::mac::bookmark(&old, scoped).unwrap();
+        std::fs::rename(&old, &new).unwrap();
+
+        let (path, _) = super::mac::reopen(&bookmark, scoped).unwrap();
+
+        assert_eq!(std::path::Path::new(&path).canonicalize().unwrap(), new.canonicalize().unwrap());
+    }
+
+    /// scripts/test-sandbox.sh sets the variable: its tests must really be in the sandbox.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_sandbox_is_noticed_and_holds_the_default_library() {
+        let expected = std::env::var_os("MARGIN_EXPECT_SANDBOX").is_some();
+        assert_eq!(super::is_sandboxed(), expected);
+        let library = crate::commands::root::default_root();
+        assert_eq!(library.to_string_lossy().contains("/Library/Containers/"), expected, "{}", library.display());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_damaged_bookmark_is_an_error() {
+        assert!(super::mac::reopen(b"not a bookmark", false).is_err());
+    }
 
     #[test]
     fn remembering_replaces_the_last_bookmark() {

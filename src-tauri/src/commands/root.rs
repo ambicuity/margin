@@ -9,7 +9,7 @@ use super::seed::seed;
 const ROOT_FILE: &str = "root.txt";
 const DEFAULT_FOLDER: &str = "Margin";
 
-/// `~/Documents/Margin`, falling back to the home directory when Documents is unknown.
+/// `~/Documents/Margin` (in the Mac App Store build, inside the app's container), falling back to the home directory when Documents is unknown.
 pub fn default_root() -> PathBuf {
     dirs::document_dir()
         .or_else(|| dirs::home_dir().map(|home| home.join("Documents")))
@@ -17,13 +17,18 @@ pub fn default_root() -> PathBuf {
         .join(DEFAULT_FOLDER)
 }
 
-/// Returns the persisted root, or the default; creates and seeds it when empty.
-pub fn load_root(config_dir: &Path) -> Result<PathBuf, String> {
-    let stored = fs::read_to_string(config_dir.join(ROOT_FILE))
+/// The remembered library, while its folder exists. In the sandbox it must also open: without
+/// its bookmark (library_folder.rs) the folder is visible but shut, and Margin would be stuck on it.
+fn stored_root(config_dir: &Path, sandboxed: bool) -> Option<PathBuf> {
+    fs::read_to_string(config_dir.join(ROOT_FILE))
         .ok()
         .map(|s| PathBuf::from(s.trim()))
-        .filter(|p| p.is_dir());
-    let root = stored.unwrap_or_else(default_root);
+        .filter(|p| p.is_dir() && (!sandboxed || fs::read_dir(p).is_ok()))
+}
+
+/// Returns the persisted root, or the default; creates and seeds it when empty.
+pub fn load_root(config_dir: &Path) -> Result<PathBuf, String> {
+    let root = stored_root(config_dir, crate::library_folder::is_sandboxed()).unwrap_or_else(default_root);
     ensure_library(&root)?;
     Ok(root)
 }
@@ -75,6 +80,25 @@ mod tests {
         assert_eq!(chosen, lib.path().to_path_buf());
         assert!(lib.path().join("Welcome.md").exists());
         assert_eq!(load_root(config.path()).unwrap(), lib.path().to_path_buf());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sandboxed_app_leaves_a_library_it_may_no_longer_open() {
+        use std::os::unix::fs::PermissionsExt;
+        let config = tempfile::tempdir().unwrap();
+        let lib = tempfile::tempdir().unwrap();
+        fs::write(config.path().join(ROOT_FILE), lib.path().to_str().unwrap()).unwrap();
+        fs::set_permissions(lib.path(), fs::Permissions::from_mode(0o000)).unwrap();
+
+        let sandboxed = stored_root(config.path(), true);
+        let ordinary = stored_root(config.path(), false);
+
+        fs::set_permissions(lib.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(sandboxed, None);
+        // Outside the sandbox the error is shown instead: the folder's permissions are the user's to fix.
+        assert_eq!(ordinary, Some(lib.path().to_path_buf()));
+        assert_eq!(stored_root(config.path(), true), Some(lib.path().to_path_buf()));
     }
 
     #[test]
