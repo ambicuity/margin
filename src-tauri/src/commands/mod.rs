@@ -153,10 +153,10 @@ fn allow_images(app: &AppHandle, root: &Path) {
 pub fn set_root(app: AppHandle, path: String) -> Result<String, String> {
     // Made first: a library the sandbox won't reopen at the next launch is refused now.
     let bookmark = crate::library_folder::bookmark_chosen(Path::new(path.trim()))?;
-    let root = root::set_root(&config_dir(&app)?, &path)?;
-    if let Some(bookmark) = bookmark {
-        crate::library_folder::keep_chosen(&app, &bookmark)?;
-    }
+    let root = root::set_root_after(&config_dir(&app)?, &path, || match &bookmark {
+        Some(bookmark) => crate::library_folder::keep_chosen(&app, bookmark),
+        None => Ok(()),
+    })?;
     allow_images(&app, &root);
     crate::watch::watch(&app, &root);
     Ok(to_string(root))
