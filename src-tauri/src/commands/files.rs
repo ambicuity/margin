@@ -259,13 +259,36 @@ pub fn save_bytes(abs_path: &str, bytes: &[u8]) -> Result<(), String> {
     if bytes.len() > MAX_SAVE_BYTES {
         return Err(trf("Can’t save {path}: it is larger than 200 MB", &[("path", abs_path)]));
     }
-    write_atomic(Path::new(abs_path), bytes).map_err(|e| trf("Can’t save {path}: {error}", &[("path", abs_path), ("error", &e.to_string())]))
+    let path = Path::new(abs_path);
+    let saved = write_atomic(path, bytes).or_else(|e| match e.kind() {
+        // The Mac App Store sandbox opens the chosen file only, so nothing can be made beside it.
+        std::io::ErrorKind::PermissionDenied => fs::write(path, bytes),
+        _ => Err(e),
+    });
+    saved.map_err(|e| trf("Can’t save {path}: {error}", &[("path", abs_path), ("error", &e.to_string())]))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::fs;
+
+    /// The Mac App Store sandbox opens only the chosen file, not its folder.
+    #[cfg(unix)]
+    #[test]
+    fn an_export_saves_where_no_file_can_be_made_beside_it() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("export.html");
+        fs::write(&path, "a longer, older export").unwrap();
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o555)).unwrap();
+
+        let saved = save_bytes(path.to_str().unwrap(), b"new");
+
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        saved.unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+    }
 
     #[test]
     fn create_file_uniquifies_name() {

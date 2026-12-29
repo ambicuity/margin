@@ -22,6 +22,7 @@ npm test                    # Vitest (unit + component)
 npx playwright test         # E2E, WebKit + Chromium (speed tests run locally only, not on CI)
 cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+sh scripts/test-sandbox.sh  # the Rust tests inside the Mac App Store sandbox
 npm run test:native         # SwiftPM tests for native/MarginKit
 PATH="/usr/bin:$PATH" npm run tauri build -- --bundles app
 ```

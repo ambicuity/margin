@@ -115,13 +115,15 @@ pub fn open_language_settings() -> Result<(), String> {
         unsafe { UIApplication::sharedApplication(mtm).openURL_options_completionHandler(&url, &NSDictionary::new(), None) };
         Ok(())
     }
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(target_os = "macos")]
     {
-        std::process::Command::new("open")
-            .arg("x-apple.systempreferences:com.apple.Localization-Settings.extension")
-            .spawn()
-            .map(|_| ())
-            .map_err(|e| e.to_string())
+        use objc2_foundation::{NSString, NSURL};
+        // Through NSWorkspace, which the App Store sandbox allows.
+        let url = NSURL::URLWithString(&NSString::from_str("x-apple.systempreferences:com.apple.Localization-Settings.extension"));
+        match url {
+            Some(url) if objc2_app_kit::NSWorkspace::sharedWorkspace().openURL(&url) => Ok(()),
+            _ => Err(tr("Margin isn’t ready yet.")),
+        }
     }
 }
 
