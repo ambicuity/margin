@@ -22,6 +22,9 @@
 		<string>zh-Hans</string>
 		<string>zh-Hant</string>
 	</array>
+	<!-- Only the system's own encryption (https): exempt, so App Store uploads don't stop to ask. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<!-- AppleScript (resources/Margin.sdef, src/scripting.rs). -->
 	<key>NSAppleScriptEnabled</key>
 	<true/>
