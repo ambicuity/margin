@@ -16,6 +16,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The SwiftUI apps: MarginKit's tests, both builds, and an unsigned Release build for devices.
+  # (The UI tests run locally: sh scripts/native-check.sh --ui.)
+  native:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Tests and builds
+        run: sh scripts/native-check.sh
+
+      - name: iOS Release build
+        working-directory: native
+        run: >
+          xcodebuild -project MarginNative.xcodeproj -scheme MarginiOS -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build -quiet
+
   check:
     runs-on: macos-15
     timeout-minutes: 40
