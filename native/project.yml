@@ -37,6 +37,11 @@ targets:
     info:
       path: App/macOS/Info.plist
       properties:
+        # From MARKETING_VERSION and CURRENT_PROJECT_VERSION (XcodeGen would write 1.0 and 1).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Only the system's own encryption (https): exempt, so uploads don't stop to ask.
+        ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         CFBundleURLTypes:
@@ -74,6 +79,11 @@ targets:
     info:
       path: App/iOS/Info.plist
       properties:
+        # From MARKETING_VERSION and CURRENT_PROJECT_VERSION (XcodeGen would write 1.0 and 1).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Only the system's own encryption (https): exempt, so uploads don't stop to ask.
+        ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         CFBundleURLTypes:
