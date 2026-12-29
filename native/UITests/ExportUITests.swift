@@ -27,8 +27,7 @@ final class ExportUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: patience))
         row.tap()
         XCTAssertTrue(app.textViews["editor"].waitForExistence(timeout: patience))
-        app.buttons["Document"].tap()
-        XCTAssertTrue(app.buttons["Print…"].waitForExistence(timeout: patience))
+        app.buttons["Document"].firstMatch.tap(until: app.buttons["Print…"])
         app.buttons["Export"].tap()
         for format in ["PDF", "Word", "HTML", "Markdown"] {
             XCTAssertTrue(app.buttons[format].waitForExistence(timeout: patience), "\(format) is offered")
