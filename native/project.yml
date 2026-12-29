@@ -87,14 +87,14 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         CFBundleURLTypes:
-          - CFBundleURLName: engineer.riteshrana.margin.native
+          - CFBundleURLName: engineer.riteshrana.margin
             CFBundleURLSchemes: [margin]
         NSFaceIDUsageDescription: Margin asks for Face ID to unlock your writing when Lock Margin is on.
         UIApplicationShortcutItems:
-          - UIApplicationShortcutItemType: engineer.riteshrana.margin.native.new
+          - UIApplicationShortcutItemType: engineer.riteshrana.margin.new
             UIApplicationShortcutItemTitle: New Document
             UIApplicationShortcutItemIconSymbolName: square.and.pencil
-          - UIApplicationShortcutItemType: engineer.riteshrana.margin.native.search
+          - UIApplicationShortcutItemType: engineer.riteshrana.margin.search
             UIApplicationShortcutItemTitle: Search
             UIApplicationShortcutItemIconSymbolName: magnifyingglass
     sources:
@@ -109,7 +109,9 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Margin
-        PRODUCT_BUNDLE_IDENTIFIER: engineer.riteshrana.margin.native
+        # The App Store ID: permanent once uploaded. (The Mac target keeps .native, to install beside
+        # the Tauri app, which has this one.)
+        PRODUCT_BUNDLE_IDENTIFIER: engineer.riteshrana.margin
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -128,7 +130,7 @@ targets:
       - target: MarginiOS
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: engineer.riteshrana.margin.native.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: engineer.riteshrana.margin.uitests
         TEST_TARGET_NAME: MarginiOS
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:

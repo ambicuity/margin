@@ -14,8 +14,8 @@ final class MarginAppDelegate: NSObject, UIApplicationDelegate {
 }
 
 final class MarginSceneDelegate: NSObject, UIWindowSceneDelegate {
-    static let newDocument = "engineer.riteshrana.margin.native.new"
-    static let search = "engineer.riteshrana.margin.native.search"
+    static let newDocument = "engineer.riteshrana.margin.new"
+    static let search = "engineer.riteshrana.margin.search"
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         if let item = options.shortcutItem { _ = Self.handle(item) }
