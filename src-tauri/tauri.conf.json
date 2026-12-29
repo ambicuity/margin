@@ -56,7 +56,8 @@
       "signingIdentity": "-"
     },
     "resources": {
-      "resources/Margin.sdef": "Margin.sdef"
+      "resources/Margin.sdef": "Margin.sdef",
+      "../src/assets/fonts/*-OFL.txt": "font-licenses/"
     }
   },
   "mainBinaryName": "Margin",
