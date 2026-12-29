@@ -4,6 +4,7 @@ use crate::i18n::trf;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::atomic::write_atomic;
 use super::seed::seed;
 
 const ROOT_FILE: &str = "root.txt";
@@ -35,13 +36,19 @@ pub fn load_root(config_dir: &Path) -> Result<PathBuf, String> {
 
 /// Validates `path`, persists it, and seeds it when it has no visible files.
 pub fn set_root(config_dir: &Path, path: &str) -> Result<PathBuf, String> {
+    set_root_after(config_dir, path, || Ok(()))
+}
+
+/// `set_root`, with a step that must succeed before the library changes (keeping its bookmark).
+pub fn set_root_after(config_dir: &Path, path: &str, keep: impl FnOnce() -> Result<(), String>) -> Result<PathBuf, String> {
     let root = PathBuf::from(path.trim());
     if !root.is_dir() {
         return Err(trf("“{path}” is not a folder", &[("path", path)]));
     }
     ensure_library(&root)?;
     fs::create_dir_all(config_dir).map_err(|e| trf("Can’t create settings folder: {error}", &[("error", &e.to_string())]))?;
-    fs::write(config_dir.join(ROOT_FILE), root.to_string_lossy().as_bytes())
+    keep()?;
+    write_atomic(&config_dir.join(ROOT_FILE), root.to_string_lossy().as_bytes())
         .map_err(|e| trf("Can’t remember library location: {error}", &[("error", &e.to_string())]))?;
     Ok(root)
 }
@@ -99,6 +106,19 @@ mod tests {
         // Outside the sandbox the error is shown instead: the folder's permissions are the user's to fix.
         assert_eq!(ordinary, Some(lib.path().to_path_buf()));
         assert_eq!(stored_root(config.path(), true), Some(lib.path().to_path_buf()));
+    }
+
+    #[test]
+    fn a_library_that_cannot_be_kept_leaves_the_last_one_in_place() {
+        let config = tempfile::tempdir().unwrap();
+        let last = tempfile::tempdir().unwrap();
+        let next = tempfile::tempdir().unwrap();
+        set_root(config.path(), last.path().to_str().unwrap()).unwrap();
+
+        let changed = set_root_after(config.path(), next.path().to_str().unwrap(), || Err("disk full".into()));
+
+        assert_eq!(changed, Err("disk full".to_string()));
+        assert_eq!(load_root(config.path()).unwrap(), last.path().to_path_buf());
     }
 
     #[test]

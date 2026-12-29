@@ -46,7 +46,13 @@ fn remember(file: &Path, bookmark: &[u8]) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    std::fs::write(file, bookmark).map_err(|e| e.to_string())
+    crate::commands::atomic::write_atomic(file, bookmark).map_err(|e| e.to_string())
+}
+
+/// A bookmark follows its folder into the Trash, where emptying it would take new writing too.
+#[cfg(any(target_os = "ios", target_os = "macos", test))]
+fn is_in_trash(path: &Path) -> bool {
+    path.components().any(|c| c.as_os_str() == ".Trash" || c.as_os_str() == ".Trashes")
 }
 
 /// Shows the folder picker; the chosen folder's path, or None when cancelled.
@@ -86,6 +92,8 @@ pub fn restore(app: &AppHandle) {
     let reopened = mac::reopen(&bookmark, true);
     #[cfg(any(target_os = "ios", target_os = "macos"))]
     match reopened {
+        // Put back from the Trash, it opens again: the bookmark stays.
+        Ok((path, _)) if is_in_trash(Path::new(&path)) => log::warn!("the library folder is in the Trash"),
         Ok((path, refreshed)) => {
             if let Some(Err(e)) = refreshed.map(|fresh| remember(&file, &fresh)) {
                 log::warn!("could not refresh the library bookmark: {e}");
@@ -269,7 +277,15 @@ mod ios {
 
 #[cfg(test)]
 mod tests {
-    use super::remember;
+    use super::{is_in_trash, remember};
+    use std::path::Path;
+
+    #[test]
+    fn a_library_in_the_trash_is_noticed() {
+        assert!(is_in_trash(Path::new("/Users/me/.Trash/Writing")));
+        assert!(is_in_trash(Path::new("/Volumes/USB/.Trashes/501/Writing")));
+        assert!(!is_in_trash(Path::new("/Users/me/Documents/Trash/Writing")));
+    }
 
     #[cfg(target_os = "macos")]
     #[test]
