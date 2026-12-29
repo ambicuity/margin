@@ -63,9 +63,8 @@ final class PhaseNineUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.textViews["editor"].waitForExistence(timeout: patience))
         // On iPhone the outline is in the View menu.
-        app.buttons["View"].firstMatch.tap()
         let outline = app.buttons["Outline"].firstMatch
-        XCTAssertTrue(outline.waitForExistence(timeout: patience))
+        app.buttons["View"].firstMatch.tap(until: outline)
         outline.tap()
         let one = app.buttons["One"].firstMatch
         XCTAssertTrue(one.waitForExistence(timeout: patience))
