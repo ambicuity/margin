@@ -2,7 +2,8 @@
 
 A quiet, offline-first Markdown writing app for macOS. Documents are plain `.md`
 files in a folder you choose (default `~/Documents/Margin`). No account, no
-server, no network calls.
+server, no telemetry. The only network calls are the optional AI assistant's, to
+the service you set up yourself.
 
 ![Margin: library, sidebar and editor](screenshots/01-library-editor.png)
 
@@ -52,7 +53,8 @@ codesign --verify --deep --strict src-tauri/target/universal-apple-darwin/releas
 ```
 
 The bundle is ad-hoc signed (`signingIdentity: "-"`), runs on macOS 13+, and is
-not notarized. To share it with other Macs, sign with a Developer ID and notarize.
+not notarized. To share it with other Macs, `sh scripts/release-mac.sh` signs it with
+a Developer ID and notarizes it (the script says which credentials it needs).
 
 If the bundler fails with `xattr: option -r not recognized`, a Homebrew `xattr`
 is shadowing Apple's; run the build with `PATH="/usr/bin:$PATH"`.
@@ -83,6 +85,6 @@ Smoke tests run on WebKit (the engine behind the app's WKWebView) and Chromium:
 ## Fonts
 
 Bundled in `src/assets/fonts/` (Latin subsets, via Fontsource), all under the
-SIL Open Font License 1.1: IBM Plex Mono, Sans and Serif (© IBM Corp.,
-licence in `IBM-Plex-OFL.txt`), JetBrains Mono (© JetBrains), Courier Prime
-(© Quote-Unquote Apps) and Source Serif 4 (© Adobe).
+SIL Open Font License 1.1: IBM Plex Mono, Sans and Serif (© IBM Corp.), JetBrains Mono (© JetBrains), Courier Prime
+(© Quote-Unquote Apps) and Source Serif 4 (© Adobe). Each family's licence is beside
+it (`*-OFL.txt`) and ships inside the apps.

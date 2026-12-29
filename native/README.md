@@ -35,6 +35,13 @@ Needs Xcode 26 (macOS 26 / iOS 26 SDKs). The Mac build is signed to run locally 
 sandboxed in development; the iOS build runs in the Simulator without signing (a device needs
 a team).
 
+### Release
+
+`scripts/release-ios.sh` archives the iPhone and iPad app and exports it for App Store Connect
+(`--upload` sends it); the script says what it needs. The version is `MARKETING_VERSION` in
+`project.yml`; every upload needs a new `BUILD_NUMBER`. `App/Shared/PrivacyInfo.xcprivacy`
+declares the system APIs that need a reason: update it when code starts using another one.
+
 ### Launch arguments (development, tests, demos)
 
 | Argument | Effect |
@@ -49,6 +56,7 @@ a team).
 | `-MarginNoticeSeconds <n>` | Keep notices ("Added to …") up for n seconds instead of 3 (UI tests). |
 | `-MarginScriptTest <file>` | Debug builds, Mac: run that AppleScript inside Margin once the library has loaded and write the result (or error) to `<file>.result` — no Automation permission needed. |
 | `-MarginAutosaveSeconds <n>` | Hold the autosave back n seconds (UI tests: a rename must save what is being written first). |
+| `-MarginStartUnlocked YES` | Debug builds: start unlocked though `-appLock` is set, to test locking while Margin is in use (the Simulator has no passcode to unlock with). |
 | `-MarginFoldAll YES`, `-MarginOpenInTab <path>` | Open with every section folded; open a second document in a tab (screenshots). |
 | `-ApplePersistenceIgnoreState YES` | Mac: open a window even if the last run was killed with none (the system's own argument; screenshots use it). |
 
